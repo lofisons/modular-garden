@@ -1,5 +1,7 @@
 # Modular Garden · MG–01
 
+[Hoja de ruta · Compose, Grow, Watch](ROADMAP.md)
+
 Sintetizador generativo para navegador. La flor cambia con la onda del VCO A y el nivel de salida. La línea que corre debajo muestra la señal del máster.
 
 [Descarga el ZIP](Modular-Garden.zip) · [Escucha Jardín de lluvia](docs/jardin.mp3) · [Ve la escena de Lowkey](https://github.com/lofisons/lowkey/blob/main/docs/capturas/garden2.mp4)
