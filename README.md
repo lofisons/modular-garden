@@ -1,27 +1,58 @@
-# Modular Garden · MG–01
+# Modular Garden · 0.2 · Roots y Bloom
+
+## Nuestra brújula
+
+1. ¿Hace más placentero tocar?
+2. ¿Hace más interesante escuchar?
+3. ¿Hace más hermoso observar?
+
+Antes de añadir una función, probémosla tocando. Si no mejora ninguna de las tres experiencias, probablemente sobra.
 
 [Hoja de ruta · Compose, Grow, Watch](ROADMAP.md)
 
 Sintetizador generativo para navegador. La flor cambia con la onda del VCO A y el nivel de salida. La línea que corre debajo muestra la señal del máster.
 
-[Descarga el ZIP](Modular-Garden.zip) · [Escucha Jardín de lluvia](docs/jardin.mp3) · [Ve la escena de Lowkey](https://github.com/lofisons/lowkey/blob/main/docs/capturas/garden2.mp4)
+[Descarga el ZIP](Modular-Garden.zip) · [Escucha Roots](docs/roots.mp3) · [Ve la escena de Lowkey](https://github.com/lofisons/lowkey/blob/main/docs/capturas/garden2.mp4)
 
-![Panel de Modular Garden](docs/jardin.webp)
+![Panel de Modular Garden](docs/roots.webp)
 
-## Primera sesión
+## Primera sesión con Roots y Bloom
 
-1. Descomprime el ZIP y abre **Modular-Garden.html** en Chrome o Edge. El instrumento lleva las fuentes y el motor de audio integrados.
-2. Pulsa **Tocar**. Prueba los cuatro sonidos del menú Patch. Cambiar de preset reemplaza tus ajustes. Deshacer recupera la edición anterior. El último estado se guarda donde el navegador permite almacenamiento local.
-3. Arrastra VCO A a Eco. Si el destino ya tiene cable, las dos fuentes intercambian destinos. También puedes pulsar primero la fuente y luego el destino. Repite la misma conexión para silenciar esa fuente. Corte y Res afectan solo a la fuente conectada a Filtro.
-4. Cambia la forma de onda pulsando su dibujo. Arrastra los puntos de la envolvente para las notas siguientes. Toca el piano con el mouse o con A W S E D F T G Y H U J K.
-5. En el círculo, un clic sube una nota y Mayús + clic la baja. El guion es un silencio. Evolución cambia la armonía cada dos compases y añade variaciones. Bucle repite el patrón. Los cuadros de ritmo encienden bombo, caja y hi-hat.
-6. **WAV** genera ocho compases desde el inicio con la configuración actual y 2.5 segundos de cola de efectos en estéreo a 44.1 kHz y 16 bits. Las notas tocadas a mano y las ediciones en vivo quedan fuera de la exportación.
+Descomprime el ZIP y abre **Modular-Garden.html** en Chrome o Edge. Todo el audio se genera en el navegador. Prueba con volumen bajo.
+
+1. Pulsa **Capturar**. Toca **6 · 4 · 1 · 5** en la fila de números, a tu ritmo. También puedes pulsar los grados VI, IV, I y V. Cada acorde ocupa un compás. Pulsa **Terminar** y **Tocar**.
+2. Pulsa **Bajo** en el mezclador y elige **Manual**. Toca con A W S E D F T G Y H U J K o con el piano en pantalla. El pad sigue sonando. Para grabar los cuatro compases completos, elige **16 pasos** y **1/4**.
+3. Pulsa **Grabar teclas**, toca y suelta las notas. Al cerrar la toma con **Fin de toma**, lo grabado sigue en bucle. Vuelve a grabar para añadir notas. El primer evento grabado en Manual cambia la pista a Loop. La posición y la duración se cuantizan a la resolución elegida. Pulsar una celda borra sus notas y Deshacer recupera la edición.
+4. Escucha la mezcla. Cada tira tiene volumen, panorama, M para silenciar y S para aislar. El piano toca la pista seleccionada. Los acordes de Bloom siempre usan Pad. Aire es una voz sinusoidal lenta conectada a Sala. Drums reparte bombo, caja y hat en grupos de tres semitonos desde C.
+5. Pulsa **WAV**. Elige de 1 a 32 compases entre las duraciones disponibles. El archivo reconstruye los patrones, acordes y notas grabadas desde el principio con la mezcla actual y 2.5 segundos de cola de efectos, a 44.1 kHz y 16 bits estéreo. Para escuchar una sola toma, usa Loop y S. La interpretación sin grabar y los gestos de mezcla en vivo quedan fuera.
+
+## Bloom
+
+**Guiado** ofrece los siete grados de la tonalidad. En la escala pentatónica, los acordes usan la menor de referencia. **Libre** permite elegir una de doce fundamentales y combinarla con el tipo y el color. Movimiento favorece posiciones cercanas al acorde anterior. Apertura desplaza voces de octava y Rasgueo separa las entradas en milisegundos. Los ajustes afectan al siguiente acorde que toques.
+
+Captura hasta 16 compases. Para reemplazar uno, selecciónalo y toca otro acorde. Para quitarlo, selecciónalo y pulsa Quitar. Al capturar, las notas quedan fijas aunque cambies la escala. Lead pasa de Grow a Follow al iniciar la progresión. El mezclador conserva el control de qué pistas suenan.
+
+## Modos por pista
+
+- **Manual** toca el teclado sin acompañamiento en esa pista.
+- **Loop** reproduce exclusivamente las celdas grabadas.
+- **Follow** acompaña la progresión de Bloom. Sin progresión usa la armonía del panel de sonido. La batería mantiene su patrón rítmico.
+- **Grow** usa el motor de patrones y la evolución del panel. En Grow y Follow una celda grabada sustituye al evento automático de ese paso.
+
+Cada pista admite de 1 a 32 pasos a resolución de 1/16, 1/8, 1/4 o 1/2. Al acortar el patrón se conservan los pasos ocultos. La progresión avanza siempre un acorde por compás.
+
+## Panel de sonido
+
+Abre **Panel de sonido** para usar la vista original. VCO A controla Lead, VCO B controla Pad, SUB corresponde a Bajo y BEAT a Drums. El teclado de esta vista toca Lead. Arrastra una fuente a otro destino para intercambiar cables. Repite la conexión para desconectar. Corte y Res afectan a Filtro. La envolvente se aplica a las siguientes notas. El círculo edita el patrón de ocho notas de Lead y la rejilla controla los tres ritmos base.
+
+Cambiar de preset reemplaza el proyecto activo, incluida la progresión. Deshacer permite recuperarlo durante la sesión. El navegador recuerda el último estado cuando permite almacenamiento local para ese archivo. La versión 0.2 lee el ajuste anterior de 0.1 y guarda en una clave independiente.
+
 
 ## Desarrollo
 
 Con Node 24 y pnpm, ejecuta `pnpm install --frozen-lockfile`, `pnpm dev`, `pnpm test` y `pnpm build`. El build deja la versión web y un HTML autónomo en dist. Ejecuta `node tools/smoke.mjs` con Chromium de Playwright o indica su ruta en CHROMIUM. La prueba sirve el HTML en memoria, toca el instrumento, cambia cables, exporta audio y revisa la vista móvil.
 
-Motor Web Audio con dos osciladores melódicos, bajo, percusión sintetizada, filtro, retardo con realimentación y reverberación por convolución. Esta primera versión usa rutas de audio fijas con cuatro destinos intercambiables. Aún no tiene MIDI, CV ni entrada externa.
+Motor Web Audio con dos osciladores melódicos, bajo, percusión sintetizada, filtro, retardo con realimentación y reverberación por convolución. Esta versión usa rutas de audio fijas con cuatro destinos intercambiables. Aún no tiene MIDI, CV ni entrada externa.
 
 Componentes y guías de [lofisounds](https://github.com/lofisons/lofisounds/tree/001c93a1f7e88a8190d2ad7c64e3b45d9a7d0073).
 

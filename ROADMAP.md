@@ -1,8 +1,20 @@
 # Modular Garden · Hoja de ruta
 
+## Nuestra brújula
+
+1. ¿Hace más placentero tocar?
+2. ¿Hace más interesante escuchar?
+3. ¿Hace más hermoso observar?
+
+Antes de añadir una función, probémosla tocando. Si no mejora ninguna de las tres experiencias, probablemente sobra.
+
 > Como quien tiene un jardín. Lo tocas, lo cuidas, lo dejas crecer y vuelves para descubrir qué cambió.
 
 **Compose** permite tocar una idea antes de configurar el instrumento. **Grow** deja que la música evolucione sin perder aquello que decidiste conservar. **Watch** convierte la interpretación en una escena de Lowkey que puedes vivir o grabar.
+
+## Estado de Roots 0.2
+
+[La primera sesión de Bloom](README.md#primera-sesión-con-roots-y-bloom) ya permite capturar una progresión por pasos, alternar cinco pistas, grabar al vuelo sobre el patrón, mezclar y exportar. La captura retrospectiva sigue prevista para Harvest. Las inversiones manuales, la fijación de voces y el enrutamiento modular completo quedan pendientes. Las pruebas musicales guían el desarrollo.
 
 ## Punto de partida
 
@@ -21,7 +33,6 @@ Todo lo siguiente es una propuesta de producto. Las versiones indican orden y de
 | 0.6 Seasons | Escenas, arreglos, sesiones infinitas y exportación. API de control y CLI experimental. | Armar intro, verso y cierre, tocar cambios en vivo y llevar stems alineados y MIDI a un DAW. |
 | 0.7 Hands | MIDI Learn, mapeos y estudio del M-VAVE FM1. | Cambiar de pista con un controlador y retomar un knob sin que salte su valor. |
 | 0.8 Greenhouse | Eventos compartidos con Lowkey, pantalla en vivo y video. | Reproducir en pantalla una toma fiel a las notas, automatizaciones y cambios de escena escuchados. |
-| 0.9 Intelligence | Asistente, MCP, skill, DJ residente y evaluación de audio generativo local. | Dejar al agente dirigir una sesión, desconectarlo a mitad y seguir tocando sin cortes. |
 | 1.0 Garden | Escritorio, optimización, recuperación, distribución y compatibilidad de proyectos. | Abrir jardines anteriores, ensayar sesiones prolongadas sin acumular memoria y recuperar una sesión interrumpida. |
 
 ## Roots · La primera tarde con el instrumento
@@ -97,7 +108,11 @@ Compartir con Lowkey un reloj musical y posiciones de muestra, mapa de tempo, no
 
 Paquete propuesto `.lowkey` con session.json, garden.json, audio/master.wav, stems opcionales, events/ para notas, automatización, patches y escenas, y artwork/. Probar primero importación de una toma y sincronía al principio y al final con cambios de tempo. Después ofrecer MP4 rápido desde MG con el renderizador compartido, paletas y formatos horizontal, cuadrado y vertical. Lowkey conserva edición avanzada, portadas, títulos, sesiones y composiciones. Evitar duplicar el renderizador.
 
-## Intelligence · El DJ residente y el estudio local
+## Investigación interna independiente del producto
+
+Los experimentos de Intelligence quedan fuera de las versiones públicas y de los requisitos para llegar a 1.0. Ninguna función del instrumento necesita modelos ni agentes.
+
+### Intelligence · El DJ residente y el estudio local
 
 **Una interfaz de órdenes compartida** para la app, CLI, MIDI y MCP. El motor mantiene el reloj y sintetiza. El agente trabaja por frases. Diseño propuesto, aún sin comandos instalables.
 

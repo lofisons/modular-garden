@@ -1,3 +1,4 @@
+import { empty, gainFor, chordAt, type Chord, type Garden } from "./roots";
 export const waves = ["sine", "triangle", "sawtooth", "square"] as const;
 export const notes = [
   "C",
@@ -43,7 +44,7 @@ export const defaults = {
   evolve: true,
   drums: [0b00010001, 0b01000100, 0b10101010],
 };
-export type Patch = typeof defaults;
+export type Patch = typeof defaults & { garden?: Garden };
 export const presets = [
   { name: "Jardín de lluvia", patch: defaults },
   {
@@ -146,7 +147,13 @@ export function rack(c: BaseAudioContext, p: Patch) {
   limiter.attack.value = 0.003;
   scope.fftSize = 2048;
   master.connect(limiter).connect(scope).connect(c.destination);
-  const bus = sources.map(() => gain(1));
+  const bus = Array.from({ length: 5 }, () => gain(1));
+  const pan = bus.map((b) => {
+    const node = c.createStereoPanner();
+    b.connect(node);
+    return node;
+  });
+  const fallback = empty();
   const filter = c.createBiquadFilter(),
     delay = c.createDelay(2),
     feedback = gain(0.32),
@@ -171,7 +178,7 @@ export function rack(c: BaseAudioContext, p: Patch) {
   roomMix.connect(dry);
   roomMix.connect(hall).connect(room).connect(master);
   const destinations = [filter, echoMix, roomMix, dry];
-  const sends = bus.map((b) =>
+  const sends = pan.map((b) =>
     destinations.map((dest) => {
       const send = gain(0);
       b.connect(send).connect(dest);
@@ -197,8 +204,12 @@ export function rack(c: BaseAudioContext, p: Patch) {
     set(room.gain, p.room * 0.018);
     set(master.gain, p.volume * 0.011);
     bus.forEach((b, i) => {
-      set(b.gain, p.levels[i] / 100);
-      sends[i].forEach((s, j) => set(s.gain, p.routes[i] === j ? 1 : 0));
+      const g = p.garden ?? fallback;
+      set(pan[i].pan, g.tracks[i].pan / 100);
+      set(b.gain, (gainFor(g, i) * (p.levels[i] ?? 46)) / 100);
+      sends[i].forEach((s, j) =>
+        set(s.gain, (i === 4 ? 2 : p.routes[i]) === j ? 1 : 0),
+      );
     });
     for (const [osc, id] of voices) {
       osc.type = waves[p.wave[id]];
@@ -216,16 +227,20 @@ export function rack(c: BaseAudioContext, p: Patch) {
     const osc = c.createOscillator(),
       out = gain(0);
     osc.frequency.value = hz(pitch);
-    osc.type = id === 2 ? "sine" : waves[p.wave[id]];
+    osc.type = id >= 2 ? "sine" : waves[p.wave[id]];
+    if (id === 4) osc.detune.value = -9;
     if (id === 1) osc.detune.value = p.tune;
-    if (id !== 2) voices.set(osc, id);
+    if (id < 2) voices.set(osc, id);
     osc.connect(out).connect(bus[id]);
     osc.onended = () => {
       voices.delete(osc);
       osc.disconnect();
       out.disconnect();
     };
-    const env = p.env,
+    const env =
+        id === 4
+          ? { attack: 0.65, decay: 0.38, sustain: 0.7, release: 0.96 }
+          : p.env,
       attack = 0.006 + env.attack ** 2 * 0.95,
       decay = 0.01 + env.decay ** 2 * 0.55,
       release = 0.05 + env.release ** 2 * 2.3;
@@ -235,6 +250,12 @@ export function rack(c: BaseAudioContext, p: Patch) {
     a.setTargetAtTime(vol * env.sustain, at + attack, decay);
     osc.start(at);
     function off(time: number) {
+      if (time <= at) {
+        a.cancelScheduledValues(at);
+        a.setValueAtTime(0, at);
+        osc.stop(at);
+        return;
+      }
       const age = Math.max(0, time - at);
       const level =
         vol *
@@ -276,32 +297,138 @@ export function rack(c: BaseAudioContext, p: Patch) {
       n.stop(at + len);
     }
   }
-  function schedule(i: number, at: number) {
-    const beat = 30 / p.bpm;
-    const event = phrase(p, i);
-    if (event.lead !== null) voice(0, event.lead, at, 0.22, beat * 0.74);
-    if (i % 4 === 0) voice(2, event.bass, at, 0.32, beat * 2.65);
-    if (event.step === 0)
-      event.chord.forEach((n, j) =>
-        voice(1, n, at + j * 0.018, 0.114, beat * 6.9),
+  function sound(
+    id: number,
+    n: number,
+    v: number,
+    at: number,
+    duration?: number,
+  ) {
+    if (id === 3) {
+      drum(n % 3, at);
+      return () => {};
+    }
+    return voice(id, n, at, [0.26, 0.15, 0.38, 0, 0.13][id] * v, duration);
+  }
+  let lastPreview: (() => void)[] = [];
+  function preview(chord: Chord) {
+    lastPreview.forEach((stop) => stop());
+    const now = c.currentTime;
+    lastPreview = chord.notes.map((n, j) =>
+      sound(1, n, 0.9, now + j * chord.strum),
+    );
+    const current = lastPreview;
+    setTimeout(() => {
+      if (lastPreview === current && c.state !== "closed") {
+        current.forEach((stop) => stop());
+        lastPreview = [];
+      }
+    }, 1150);
+  }
+  function schedule(tick: number, at: number) {
+    const g = p.garden ?? fallback,
+      seconds = 15 / p.bpm;
+    const chord = chordAt(g, tick);
+    const base = phrase(p, Math.floor(tick / 2));
+    g.tracks.forEach((track, id) => {
+      if (track.mode === "Manual" || tick % track.division) return;
+      const count = tick / track.division,
+        cell = count % track.size,
+        unit = seconds * track.division;
+      const clips = track.cells[cell] ?? [];
+      for (const hit of clips)
+        sound(id, hit.n, hit.v, at, unit * hit.len * 0.94);
+      if (track.mode === "Loop" || clips.length) return;
+      const generated = phrase(
+        p,
+        Math.floor(count / track.size) * 8 + (cell % 8),
       );
-    event.drums.forEach((on, j) => {
-      if (on) drum(j, at);
+      const notes = chord?.notes ?? base.chord;
+      const follow = track.mode === "Follow";
+      if (!notes.length && id !== 3 && (follow || id === 4)) return;
+      if (id === 0) {
+        const degree = p.steps[cell % 8];
+        const n = follow
+          ? degree < 0
+            ? null
+            : notes[degree % notes.length] +
+              (degree >= notes.length && notes[degree % notes.length] < 72
+                ? 12
+                : 0)
+          : generated.lead;
+        if (n !== null) sound(id, n, 0.85, at, unit * 0.74);
+      } else if (id === 1) {
+        const span = Math.min(16, track.size * track.division);
+        if (cell === 0 || tick % 16 === 0) {
+          const len = Math.min(
+            span,
+            16 - (tick % 16),
+            (track.size - cell) * track.division,
+          );
+          const tones = follow ? notes : generated.chord;
+          tones.forEach((n, j) =>
+            sound(
+              id,
+              n,
+              0.76,
+              at +
+                j *
+                  Math.min(
+                    chord?.strum ?? 0.018,
+                    (seconds * len) / tones.length,
+                  ),
+              seconds * len * 0.86,
+            ),
+          );
+        }
+      } else if (id === 2 && (cell % 4 === 0 || tick % 16 === 0)) {
+        sound(
+          id,
+          follow ? (chord ? 36 + chord.root : base.bass) : generated.bass,
+          0.84,
+          at,
+          Math.min(2.65 * unit, (16 - (tick % 16)) * seconds),
+        );
+      } else if (id === 3) {
+        generated.drums.forEach((on, j) => {
+          if (on) drum(j, at);
+        });
+      } else if (id === 4 && cell % 4 === 0) {
+        sound(
+          id,
+          notes[
+            follow
+              ? notes.length - 1
+              : Math.floor(random(count + p.seed) * notes.length)
+          ] + 12,
+          0.64,
+          at,
+          unit * 3.8,
+        );
+      }
     });
-    return event;
   }
   function release(n: number) {
     held.get(n)?.forEach((stop) => stop());
     held.delete(n);
   }
-  function play(n: number, v: number) {
+  function play(n: number, v: number, id = 0) {
     release(n);
-    held.set(n, [
-      voice(0, n, c.currentTime, v * 0.28),
-      voice(1, n, c.currentTime, v * 0.15),
-    ]);
+    held.set(n, [sound(id, n, v, c.currentTime)]);
   }
-  return { scope, update, schedule, play, release, master };
+  function releaseAll() {
+    for (const n of held.keys()) release(n);
+  }
+  return {
+    scope,
+    update,
+    schedule,
+    play,
+    release,
+    releaseAll,
+    preview,
+    master,
+  };
 }
 export type Rack = ReturnType<typeof rack>;
 export async function bounce(p: Patch, bars = 8) {
@@ -313,8 +440,8 @@ export async function bounce(p: Patch, bars = 8) {
     rate,
   );
   const engine = rack(c, p);
-  for (let i = 0; i < bars * 8; i++)
-    engine.schedule(i, 0.015 + (i * 30) / p.bpm);
+  for (let i = 0; i < bars * 16; i++)
+    engine.schedule(i, 0.015 + (i * 15) / p.bpm);
   engine.master.gain.setTargetAtTime(0, duration + 0.75, 0.26);
   return c.startRendering();
 }

@@ -38,14 +38,22 @@ export class Player {
           (this.next - c.currentTime) * 1000,
         );
         this.draws.add(id);
-        this.next += 30 / this.patch.bpm;
+        this.next += 15 / this.patch.bpm;
       }
     };
     pump();
     this.timer = window.setInterval(pump, 28);
   }
+  position() {
+    if (!this.ctx || this.index === 0) return 0;
+    return Math.max(
+      0,
+      this.index - ((this.next - this.ctx.currentTime) * this.patch.bpm) / 15,
+    );
+  }
   stop() {
     clearInterval(this.timer);
+    this.index = 0;
     this.draws.forEach((id) => clearTimeout(id));
     this.draws.clear();
     if (this.engine && this.ctx) {
