@@ -554,7 +554,7 @@ export function createRoom(canvas: HTMLCanvasElement) {
       56,
       Math.log10((player.engine?.cutoff ?? p.cutoff) / 100) / 2,
     );
-    dial(132, 315, 52, p.q / 15);
+    dial(132, 315, 52, (p.q - 0.1) / 11.9);
     label("FREQ", 73, 363, 13, "center");
     label("RES", 132, 363, 13, "center");
     const pts = envelopePoints(p.env);

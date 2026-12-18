@@ -1,3 +1,4 @@
+import { locate, samplesPerStep, type Point } from "./motion";
 import { voicesFor } from "./instruments";
 import { pcmBlock, waveHeader } from "./harvest";
 import { plan, modulation } from "./score";
@@ -82,17 +83,28 @@ export function rack(
   const realtime = c instanceof AudioContext;
   const voices = new Map<OscillatorNode, number>();
   const held = new Map<number, (() => void)[]>();
+  let hand: Point | undefined;
+  let lastBeat = 0;
+  function touch(point?: Point) {
+    hand = point;
+    const mod = modulation(p, lastBeat, [], active, hand);
+    filter.frequency.cancelScheduledValues(c.currentTime);
+    echo.gain.cancelScheduledValues(c.currentTime);
+    param(filter.frequency, mod.cutoff, c.currentTime);
+    param(echo.gain, mod.echo * 0.009, c.currentTime);
+  }
   function update(next: Patch, initial = false, now = c.currentTime) {
     p = next;
     const set = (x: AudioParam, value: number) => {
       if (initial) x.value = value;
       else param(x, value, now);
     };
-    set(filter.frequency, p.cutoff);
+    const mod = modulation(p, initial ? 0 : lastBeat, [], undefined, hand);
+    set(filter.frequency, mod.cutoff);
     set(detune.offset, p.tune);
     set(filter.Q, p.q);
     set(delay.delayTime, 45 / p.bpm);
-    set(echo.gain, p.echo * 0.009);
+    set(echo.gain, mod.echo * 0.009);
     set(room.gain, p.room * 0.018);
     set(master.gain, p.volume * 0.011);
     bus.forEach((b, i) => {
@@ -187,6 +199,7 @@ export function rack(
     decay?: number,
   ) {
     if (!v || (!realtime && !audible(p, id))) return () => {};
+    if (id !== 3) n = Math.max(0, Math.min(127, n));
     const record: Played = {
       id,
       n,
@@ -326,11 +339,22 @@ export function rack(
     for (const id of resume)
       if (tick % g.tracks[id].division === 0) resume.delete(id);
     const seconds = 15 / p.bpm;
-    if (p.links?.length || p.growth?.drift) {
-      const mod = modulation(p, tick, events, active);
-      param(filter.frequency, mod.cutoff, at);
-      param(echo.gain, mod.echo * 0.009, at);
-      param(detune.offset, mod.tune, at);
+    lastBeat = tick;
+    if (p.links?.length || p.growth?.drift || p.motion?.enabled || hand) {
+      const resolution = p.motion?.enabled && !hand ? samplesPerStep : 1;
+      for (let j = 0; j < resolution; j++) {
+        const mod = modulation(
+          p,
+          tick,
+          events,
+          active,
+          hand ?? locate(p.motion, tick + j / resolution),
+        );
+        const when = at + (j * seconds) / resolution;
+        param(filter.frequency, mod.cutoff, when);
+        param(echo.gain, mod.echo * 0.009, when);
+        if (!j) param(detune.offset, mod.tune, at);
+      }
     }
     for (const e of events) {
       const when = Math.max(c.currentTime, at + e.at * seconds);
@@ -410,6 +434,7 @@ export function rack(
     monitorParts,
     preview,
     audition,
+    touch,
     pad,
     master,
   };

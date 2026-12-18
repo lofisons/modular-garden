@@ -1,3 +1,4 @@
+import { samplesPerStep } from "./motion";
 import { sounds } from "./instruments";
 import { presets, scales, type Patch, type Link, type Printed } from "./music";
 import { type Chord, type Track, type Garden, empty } from "./roots";
@@ -36,10 +37,10 @@ export const initial = (patch: Patch = presets[0].patch): Book => ({
 });
 export function lengthOf(p: Patch) {
   const g = p.garden;
-  return (
+  const harmony =
     p.print?.bars ??
-    (g?.useTake && g.take ? g.take.bars : g?.chords.length || 4)
-  );
+    (g?.useTake && g.take ? g.take.bars : g?.chords.length || 4);
+  return Math.max(harmony, p.motion?.enabled ? p.motion.bars : 0);
 }
 export const sceneBars = (s: Scene) => s.bars * s.repeats;
 export const duration = (scenes: Scene[]) =>
@@ -307,6 +308,21 @@ export function readPatch(x: unknown, bank: Dict = {}): Patch {
       },
       8,
     );
+  if (p.motion) {
+    const m = object(p.motion),
+      bars = choice(m.bars, [1, 2, 4, 8]),
+      n = bars * 16 * samplesPerStep;
+    const path = list(
+      m.path,
+      (x) => {
+        const point = object(x);
+        return { x: unit(point.x), y: unit(point.y) };
+      },
+      n,
+      n,
+    );
+    patch.motion = { bars, path, enabled: flag(m.enabled) };
+  }
   if (p.print) {
     const print = object(p.print),
       bars = int(print.bars, 1, 32);

@@ -1,3 +1,4 @@
+import type { Motion } from "./motion";
 import { house, type Timbre } from "./instruments";
 import { gainFor, type Garden } from "./roots";
 import type { Kit } from "./rhythm";
@@ -64,6 +65,7 @@ export type Link = {
 };
 export type Patch = typeof defaults & {
   garden?: Garden;
+  motion?: Motion;
   timbres?: Timbre[];
   growth?: Growth;
   links?: Link[];
@@ -162,13 +164,15 @@ export function random(seed: number) {
   x = Math.imul(x ^ (x >>> 16), 0x45d9f3b);
   return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
 }
-export function phrase(p: Patch, i: number) {
+export function phrase(p: Patch, i: number, harmonicBar?: number) {
   const step = i % 8,
     bar = Math.floor(i / 8),
     scale = scales[p.scale],
     degree = p.steps[step];
   const shift = p.evolve
-    ? [0, 3, 5, 4, 0, 5, 2, 4][Math.floor(bar / 2) % 8]
+    ? [0, 3, 5, 4, 0, 5, 2, 4][
+        Math.floor((harmonicBar ?? bar) / (p.growth?.pace ?? 2)) % 8
+      ]
     : 0;
   const pitch = (d: number) =>
     48 +

@@ -1,3 +1,4 @@
+import { TracePad } from "./TracePad";
 import { useMemo, useState } from "react";
 import { Button } from "./components/lofisounds/react/ui/keys";
 import { Dial, type PanelProps } from "./kit";
@@ -109,7 +110,8 @@ function Forecast({ p, tick }: { p: Patch; tick: number }) {
     </div>
   );
 }
-export function Cultivate({ p, tick, change, begin, end }: PanelProps) {
+export function Cultivate(props: PanelProps) {
+  const { p, tick, change, begin, end } = props;
   const state = p.growth ?? growth();
   const links = p.links ?? [];
   const [current, select] = useState<keyof Omit<Growth, "locks">>("density");
@@ -341,6 +343,7 @@ export function Cultivate({ p, tick, change, begin, end }: PanelProps) {
           </span>
         </div>
       </section>
+      <TracePad {...props} />
     </article>
   );
 }

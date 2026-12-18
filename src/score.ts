@@ -1,3 +1,4 @@
+import { locate, shift } from "./motion";
 import { chordAt, empty, type Garden, type Chord, type Track } from "./roots";
 import { fit, leadNote } from "./harmony";
 import { random, phrase, type Patch, type Printed, type Link } from "./music";
@@ -73,7 +74,12 @@ export function signal(
       );
     }
     case "Pitch":
-      return ((chord?.root ?? p.root) - 5.5) / 5.5;
+      return (
+        (((chord ?? chordAt(p.garden ?? fallback, tick))?.root ??
+          phrase(p, Math.floor(tick / 2)).bass % 12) -
+          5.5) /
+        5.5
+      );
   }
 }
 function cv(
@@ -94,7 +100,9 @@ export function modulation(
   tick: number,
   events: Voice[],
   active?: Chord,
+  point = locate(p.motion, tick),
 ) {
+  const offsets = shift(point);
   const kick = events.some((e) => e.id === 3 && e.n === 0);
   const chord = active ?? chordAt(p.garden ?? fallback, tick);
   const drift =
@@ -103,11 +111,16 @@ export function modulation(
       : 0;
   return {
     cutoff: clamp(
-      p.cutoff * 2 ** (drift + cv(p, "Corte", tick, kick, chord) * 3),
+      p.cutoff *
+        2 ** (drift + offsets.octaves + cv(p, "Corte", tick, kick, chord) * 3),
       50,
       17000,
     ),
-    echo: clamp(p.echo + cv(p, "Eco", tick, kick, chord) * 60, 0, 100),
+    echo: clamp(
+      p.echo + offsets.echo + cv(p, "Eco", tick, kick, chord) * 60,
+      0,
+      100,
+    ),
     tune: clamp(p.tune + cv(p, "Afinación", tick, kick, chord) * 35, -70, 70),
   };
 }
@@ -122,8 +135,16 @@ function drumHits(p: Patch, kit: Kit, tick: number, output: Voice[]) {
     if (!hit || row.mute || (solo && !row.solo)) return;
     const bar = Math.floor(tick / 16);
     if ((bar + 1) % hit.every) return;
-    const phase = p.evolve && !p.growth?.locks[3] ? tick : clock;
-    if (roll(p.seed, 3, phase, 10 + n) * 100 >= hit.chance) return;
+    const locked = p.growth?.locks[3];
+    const phase = p.evolve && !locked ? tick : clock;
+    const grow = (p.garden?.tracks[3].mode ?? "Grow") === "Grow" && !locked;
+    const chance = hit.chance * (grow ? (p.growth?.density ?? 100) / 100 : 1);
+    if (
+      !hit.level ||
+      !row.volume ||
+      roll(locked ? 0 : p.seed, 3, phase, 10 + n) * 100 >= chance
+    )
+      return;
     for (let i = 0; i < hit.repeat; i++)
       output.push({
         id: 3,
@@ -239,8 +260,10 @@ export function plan(
       !p.evolve || locked || memory ? 0 : Math.floor(count / track.size);
     const model =
       age && growth ? { ...p, evolve: true, seed: p.seed + id * 61 } : p;
-    const phase = age && growth ? Math.floor((age * 2) / growth.pace) : age;
-    const generated = phrase(model, phase * 8 + (cell % 8));
+    // The motif may be 15 steps and the bass 16. Their harmony still turns on
+    // a shared bar, independently of each track's phase.
+    const generated = phrase(model, age * 8 + (cell % 8), locked ? 0 : bar);
+    const shared = locked && !chord ? generated.chord : notes;
     const follow = mode === "Follow";
     const grow = mode === "Grow" && !locked;
     const kick = out.some((e) => e.id === 3 && e.n === 0);
@@ -275,12 +298,12 @@ export function plan(
           : leadNote(
               track,
               chord ?? {
-                notes: base.chord,
-                root: base.bass % 12,
+                notes: shared,
+                root: shared[0] % 12,
                 name: "",
                 strum: 0,
               },
-              count,
+              cell,
               p.steps[cell % 8],
               generated.lead,
               g.arp,
@@ -306,7 +329,7 @@ export function plan(
         (track.size - (count % track.size)) * unit,
       );
       const tones = follow
-        ? notes
+        ? shared
         : !chord
           ? generated.chord
           : [...new Set(generated.chord.map((n) => fit(n, notes)))];
@@ -326,17 +349,19 @@ export function plan(
       const n = follow
         ? chord
           ? (chord.bass ?? 36 + chord.root)
-          : base.bass
+          : locked
+            ? generated.bass
+            : base.bass
         : chord
           ? fit(generated.bass, notes)
           : generated.bass;
       emit(n, 0.84, Math.min(2.65 * unit, 16 - (tick % 16)));
     } else if (id === 4 && (restart || count % 4 === 0)) {
       emit(
-        notes[
+        shared[
           follow
-            ? notes.length - 1
-            : Math.floor(roll(p.seed, id, step, 8) * notes.length)
+            ? shared.length - 1
+            : Math.floor(roll(locked ? 0 : p.seed, id, step, 8) * shared.length)
         ] + 12,
         0.64,
         unit * 3.8,

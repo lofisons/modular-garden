@@ -814,3 +814,33 @@ dialog.greenhouse[open] {
     height: 320px;
   }
 }
+.strokeGrid {
+  display: grid;
+  grid-template-columns: minmax(260px, 2fr) minmax(350px, 3fr);
+  gap: 24px;
+  align-items: center;
+}
+.strokeGrid p {
+  font: 15px/1.4 var(--font-heading);
+  max-width: 58ch;
+}
+.strokeGrid > div > svg {
+  border: 1px solid;
+  width: 100%;
+  max-width: 580px;
+  display: block;
+  margin: 10px 0 5px;
+}
+.strokeGrid .lofi-xy {
+  max-width: none;
+}
+.strokeGrid .lofi-xy .pad {
+  aspect-ratio: 2.35;
+  min-height: 156px;
+}
+@media (max-width: 760px) {
+  .strokeGrid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+}

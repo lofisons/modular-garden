@@ -119,3 +119,22 @@ it("rejects unreasonable imported fields before touching the synth", () => {
   doc.patch.garden.tracks[0].division = 0;
   expect(() => decode(JSON.stringify(doc))).toThrow();
 });
+it("keeps odd tracks on one harmonic clock and holds a locked generated bass", () => {
+  const garden = empty(),
+    config = growth();
+  garden.tracks[0].size = 15;
+  config.pace = 1;
+  config.mutation = 0;
+  config.memory = 0;
+  const p = { ...defaults, growth: config, garden };
+  const actual = (tick: number, id: number) =>
+    plan(p, tick)
+      .filter((e) => e.id === id)
+      .map((e) => e.n);
+  const bass0 = actual(0, 2);
+  expect(actual(16, 2)).not.toEqual(bass0);
+  expect(actual(16, 1)[0] - 12).toBe(actual(16, 2)[0]);
+  expect(actual(16, 0)[0]).toEqual(actual(16, 1)[0]);
+  config.locks[2] = true;
+  expect(actual(16, 2)).toEqual(bass0);
+});

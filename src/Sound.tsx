@@ -1,7 +1,7 @@
 import { VoicePick } from "./kit";
 import { original } from "./instruments";
 import { useState, useRef, type CSSProperties } from "react";
-import { variation } from "./score";
+import { variation, cellAt } from "./score";
 import type { PanelProps } from "./kit";
 import { Button } from "./components/lofisounds/react/ui/keys";
 import { Knob } from "./components/lofisounds/react/Knob";
@@ -182,7 +182,15 @@ export function Sound({
   openDrums,
 }: PanelProps & { dark: boolean; openDrums: () => void }) {
   const running = index >= 0;
-  const playing = running ? phrase(p, Math.floor(index / 2)) : null;
+  const trackPosition = (id: number) => {
+    if (!running || p.print) return -1;
+    const t = p.garden?.tracks[id];
+    if (!t) return Math.floor(index / 2) % 8;
+    if (t.mode === "Manual" || t.mode === "Loop") return -1;
+    return cellAt(t, Math.floor(index / t.division)) % 8;
+  };
+  const lead = trackPosition(0),
+    drums = trackPosition(3);
   function dial(
     label: string,
     value: number,
@@ -322,7 +330,7 @@ export function Sound({
         <section className="seq">
           <div className="caption">
             <b>03 / SECUENCIA</b>
-            <span>1/8</span>
+            <span>1/{16 / (p.garden?.tracks[0]?.division ?? 2)}</span>
           </div>
           <div className="orbit">
             <div className="circle" />
@@ -352,7 +360,7 @@ export function Sound({
               return (
                 <button
                   key={i}
-                  className={i === playing?.step ? "active" : ""}
+                  className={i === lead ? "active" : ""}
                   style={{
                     left: 50 + 38 * Math.sin((i * Math.PI) / 4) + "%",
                     top: 50 - 38 * Math.cos((i * Math.PI) / 4) + "%",
@@ -378,6 +386,7 @@ export function Sound({
               {p.evolve ? "● Evolución" : "○ Bucle"}
             </Button>
             <Button
+              disabled={!!p.growth?.locks[0]}
               onClick={() =>
                 change({
                   ...variation(p, 0, (p.seed + 1) % 2147483648),
@@ -413,7 +422,7 @@ export function Sound({
                     key={i}
                     aria-label={["Bombo", "Caja", "Hi-hat"][j] + " " + (i + 1)}
                     aria-pressed={!!(mask & (1 << i))}
-                    className={playing?.step === i ? "current" : ""}
+                    className={drums === i ? "current" : ""}
                     onClick={() =>
                       change({ drums: setAt(p.drums, j, mask ^ (1 << i)) })
                     }
@@ -441,7 +450,10 @@ export function Sound({
             <Keys
               low={48}
               octaves={2}
-              held={playing?.lead ? [playing.lead] : []}
+              held={player
+                .sounding()
+                .filter((e) => e.id === 0)
+                .map((e) => e.n)}
               computerKeyboard
               onNoteOn={(n, v) => player.start().play(n, v)}
               onNoteOff={(n) => player.engine?.release(n)}
