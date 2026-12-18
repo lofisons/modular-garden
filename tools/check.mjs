@@ -10,6 +10,7 @@ const scripts = [
   "touch",
   "hosted",
   "recovery",
+  "lessons",
   "mixer",
   "watch",
 ];

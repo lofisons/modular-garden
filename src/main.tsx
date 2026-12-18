@@ -1,5 +1,5 @@
 import { seedByName, examples } from "./examples";
-import { Manual } from "./Manual";
+import { Manual, Exercise } from "./Manual";
 import { Greenhouse } from "./Greenhouse";
 import { Hands } from "./Hands";
 import { useEffect, useRef, useState, useMemo } from "react";
@@ -14,7 +14,14 @@ import { Session, exportMusic } from "./Session";
 import { presets, notes, scales, type Patch } from "./music";
 import { empty } from "./roots";
 import { release, lengthOf, titleOf, type Book } from "./project";
-import { restore, loadLarge, fromHash, autosave } from "./files";
+import {
+  restore,
+  loadLarge,
+  fromHash,
+  autosave,
+  previousKey,
+  putBook,
+} from "./files";
 import { Player } from "./player";
 import "@fontsource/dela-gothic-one/latin.css";
 import "@fontsource-variable/geist-mono";
@@ -84,6 +91,7 @@ function App() {
   const [focused, focusKeys] = useState(false);
   const stage = focused && scene < 0 && page === "Bloom en vivo";
   const [guide, read] = useState(false);
+  const [exercise, practice] = useState<number>();
   const [watch, screen] = useState(false);
   const [busy, wait] = useState("");
   const [incoming, preview] = useState<Book>();
@@ -257,6 +265,21 @@ function App() {
     stop();
     end();
     const before = latest.current;
+    // A single, removable point of return survives reload. Browsing several
+    // untouched examples in succession must not overwrite the player's work.
+    if (
+      before !== value &&
+      !examples.includes(before) &&
+      (before.patch !== presets[0].patch ||
+        before.scenes.length ||
+        before.title !== "Mi jardín")
+    ) {
+      void putBook(before, previousKey).catch(() =>
+        say(
+          "No pude guardar el respaldo local. Deshacer recupera la sesión anterior.",
+        ),
+      );
+    }
     remember((h) => [...h.slice(-49), before]);
     forward([]);
     commit(value);
@@ -630,6 +653,14 @@ function App() {
           </button>
         ))}
       </nav>
+      {exercise !== undefined && (
+        <Exercise
+          key={"lesson-" + exercise}
+          index={exercise}
+          read={() => read(true)}
+          close={() => practice(undefined)}
+        />
+      )}
       {scene >= 0 && (
         <div className="line banner">
           <b>CANCIÓN · {book.scenes[scene]?.title}</b>
@@ -676,9 +707,11 @@ function App() {
       {guide && (
         <Manual
           panel={page}
+          exercise={exercise}
           onClose={() => read(false)}
-          visit={(view) => {
+          visit={(view, index) => {
             read(false);
+            practice(view === "Invernadero" ? undefined : index);
             if (view === "Invernadero") screen(true);
             else {
               const target = views.find((x) => x === view);

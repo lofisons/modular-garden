@@ -2,8 +2,8 @@ import { useEffect, useState, useRef, type ChangeEvent } from "react";
 import { Button } from "./components/lofisounds/react/ui/keys";
 import {
   release,
-  decode,
   encode,
+  decode,
   duration,
   initial,
   lengthOf,
@@ -16,6 +16,9 @@ import {
 import {
   download,
   listBooks,
+  loadBook,
+  previousKey,
+  onLibraryChange,
   putBook,
   removeBook,
   readBook,
@@ -67,6 +70,7 @@ function Library({ book, open, edit, say }: Props) {
       );
   useEffect(() => {
     void refresh();
+    return onLibraryChange(refresh);
   }, []);
   useEffect(() => {
     display("");
@@ -118,7 +122,6 @@ function Library({ book, open, edit, say }: Props) {
           onClick={async () => {
             try {
               await putBook(book);
-              await refresh();
               report("");
               say("Copia guardada en este navegador.");
             } catch {
@@ -183,18 +186,23 @@ function Library({ book, open, edit, say }: Props) {
           <summary>Biblioteca de este navegador · {entries.length}</summary>
           {entries.map((e) => (
             <div key={e.id} className="line">
-              <b>{e.title || "Sin título"}</b>
+              <b>
+                {e.id === previousKey && "Sesión anterior · "}
+                {e.title || "Sin título"}
+              </b>
               <span>{new Date(e.date).toLocaleString("es-MX")}</span>
               <Button
-                onClick={() => {
+                onClick={async () => {
                   try {
-                    open(decode(e.text));
+                    const copy = await loadBook(e.id);
+                    ask("");
+                    open(copy);
                   } catch {
                     report("Esta copia no se puede leer.");
                   }
                 }}
               >
-                Abrir copia
+                {e.id === previousKey ? "Volver a la anterior" : "Abrir copia"}
               </Button>
               <Button
                 onClick={async () => {
@@ -204,7 +212,7 @@ function Library({ book, open, edit, say }: Props) {
                   }
                   try {
                     await removeBook(e.id);
-                    await refresh();
+                    ask("");
                   } catch {
                     report("No se pudo borrar la copia.");
                   }

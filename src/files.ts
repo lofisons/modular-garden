@@ -45,24 +45,55 @@ async function db<T>(
     tx.onabort = () => reject(tx.error);
   });
 }
-export type Entry = { id: string; title: string; date: number; text: string };
-export async function listBooks() {
-  return ((await db((s) => s.getAll())) as Entry[])
-    .filter((e) => e.id !== "autosave")
-    .sort((a, b) => b.date - a.date);
+export type Entry = { id: string; title: string; date: number };
+type Saved = Entry & { text: string };
+export const previousKey = "before-replace";
+const library = new EventTarget();
+export function onLibraryChange(update: () => void) {
+  library.addEventListener("change", update);
+  return () => library.removeEventListener("change", update);
 }
-export const removeBook = (id: string) => db((s) => s.delete(id), true);
+export async function listBooks() {
+  const database = await store();
+  // Read through a cursor so a shelf of samples does not keep every PCM string in RAM.
+  return new Promise<Entry[]>((resolve, reject) => {
+    const tx = database.transaction("gardens", "readonly");
+    const entries: Entry[] = [];
+    const req = tx.objectStore("gardens").openCursor();
+    req.onsuccess = () => {
+      const cursor = req.result;
+      if (!cursor) return;
+      if (cursor.key !== "autosave") {
+        const { id, title, date } = cursor.value as Saved;
+        entries.push({ id, title, date });
+      }
+      cursor.continue();
+    };
+    tx.oncomplete = () => resolve(entries.sort((a, b) => b.date - a.date));
+    tx.onabort = () => reject(tx.error);
+  });
+}
+export async function loadBook(id: string) {
+  const entry = (await db((s) => s.get(id))) as Saved | undefined;
+  if (!entry) throw Error("No se encuentra esa copia local.");
+  return decode(entry.text);
+}
+export async function removeBook(id: string) {
+  await db((s) => s.delete(id), true);
+  library.dispatchEvent(new Event("change"));
+}
 export async function putBook(
   book: Book,
   id: string = crypto.randomUUID?.() ?? String(Date.now()),
 ) {
-  const entry: Entry = {
+  const entry: Saved = {
     id,
     title: book.title,
     date: Date.now(),
     text: encode(book),
   };
   await db((s) => s.put(entry, id), true);
+  if (id !== "autosave") library.dispatchEvent(new Event("change"));
 }
 // Keep 0.1/0.2 keys untouched as a migration backup. Tiny sessions reopen even on file: URLs.
 export function restore(): { book: Book; large: boolean; warning?: string } {
@@ -83,8 +114,7 @@ export function restore(): { book: Book; large: boolean; warning?: string } {
   return { book: initial(), large: false };
 }
 export async function loadLarge() {
-  const entry = (await db((s) => s.get("autosave"))) as Entry;
-  return decode(entry.text);
+  return loadBook("autosave");
 }
 let sequence = 0;
 export async function autosave(book: Book) {

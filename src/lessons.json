@@ -267,7 +267,7 @@
     "items": [
       [
         "Guarda dos veces",
-        "El navegador recuerda la última sesión. **Guardar copia** conserva otra versión local. **↓ .garden** baja una copia que viaja contigo. Usa **Abrir archivo** para recuperarla."
+        "La biblioteca conserva la sesión anterior al abrir otra. **Guardar copia** añade una versión local. **↓ .garden** descarga tu proyecto. Usa **Abrir archivo** para recuperarlo en otro equipo."
       ],
       [
         "Ordena",

@@ -41,14 +41,17 @@ export function Lesson({ index }: { index: number }) {
 }
 export function Manual({
   onClose,
+  exercise,
   visit,
   panel,
 }: {
   onClose: () => void;
-  visit: (p: string) => void;
+  exercise?: number;
+  visit: (p: string, index: number) => void;
   panel: string;
 }) {
   const [index, choose] = useState(() => {
+    if (exercise !== undefined) return exercise;
     const n = lessons.findIndex((l) => l.panel === panel);
     return panel === "Bloom en vivo" || n < 0 ? 0 : n;
   });
@@ -124,10 +127,61 @@ export function Manual({
         >
           →
         </Button>
-        <Button variant="primary" onClick={() => visit(current.panel)}>
+        <Button variant="primary" onClick={() => visit(current.panel, index)}>
           Ir a {current.panel}
         </Button>
       </div>
     </dialog>
+  );
+}
+
+// Tuck the current instruction into the instrument. Turning the page never
+// changes a patch, starts audio or records a note for the player.
+export function Exercise({
+  index,
+  read,
+  close,
+}: {
+  index: number;
+  read: () => void;
+  close: () => void;
+}) {
+  const [step, choose] = useState(0);
+  const lesson = lessons[index];
+  const done = step === lesson.steps.length - 1;
+  return (
+    <aside className="exercise" aria-label="Ejercicio del manual">
+      <button
+        className="exerciseTitle"
+        onClick={read}
+        title="Abrir esta página del manual"
+      >
+        {number(index)} / {lesson.title}
+      </button>
+      <p aria-live="polite" aria-atomic="true">
+        <b>
+          {step + 1}/{lesson.steps.length}
+        </b>{" "}
+        {line(lesson.steps[step])}
+      </p>
+      <div>
+        <Button
+          disabled={step === 0}
+          aria-label="Paso anterior"
+          onClick={() => choose(step - 1)}
+        >
+          ←
+        </Button>
+        <Button
+          aria-label={done ? "Completar ejercicio" : "Paso siguiente"}
+          onClick={done ? close : () => choose(step + 1)}
+        >
+          {done ? "Listo" : "→"}
+        </Button>
+        <Button aria-label="Cerrar ejercicio" onClick={close}>
+          ×
+        </Button>
+      </div>
+    </aside>
   );
 }

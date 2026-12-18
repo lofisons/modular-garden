@@ -1,6 +1,6 @@
 # Modular Garden · Manual para tocar
 
-Empieza con **Sesión → Café al sol → Tocar canción**. Si prefieres tocar desde cero, abre **Bloom en vivo** y mantén **E + 1**. Prueba la tecla **?** para abrir estas páginas desde el instrumento.
+Empieza con **Sesión → Café al sol → Tocar canción**. Si prefieres tocar desde cero, abre **Bloom en vivo** y mantén **E + 1**. Pulsa **?** para abrir el manual. **Ir a** deja el ejercicio junto a los controles. Avanza con las flechas a tu ritmo.
 
 [Manual ilustrado en PDF](docs/Manual-Modular-Garden.pdf) · [Volver al proyecto](README.md)
 
@@ -51,7 +51,7 @@ La raíz y la escala orientan las notas nuevas. Los BPM marcan la velocidad. Esc
 
 ## 02 · Un acorde en la mano
 
-*Bloom en vivo* · Toca sin arrancar el reloj. Una tecla elige la nota de partida y la otra mano le da color al acorde. Flora te muestra las notas que suenan.
+*Bloom en vivo* · Toca sin arrancar el reloj. Una tecla elige la nota de partida y la otra mano le da color al acorde. Pulsa **Enfocar** para reunir las teclas, los acordes y **Grabar**. Desliza el dedo de una tecla a otra.
 
 **Guía y Nota**
 
@@ -159,7 +159,7 @@ Pulsa su cuadro y elige otro acorde o una pausa. **Quitar** borra el seleccionad
 
 **Mezcla**
 
-El deslizador cambia nivel y **Pan** mueve el sonido entre izquierda y derecha. **M** silencia una pista y **S** deja sonar solo las elegidas.
+El deslizador cambia el nivel. La columna a su lado mide la señal. **Pan** la mueve entre izquierda y derecha. **M** silencia una pista y **S** deja sonar solo las elegidas.
 
 **Patrón**
 
@@ -289,7 +289,7 @@ El cuadro mueve el filtro a derecha e izquierda y el eco arriba y abajo. El cent
 
 **Guarda dos veces**
 
-El navegador recuerda la última sesión. **Guardar copia** conserva otra versión local. **↓ .garden** baja una copia que viaja contigo. Usa **Abrir archivo** para recuperarla.
+La biblioteca conserva la sesión anterior al abrir otra. **Guardar copia** añade una versión local. **↓ .garden** descarga tu proyecto. Usa **Abrir archivo** para recuperarlo en otro equipo.
 
 **Ordena**
 
@@ -323,7 +323,7 @@ Elige entre 1 y 32 compases recientes. **Guardar audio en vivo** conserva el son
 
 **Exportar**
 
-Elige patrón o canción y el tramo. **Mezcla WAV** da el resultado estéreo. **Pistas ZIP** incluye cinco WAV alineados. **Archivo MIDI** guarda notas y tempos para usar otros sonidos.
+Elige patrón o canción. **Mezcla WAV** da el estéreo. **Pico WAV a −1 dB** ajusta el volumen de toda la mezcla a la vez. **Pistas ZIP** da cinco WAV alineados. **Archivo MIDI** guarda notas y tempos.
 
 ### Pruébalo
 

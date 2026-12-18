@@ -7,7 +7,7 @@ const version = JSON.parse(read("package.json")).version;
 const pad = (n) => String(n).padStart(2, "0");
 const markdown = [
   "# Modular Garden · Manual para tocar",
-  "Empieza con **Sesión → Café al sol → Tocar canción**. Si prefieres tocar desde cero, abre **Bloom en vivo** y mantén **E + 1**. Prueba la tecla **?** para abrir estas páginas desde el instrumento.",
+  "Empieza con **Sesión → Café al sol → Tocar canción**. Si prefieres tocar desde cero, abre **Bloom en vivo** y mantén **E + 1**. Pulsa **?** para abrir el manual. **Ir a** deja el ejercicio junto a los controles. Avanza con las flechas a tu ritmo.",
   "[Manual ilustrado en PDF](docs/Manual-Modular-Garden.pdf) · [Volver al proyecto](README.md)",
   "## Encuentra un ejercicio",
   lessons
@@ -98,7 +98,7 @@ try {
       '</span></div><div><h1>Modular<br>Garden</h1><div class="kana" lang="ja">モジュラーガーデン</div></div><div class="cover-art"><img src="' +
       art +
       '" alt="Tornamesa, osciloscopio y sintetizador"></div><div><h2>Manual para tocar</h2><p>Catorce ejercicios para pasar de una tecla a una canción. Empieza donde quieras. Cada página tiene algo que puedes probar con las manos.</p></div></div>',
-    '<div class="leaf" id="index"><div class="sheet-content"><div class="chapter">Guía de bolsillo / Índice</div><h2>Abre el jardín</h2><p>Entra desde la web o extrae el ZIP y abre <strong>Modular-Garden.html</strong> en tu navegador. Pulsa <strong>?</strong> para consultar esta guía mientras tocas.</p><div class="toc">' +
+    '<div class="leaf" id="index"><div class="sheet-content"><div class="chapter">Guía de bolsillo / Índice</div><h2>Abre el jardín</h2><p>Abre la web o extrae el ZIP y abre <strong>Modular-Garden.html</strong>. Pulsa <strong>?</strong> y elige <strong>Ir a</strong> para practicar junto a los controles.</p><div class="toc">' +
       toc +
       "</div><h3>Si no suena</h3><p>Toca la pantalla y revisa el volumen y el Máster. Si falta una pista, comprueba M, S, el modo y su cable. Si las letras no tocan, sal del campo de texto o del selector.</p></div>" +
       folio(2) +

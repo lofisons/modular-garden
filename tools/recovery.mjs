@@ -99,7 +99,29 @@ try {
   await p.reload();
   assert.equal(await title.inputValue(), "Mi jardín");
   await p.locator("details summary").first().click();
+  await click("Volver a la anterior");
+  await p.waitForFunction(
+    (value) => document.querySelector("input[maxlength='64']")?.value === value,
+    book.title,
+  );
+  await verify();
+  await click("Marea baja");
+  await click("Andén 7");
+  await p.waitForFunction(() =>
+    document.body.innerText.includes("Sesión anterior · Prueba de muestras"),
+  );
+  await click("Volver a la anterior");
+  await p.waitForFunction(
+    (value) => document.querySelector("input[maxlength='64']")?.value === value,
+    book.title,
+  );
+  await verify();
+  await click("Nueva");
   await click("Abrir copia");
+  await p.waitForFunction(
+    (value) => document.querySelector("input[maxlength='64']")?.value === value,
+    book.title,
+  );
   await verify();
   const gone = JSON.parse(source);
   delete gone.samples[Object.keys(gone.samples)[0]];
