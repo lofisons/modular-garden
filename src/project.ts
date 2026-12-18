@@ -17,6 +17,25 @@ export const release = "0.9.0";
 export const projectLimit = 12 * 1024 * 1024;
 export const sceneLimit = 12;
 export const maxPrint = 16000;
+export function finishPrint(events: Printed[], bars: number) {
+  if (!events.length) throw Error("Conserva una nota o vuelve al patrón.");
+  if (events.length > maxPrint)
+    throw Error("Demasiadas notas. Elige menos compases.");
+  let last = -1,
+    count = 0;
+  events.sort((a, b) => a.at - b.at);
+  for (const event of events) {
+    const step = Math.floor(event.at);
+    if (step !== last) {
+      last = step;
+      count = 0;
+    }
+    if (++count > 128 || event.at >= bars * 16)
+      throw Error("Demasiadas notas en un paso.");
+  }
+  return { bars, events };
+}
+
 export type Scene = {
   title: string;
   bars: number;
@@ -326,17 +345,11 @@ export function readPatch(x: unknown, bank: Dict = {}): Patch {
   if (p.print) {
     const print = object(p.print),
       bars = int(print.bars, 1, 32);
-    const perTick = new Map<number, number>();
     const events = list(
       print.events,
       (x): Printed => {
         const t = object(x);
-        const at = num(t.at, 0, bars * 16),
-          pos = Math.floor(at);
-        const count = (perTick.get(pos) ?? 0) + 1;
-        if (count > 128 || pos >= bars * 16)
-          invalid("demasiadas voces en un paso");
-        perTick.set(pos, count);
+        const at = num(t.at, 0, bars * 16);
         return {
           at,
           len: num(t.len, 0.000001, bars * 16),
@@ -350,7 +363,7 @@ export function readPatch(x: unknown, bank: Dict = {}): Patch {
       maxPrint,
       1,
     );
-    patch.print = { bars, events: events.sort((a, b) => a.at - b.at) };
+    patch.print = finishPrint(events, bars);
   }
   return patch;
 }

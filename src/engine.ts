@@ -1,7 +1,8 @@
 import { locate, samplesPerStep, type Point } from "./motion";
 import { voicesFor } from "./instruments";
 import { pcmBlock, waveHeader } from "./harvest";
-import { plan, modulation } from "./score";
+import { VoiceBudget, releaseTime } from "./polyphony";
+import { plan, modulation, type Voice } from "./score";
 import { percussion } from "./percussion";
 export type Played = {
   id: number;
@@ -24,6 +25,7 @@ export function rack(
   c: BaseAudioContext,
   p: Patch,
   emit?: (event: Played) => void,
+  overload?: () => void,
 ) {
   const gain = (value: number) => {
     const n = c.createGain();
@@ -81,6 +83,8 @@ export function rack(
   const detune = c.createConstantSource();
   detune.start();
   const realtime = c instanceof AudioContext;
+  const budget = new VoiceBudget();
+  let warned = -Infinity;
   const voices = new Map<OscillatorNode, number>();
   const held = new Map<number, (() => void)[]>();
   let hand: Point | undefined;
@@ -158,7 +162,7 @@ export function rack(
               ? 0.32
               : 0.95),
       decay = 0.01 + env.decay ** 2 * 0.55,
-      release = 0.05 + env.release ** 2 * 2.3;
+      release = releaseTime(p, id);
     const a = out.gain;
     a.setValueAtTime(0, at);
     a.linearRampToValueAtTime(vol, at + attack);
@@ -325,16 +329,23 @@ export function rack(
         );
     }
   }
-  function schedule(tick: number, at: number, idle = false) {
+  function schedule(
+    tick: number,
+    at: number,
+    idle = false,
+    prepared?: Voice[],
+  ) {
     for (const [off, event] of pending)
       if (event.end <= c.currentTime) pending.delete(off);
-    const events = plan(p, tick, {
-      active,
-      parts: liveParts,
-      velocity: intensity,
-      idle,
-      resume,
-    });
+    const events =
+      prepared ??
+      plan(p, tick, {
+        active,
+        parts: liveParts,
+        velocity: intensity,
+        idle,
+        resume,
+      });
     const g = p.garden ?? fallback;
     for (const id of resume)
       if (tick % g.tracks[id].division === 0) resume.delete(id);
@@ -356,7 +367,15 @@ export function rack(
         if (!j) param(detune.offset, mod.tune, at);
       }
     }
+    if (!prepared) budget.begin(at);
     for (const e of events) {
+      if (!prepared && !budget.reserve(p, e, at)) {
+        if (at - warned > 3) {
+          overload?.();
+          warned = at;
+        }
+        break;
+      }
       const when = Math.max(c.currentTime, at + e.at * seconds);
       if (e.origin === "loop" || e.id === 3)
         sound(e.id, e.n, e.v, when, e.len * seconds, e.tune, e.decay);

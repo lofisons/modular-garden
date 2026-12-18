@@ -1,7 +1,8 @@
 import { rack, waveMix } from "./engine";
 import { type Scene, duration, renderable, sceneBars } from "./project";
 import { audible, type Patch } from "./music";
-import { plan } from "./score";
+import { plan, type Voice } from "./score";
+import { VoiceBudget } from "./polyphony";
 import { names } from "./roots";
 import { gm } from "./rhythm";
 
@@ -134,26 +135,42 @@ export async function render(
     rate = 44100;
   if (!scenes.length || seconds > 480)
     throw Error("Exporta un bloque de hasta 8 minutos.");
+  const parts =
+    track === undefined
+      ? scenes
+      : scenes.map((s) => ({ ...s, patch: renderable(s.patch, track) }));
+  // Check the entire selection before allocating the mix or any oscillators.
+  const budget = new VoiceBudget();
+  const frames: Voice[][] = [];
+  let voices = 0;
+  walk(parts, (patch, tick, _, time) => {
+    const events = plan(patch, tick);
+    voices += events.length;
+    if (voices > 48000)
+      throw Error("El pasaje es muy denso. Elige menos compases.");
+    frames.push(events);
+    budget.begin(time);
+    for (const e of events) {
+      if (!audible(patch, e.id) || !e.v) continue;
+      if (!budget.reserve(patch, e, time))
+        throw Error(
+          "Demasiadas voces a la vez. Acorta las notas o baja Release.",
+        );
+    }
+  });
   const context = new OfflineAudioContext(
     2,
     Math.ceil((seconds + 2.5) * rate),
     rate,
   );
-  const parts =
-    track === undefined
-      ? scenes
-      : scenes.map((s) => ({ ...s, patch: renderable(s.patch, track) }));
   const engine = rack(context, parts[0].patch);
   let previous = parts[0].patch;
-  let voices = 0;
-  walk(parts, (patch, tick, _, time) => {
+  walk(parts, (patch, tick, offset, time) => {
     if (patch !== previous) {
       engine.update(patch, false, time + 0.015);
       previous = patch;
     }
-    voices += engine.schedule(tick, time + 0.015);
-    if (voices > 48000)
-      throw Error("El pasaje es muy denso. Elige menos compases.");
+    engine.schedule(tick, time + 0.015, false, frames[offset]);
   });
   engine.master.gain.setTargetAtTime(0, seconds + 0.75, 0.26);
   const buffer = await context.startRendering();

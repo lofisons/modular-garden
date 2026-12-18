@@ -1,6 +1,6 @@
 import type { Played } from "./engine";
 import type { Patch, Printed } from "./music";
-import { maxPrint } from "./project";
+import { maxPrint, finishPrint } from "./project";
 
 const worklet = `
 class GardenTape extends AudioWorkletProcessor {
@@ -178,7 +178,7 @@ export class Memory {
       if (at >= bars * 16 || len < 0.001) continue;
       events.push({
         at,
-        len,
+        len: Math.min(bars * 16, len),
         id: e.id,
         n: e.n,
         v: e.v,
@@ -187,8 +187,6 @@ export class Memory {
       });
     }
     if (!events.length) return;
-    if (events.length > maxPrint)
-      throw Error("Demasiadas notas. Prueba con menos compases.");
-    return { bars, events: events.sort((a, b) => a.at - b.at) };
+    return finishPrint(events, bars);
   }
 }

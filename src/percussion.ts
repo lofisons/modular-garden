@@ -1,6 +1,13 @@
 import { sampleRate, unpack } from "./rhythm";
 import type { Clip } from "./rhythm";
 
+const tails = [0.29, 0.2, 0.076, 0.39, 0.095, 0.23, 0.48, 0.14];
+export function drumTime(index: number, tune = 0, decay = 1, clip?: Clip) {
+  return clip
+    ? Math.max(0.004, (clip.to - clip.from) / 2 ** (tune / 12))
+    : tails[index % 8] * decay;
+}
+
 // Drums are made here, including noise. A user recording replaces one voice.
 export function percussion(c: BaseAudioContext, destination: AudioNode) {
   const noise = c.createBuffer(1, c.sampleRate, c.sampleRate);
@@ -31,7 +38,7 @@ export function percussion(c: BaseAudioContext, destination: AudioNode) {
   ) {
     const id = index % 8;
     const ratio = 2 ** (tune / 12);
-    const tail = [0.29, 0.2, 0.076, 0.39, 0.095, 0.23, 0.48, 0.14][id] * decay;
+    const tail = drumTime(index, tune, decay, clip);
     const level = [0.54, 0.22, 0.082, 0.068, 0.16, 0.17, 0.26, 0.096][id] * v;
     function amp(
       start: number,
@@ -52,7 +59,7 @@ export function percussion(c: BaseAudioContext, destination: AudioNode) {
         out = c.createGain();
       src.buffer = decoded(clip);
       src.playbackRate.value = ratio;
-      const len = Math.max(0.004, (clip.to - clip.from) / ratio);
+      const len = tail;
       const a = out.gain;
       a.setValueAtTime(0, at);
       a.linearRampToValueAtTime(0.55 * v, at + 0.001);

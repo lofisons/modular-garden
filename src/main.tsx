@@ -172,8 +172,11 @@ function App() {
   }, [dark]);
   useEffect(() => {
     player.onAudioPause = pause;
+    player.onOverload = () =>
+      say("Hay demasiadas voces a la vez. Acorta las notas o baja Release.");
     return () => {
       player.onAudioPause = undefined;
+      player.onOverload = undefined;
       player.stop();
     };
   }, [player]);

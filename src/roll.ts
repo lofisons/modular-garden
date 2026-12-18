@@ -1,7 +1,7 @@
 import type { RollNote } from "./components/lofisounds/core/grid";
 import type { Patch, Printed } from "./music";
 import { empty, type Hit, type Track } from "./roots";
-import { maxPrint } from "./project";
+import { finishPrint } from "./project";
 import { plan } from "./score";
 
 let serial = 0;
@@ -71,24 +71,6 @@ export function printedNotes(print: Print, id: number) {
       velocity: e.v,
     }));
 }
-function validate(events: Printed[], bars: number) {
-  if (!events.length) throw Error("Conserva una nota o vuelve al patrón.");
-  if (events.length > maxPrint)
-    throw Error("Demasiadas notas. Elige menos compases.");
-  let last = -1,
-    count = 0;
-  events.sort((a, b) => a.at - b.at);
-  for (const event of events) {
-    const step = Math.floor(event.at);
-    if (step !== last) {
-      last = step;
-      count = 0;
-    }
-    if (++count > 128 || event.at >= bars * 16)
-      throw Error("Demasiadas notas en un paso.");
-  }
-  return { bars, events };
-}
 export function setPrint(print: Print, id: number, notes: RollNote[]) {
   const prior = new Map(
     print.events.filter((e) => e.id === id).map((e) => [token(e), e]),
@@ -106,7 +88,7 @@ export function setPrint(print: Print, id: number, notes: RollNote[]) {
     keys.set(hit, n.id);
     events.push(hit);
   }
-  return validate(events, print.bars);
+  return finishPrint(events, print.bars);
 }
 export function freeze(p: Patch, bars: number): Print {
   const events: Printed[] = [];
@@ -126,7 +108,7 @@ export function freeze(p: Patch, bars: number): Print {
         len: Math.min(total, e.len),
       });
     }
-  return validate(events, bars);
+  return finishPrint(events, bars);
 }
 export function rollChange(
   p: Patch,

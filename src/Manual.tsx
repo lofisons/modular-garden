@@ -17,7 +17,7 @@ export function Lesson({ index }: { index: number }) {
         {number(index)} / {l.panel}
       </div>
       <h2>{l.title}</h2>
-      <p className="intro">{l.intro}</p>
+      <p className="intro">{line(l.intro)}</p>
       <Diagram name={l.key} />
       <dl>
         {l.items.map(([k, v]) => (

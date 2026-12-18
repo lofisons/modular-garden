@@ -199,9 +199,18 @@ export function plan(
   const out: Voice[] = [];
   if (!idle && p.print) {
     const pos = tick % (p.print.bars * 16);
-    for (const e of p.print.events) {
+    const events = p.print.events;
+    let start = 0,
+      end = events.length;
+    while (start < end) {
+      const mid = (start + end) >>> 1;
+      if (events[mid].at < pos) start = mid + 1;
+      else end = mid;
+    }
+    for (let i = start; i < events.length; i++) {
+      const e = events[i];
       if (e.at >= pos + 1) break;
-      if (e.at >= pos) out.push({ ...e, at: e.at - pos, origin: "loop" });
+      out.push({ ...e, at: e.at - pos, origin: "loop" });
     }
     return out;
   }

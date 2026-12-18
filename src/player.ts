@@ -12,6 +12,7 @@ export class Player {
   private queue?: { scene: Scene; onStart: () => void; quantum: number };
   private stopSong?: () => void;
   metronome = false;
+  onOverload?: () => void;
   onAudioPause?: (paused: boolean) => void;
   private checkAudio?: number;
   private monitorAudio(c: AudioContext) {
@@ -104,7 +105,12 @@ export class Player {
       const c = (this.ctx = new AudioContext({ latencyHint: "interactive" }));
       c.onstatechange = () => this.monitorAudio(c);
       this.monitorAudio(c);
-      this.engine = rack(this.ctx, this.patch, (e) => this.memory.add(e));
+      this.engine = rack(
+        this.ctx,
+        this.patch,
+        (e) => this.memory.add(e),
+        () => this.onOverload?.(),
+      );
       void this.memory.connect(this.ctx, this.engine.scope).catch(() => {});
     }
     this.resume();
