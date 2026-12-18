@@ -1,3 +1,4 @@
+import { leadNote, sustained, fit } from "./harmony";
 import { empty, gainFor, chordAt, type Chord, type Garden } from "./roots";
 export const waves = ["sine", "triangle", "sawtooth", "square"] as const;
 export const notes = [
@@ -327,13 +328,51 @@ export function rack(c: BaseAudioContext, p: Patch) {
   }
   const sounding = new Map<number, () => void>();
   let active: Chord | undefined;
-  let bassOn = false;
-  function perform(chord?: Chord, bass?: number, velocity = 0.9) {
+  let liveParts: number[][] = [];
+  let intensity = 0.9;
+  const resume = new Set<number>();
+  const pending = new Map<
+    () => void,
+    { end: number; id: number; at: number; n: number }
+  >();
+  function cancelAuto(id: number) {
+    for (const [stop, event] of pending)
+      if (event.id === id) {
+        if (event.end > c.currentTime) stop();
+        pending.delete(stop);
+      }
+  }
+  function auto(
+    id: number,
+    n: number,
+    v: number,
+    at: number,
+    duration: number,
+  ) {
+    const off = sound(id, n, v, at, duration);
+    if (c instanceof AudioContext)
+      pending.set(off, { id, at, n, end: at + duration });
+  }
+  function perform(
+    chord?: Chord,
+    bass?: number,
+    velocity = 0.9,
+    garden: Garden = p.garden ?? fallback,
+  ) {
+    const previous = active;
     active = chord;
-    bassOn = bass !== undefined;
-    // Keep common tones alive while the player adds voices or turns the dial.
-    const wanted = new Set(chord?.notes ?? []);
-    if (bass !== undefined) wanted.add(128 + bass);
+    intensity = velocity;
+    const parts = chord ? sustained(garden, chord, bass) : [];
+    for (const id of [0, 1, 2, 4]) {
+      if (previous || chord) {
+        cancelAuto(id);
+        if (id !== 0) resume.add(id);
+      }
+    }
+    liveParts = parts;
+    const wanted = new Set(
+      parts.flatMap((notes, id) => notes.map((n) => id * 256 + n)),
+    );
     for (const [key, off] of sounding) {
       if (!wanted.has(key)) {
         off();
@@ -344,59 +383,76 @@ export function rack(c: BaseAudioContext, p: Patch) {
       if (!sounding.has(key))
         sounding.set(
           key,
-          sound(key >= 128 ? 2 : 1, key % 128, velocity, c.currentTime),
+          sound(Math.floor(key / 256), key % 256, velocity, c.currentTime),
         );
     }
   }
-  function schedule(tick: number, at: number) {
+  function schedule(tick: number, at: number, idle = false) {
+    for (const [off, event] of pending)
+      if (event.end <= c.currentTime) pending.delete(off);
+    if (idle && !active) return;
     const g = p.garden ?? fallback,
       seconds = 15 / p.bpm;
     const chord = active ?? chordAt(g, tick);
     const base = phrase(p, Math.floor(tick / 2));
     g.tracks.forEach((track, id) => {
+      if (idle && (!g.ensemble || id === 3 || track.mode === "Loop")) return;
       if (track.mode === "Manual" || tick % track.division) return;
+      const restart = resume.delete(id);
       const count = tick / track.division,
         cell = count % track.size,
         unit = seconds * track.division;
       const clips = track.cells[cell] ?? [];
-      for (const hit of clips)
-        sound(id, hit.n, hit.v, at, unit * hit.len * 0.94);
+      if (!idle)
+        for (const hit of clips)
+          sound(id, hit.n, hit.v, at, unit * hit.len * 0.94);
       if (
-        active &&
-        track.mode === "Follow" &&
-        (id === 1 || (id === 2 && bassOn))
+        liveParts[id]?.length ||
+        track.mode === "Loop" ||
+        (!idle && clips.length)
       )
         return;
-      if (track.mode === "Loop" || clips.length) return;
       const generated = phrase(
         p,
         Math.floor(count / track.size) * 8 + (cell % 8),
       );
       const notes = chord?.notes ?? base.chord;
       const follow = track.mode === "Follow";
-      if (!notes.length && id !== 3 && (follow || id === 4)) return;
+      if (!notes.length && id !== 3) return;
       if (id === 0) {
         const degree = p.steps[cell % 8];
-        const n = follow
-          ? degree < 0
-            ? null
-            : notes[degree % notes.length] +
-              (degree >= notes.length && notes[degree % notes.length] < 72
-                ? 12
-                : 0)
-          : generated.lead;
-        if (n !== null) sound(id, n, 0.85, at, unit * 0.74);
+        const n =
+          track.mode === "Grow" && !chord
+            ? generated.lead
+            : leadNote(
+                track,
+                chord ?? {
+                  notes: base.chord,
+                  root: base.bass % 12,
+                  name: "",
+                  strum: 0,
+                },
+                count,
+                degree,
+                generated.lead,
+                g.arp,
+              );
+        if (n !== null) auto(id, n, active ? intensity : 0.85, at, unit * 0.74);
       } else if (id === 1) {
         const span = Math.min(16, track.size * track.division);
-        if (cell === 0 || tick % 16 === 0) {
+        if (restart || cell === 0 || tick % 16 === 0) {
           const len = Math.min(
             span,
             16 - (tick % 16),
             (track.size - cell) * track.division,
           );
-          const tones = follow ? notes : generated.chord;
+          const tones = follow
+            ? notes
+            : !chord
+              ? generated.chord
+              : [...new Set(generated.chord.map((n) => fit(n, notes)))];
           tones.forEach((n, j) =>
-            sound(
+            auto(
               id,
               n,
               0.76,
@@ -410,10 +466,16 @@ export function rack(c: BaseAudioContext, p: Patch) {
             ),
           );
         }
-      } else if (id === 2 && (cell % 4 === 0 || tick % 16 === 0)) {
-        sound(
+      } else if (id === 2 && (restart || cell % 4 === 0 || tick % 16 === 0)) {
+        auto(
           id,
-          follow ? (chord ? 36 + chord.root : base.bass) : generated.bass,
+          follow
+            ? chord
+              ? 36 + chord.root
+              : base.bass
+            : chord
+              ? fit(generated.bass, notes)
+              : generated.bass,
           0.84,
           at,
           Math.min(2.65 * unit, (16 - (tick % 16)) * seconds),
@@ -422,8 +484,8 @@ export function rack(c: BaseAudioContext, p: Patch) {
         generated.drums.forEach((on, j) => {
           if (on) drum(j, at);
         });
-      } else if (id === 4 && cell % 4 === 0) {
-        sound(
+      } else if (id === 4 && (restart || cell % 4 === 0)) {
+        auto(
           id,
           notes[
             follow
@@ -436,6 +498,14 @@ export function rack(c: BaseAudioContext, p: Patch) {
         );
       }
     });
+  }
+  function monitorParts() {
+    const parts = Array.from({ length: 5 }, (_, id) => [
+      ...(liveParts[id] ?? []),
+    ]);
+    for (const { id, n, at, end } of pending.values())
+      if (at <= c.currentTime && c.currentTime < end) parts[id].push(n);
+    return parts;
   }
   function release(n: number) {
     held.get(n)?.forEach((stop) => stop());
@@ -456,6 +526,7 @@ export function rack(c: BaseAudioContext, p: Patch) {
     release,
     releaseAll,
     perform,
+    monitorParts,
     preview,
     master,
   };

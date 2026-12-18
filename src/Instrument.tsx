@@ -6,6 +6,7 @@ import {
   type PointerEvent,
 } from "react";
 import { Knob } from "./components/lofisounds/react/Knob";
+import { HarmonyPanel } from "./HarmonyPanel";
 import { Monitor } from "./Monitor";
 import { note, scales, type Patch } from "./engine";
 import { capture, empty, pitches } from "./roots";
@@ -68,8 +69,13 @@ export function Instrument({ p, player, dark, tick, change }: Props) {
   const scale = scales[p.scale === "Pentatónica" ? "Menor" : p.scale];
   const chord =
     current && interpret(current.key, p.root, scale, type, extra, rotation);
-  const low = chord && bass ? 36 + chord.root + register * 12 : undefined;
+
   const garden = p.garden ?? empty();
+  const bassEnabled = garden.ensemble
+    ? garden.tracks[2].mode === "Follow"
+    : bass;
+  const low =
+    chord && bassEnabled ? 36 + chord.root + register * 12 : undefined;
   const base = 48 + 12 * octave;
   function down(id: string, key: number, v = 0.88) {
     const next = { id, key, v };
@@ -111,10 +117,25 @@ export function Instrument({ p, player, dark, tick, change }: Props) {
     return "ptr" + e.pointerId;
   }
   useLayoutEffect(() => {
-    if (chord) player.start().perform(chord, low, current!.v);
+    if (chord) player.start().perform(chord, low, current!.v, garden);
     else player.engine?.perform();
-  }, [player, current, low, type, rotation, extra.join(), p.scale, p.root]);
+  }, [
+    player,
+    current,
+    low,
+    type,
+    rotation,
+    extra.join(),
+    p.scale,
+    p.root,
+    garden.ensemble,
+    garden.tracks.map((t) => t.mode).join(),
+  ]);
   const running = tick >= 0;
+  const listening = !!chord && !!garden.ensemble && !running;
+  useEffect(() => {
+    if (listening) return player.auditionClock();
+  }, [listening, player]);
   useEffect(() => {
     if (!running) reset();
   }, [running]);
@@ -312,7 +333,23 @@ export function Instrument({ p, player, dark, tick, change }: Props) {
             />
           </div>
           <div className="choices">
-            <button aria-pressed={bass} onClick={() => setBass(!bass)}>
+            <button
+              aria-pressed={bassEnabled}
+              onClick={() =>
+                garden.ensemble
+                  ? change({
+                      garden: {
+                        ...garden,
+                        tracks: garden.tracks.map((t, i) =>
+                          i === 2
+                            ? { ...t, mode: bassEnabled ? "Manual" : "Follow" }
+                            : t,
+                        ),
+                      },
+                    })
+                  : setBass(!bass)
+              }
+            >
               Bajo
             </button>
             <button
@@ -341,9 +378,16 @@ export function Instrument({ p, player, dark, tick, change }: Props) {
           </div>
         </div>
       </section>
+      <HarmonyPanel
+        garden={garden}
+        player={player}
+        tick={tick}
+        chord={chord}
+        save={(garden) => change({ garden })}
+      />
       <section>
         <div className="caption">
-          <b>04 / KEYS</b>
+          <b>05 / KEYS</b>
           <span>
             OCT {octave + 3}{" "}
             <button disabled={octave <= -1} onClick={() => shift(octave - 1)}>

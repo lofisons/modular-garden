@@ -7,7 +7,7 @@ export type Chord = {
 };
 export type Hit = { n: number; v: number; len: number };
 export type Track = {
-  mode: "Manual" | "Loop" | "Follow" | "Grow";
+  mode: "Manual" | "Loop" | "Follow" | "Grow" | "Arp";
   size: number;
   division: number;
   pan: number;
@@ -15,7 +15,12 @@ export type Track = {
   solo: boolean;
   cells: Record<number, Hit[]>;
 };
-export type Garden = { chords: Chord[]; tracks: Track[] };
+export type Garden = {
+  ensemble?: boolean;
+  arp?: "↑" | "↓" | "↕";
+  chords: Chord[];
+  tracks: Track[];
+};
 export const names = ["Lead", "Pad", "Bajo", "Drums", "Aire"];
 export const pitches = [
   "C",
@@ -166,11 +171,10 @@ export function chordAt(g: Garden, tick: number) {
 
 export function capture(g: Garden, chord: Chord): Garden {
   if (g.chords.length >= 16) return g;
-  const tracks = g.tracks.map(
-    (t, i): Track =>
-      i === 0 && !g.chords.length && t.mode === "Grow"
-        ? { ...t, mode: "Follow" }
-        : t,
+  const tracks = g.tracks.map((t, i): Track =>
+    i === 0 && !g.ensemble && !g.chords.length && t.mode === "Grow"
+      ? { ...t, mode: "Follow" }
+      : t,
   );
   return { ...g, tracks, chords: [...g.chords, chord] };
 }

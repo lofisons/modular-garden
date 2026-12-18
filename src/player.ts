@@ -44,6 +44,24 @@ export class Player {
     pump();
     this.timer = window.setInterval(pump, 28);
   }
+  // Clock the pitched followers alone while the transport is stopped.
+  auditionClock() {
+    const c = this.ctx!,
+      engine = this.engine!;
+    let next = c.currentTime,
+      step = 0;
+    const pump = () => {
+      if (this.timer !== undefined || this.ctx !== c) return;
+      if (next < c.currentTime) next = c.currentTime;
+      while (next < c.currentTime + 0.045) {
+        engine.schedule(step++, next, true);
+        next += 15 / this.patch.bpm;
+      }
+    };
+    pump();
+    const handle = window.setInterval(pump, 20);
+    return () => window.clearInterval(handle);
+  }
   position() {
     if (!this.ctx || this.index === 0) return 0;
     return Math.max(
@@ -53,6 +71,7 @@ export class Player {
   }
   stop() {
     clearInterval(this.timer);
+    this.timer = undefined;
     this.index = 0;
     this.draws.forEach((id) => clearTimeout(id));
     this.draws.clear();

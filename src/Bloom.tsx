@@ -1,3 +1,4 @@
+import { modesFor } from "./harmony";
 import { Instrument } from "./Instrument";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Button } from "./components/lofisounds/react/ui/keys";
@@ -464,7 +465,7 @@ function GardenPanel({
               update(focus, { mode: e.target.value as Track["mode"] })
             }
           >
-            {["Manual", "Loop", "Follow", "Grow"].map((m) => (
+            {modesFor(focus).map((m) => (
               <option key={m}>{m}</option>
             ))}
           </select>

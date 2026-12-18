@@ -664,7 +664,7 @@ function App() {
               ? "Clic en una nota para subirla, Mayús + clic para bajarla."
               : "Jardín · Capturar → 6 · 4 · 1 · 5 → Terminar → Tocar. Bloom en vivo · Mantén E y 1, añade F y S.")}
         </span>
-        <b>ROOTS / 0.2.1</b>
+        <b>ROOTS / 0.2.2</b>
       </footer>
     </main>
   );
