@@ -383,6 +383,39 @@ export function rack(
   function releaseAll() {
     for (const n of held.keys()) release(n);
   }
+  // Peak dBFS after the faders or on each side of the final stereo output.
+  // None of these probes feeds the audio path.
+  function peakMeters(output: boolean) {
+    const split = output ? c.createChannelSplitter(2) : undefined;
+    if (split) scope.connect(split);
+    const feeds = split ? [split, split] : bus;
+    const taps = feeds.map((node, i) => {
+      const tap = c.createAnalyser();
+      tap.fftSize = 2048;
+      node.connect(tap, split ? i : 0);
+      return tap;
+    });
+    const samples = new Float32Array(2048);
+    const levels = taps.map(() => -120);
+    return {
+      read() {
+        taps.forEach((tap, i) => {
+          tap.getFloatTimeDomainData(samples);
+          let peak = 0;
+          for (let j = 0; j < samples.length; j++)
+            peak = Math.max(peak, Math.abs(samples[j]));
+          levels[i] = 20 * Math.log10(Math.max(1e-6, peak));
+        });
+        return levels;
+      },
+      close() {
+        if (split) {
+          scope.disconnect(split);
+          split.disconnect();
+        } else taps.forEach((tap, i) => bus[i].disconnect(tap));
+      },
+    };
+  }
   // Meter taps are connected only while the illustrated performance is visible.
   function meters() {
     const channels = bus.map((src) => {
@@ -416,6 +449,7 @@ export function rack(
   return {
     scope,
     meters,
+    peakMeters,
     get cutoff() {
       return filter.frequency.value;
     },
@@ -454,14 +488,22 @@ export async function bounce(p: Patch, bars = 8) {
   engine.master.gain.setTargetAtTime(0, duration + 0.75, 0.26);
   return c.startRendering();
 }
-export function wav(buf: AudioBuffer) {
+export function waveMix(buf: AudioBuffer, normalize = false) {
   const left = buf.getChannelData(0),
     right = buf.getChannelData(1);
-  let peak = 1;
+  let peak = 0;
   for (let i = 0; i < buf.length; i++)
     peak = Math.max(peak, Math.abs(left[i]), Math.abs(right[i]));
-  return new Blob(
-    [waveHeader(buf.sampleRate, buf.length), pcmBlock(left, right, 1 / peak)],
+  // One multiplier preserves the image of the stereo pair. Never amplify
+  // numerical silence left in the tail of a filter.
+  const gain =
+    normalize && peak > 1e-6 ? 10 ** (-1 / 20) / peak : 1 / Math.max(1, peak);
+  const blob = new Blob(
+    [waveHeader(buf.sampleRate, buf.length), pcmBlock(left, right, gain)],
     { type: "audio/wav" },
   );
+  return { blob, reduction: -20 * Math.log10(gain) };
+}
+export function wav(buf: AudioBuffer) {
+  return waveMix(buf).blob;
 }

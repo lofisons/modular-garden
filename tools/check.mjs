@@ -9,6 +9,8 @@ const scripts = [
   "layout",
   "touch",
   "hosted",
+  "recovery",
+  "mixer",
   "watch",
 ];
 for (const name of scripts) {

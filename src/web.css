@@ -25,7 +25,7 @@ summary:focus-visible {
   outline: 2px solid var(--orange);
   outline-offset: 2px;
 }
-.bar {
+.transportBar {
   gap: 12px;
 }
 .bpm input[type="number"] {
@@ -262,7 +262,7 @@ footer b {
     width: 100%;
     margin: 3px 0;
   }
-  .bar {
+  .transportBar {
     gap: 8px;
   }
 }
@@ -322,17 +322,17 @@ footer b {
     font-size: 10px;
     padding: 8px 0;
   }
-  .bar select {
+  .transportBar select {
     font-size: 12px;
   }
-  .bar {
+  .transportBar {
     gap: 6px;
   }
-  .bar label,
+  .transportBar label,
   .controls {
     font-size: 10px;
   }
-  .bar .bpm input {
+  .transportBar .bpm input {
     width: 54px;
   }
   .caption {
@@ -395,8 +395,8 @@ footer b {
 @media (pointer: coarse) {
   .pages button,
   .actions button[data-slot],
-  .bar select,
-  .bar input,
+  .transportBar select,
+  .transportBar input,
   .line input,
   .line select,
   .line button[data-slot],
@@ -404,7 +404,7 @@ footer b {
   .locks button[data-slot],
   .roots button,
   .roots select,
-  .bar button[data-slot],
+  .transportBar button[data-slot],
   .beatGrid [data-slot="step-lane"] button,
   .takeControls button[data-slot] {
     min-height: 41px;
@@ -484,7 +484,7 @@ footer b {
   .title svg {
     width: 42px;
   }
-  .bar {
+  .transportBar {
     padding-block: 8px;
   }
   .livePanel > div {
@@ -695,15 +695,15 @@ footer b {
   margin-bottom: 0;
   font-weight: 400;
 }
-.bar .hands [aria-pressed="true"] {
+.transportBar .hands [aria-pressed="true"] {
   background: var(--ink);
   color: var(--ground);
 }
-.bar .count {
+.transportBar .count {
   min-width: 74px;
 }
 @media (max-width: 1140px) {
-  .bar .count {
+  .transportBar .count {
     display: none;
   }
 }
@@ -907,17 +907,17 @@ main.onStage {
 .onStage > header,
 .onStage > .pages,
 .onStage > footer,
-.onStage > .bar > label:not(.bpm) {
+.onStage > .transportBar > label:not(.bpm) {
   display: none;
 }
 .onStage .stageLogo {
   font: 400 19px/1.1 var(--display);
   margin-left: auto;
 }
-.onStage .bar {
+.onStage .transportBar {
   padding-block: 8px;
 }
-.onStage .bar .count {
+.onStage .transportBar .count {
   margin-left: 0;
 }
 .onStage .stageSwitch {
@@ -927,15 +927,15 @@ main.onStage {
   height: clamp(151px, 28svh, 315px);
 }
 @media (max-width: 840px), (max-height: 580px) {
-  .onStage .bar {
+  .onStage .transportBar {
     gap: 6px;
     padding-block: 5px;
   }
-  .onStage .bar > :is(.bpm, .hands, .count),
-  .onStage .bar > button:not(:first-child):not(.stageSwitch) {
+  .onStage .transportBar > :is(.bpm, .hands, .count),
+  .onStage .transportBar > button:not(:first-child):not(.stageSwitch) {
     display: none;
   }
-  .onStage .bar > button,
+  .onStage .transportBar > button,
   .onStage .recordDock button {
     min-height: 36px;
   }
@@ -1082,7 +1082,7 @@ main.onStage {
     font-size: 11px;
     padding-inline: 8px;
   }
-  .onStage .bar > button[data-slot] {
+  .onStage .transportBar > button[data-slot] {
     padding-inline: 9px;
   }
 }
@@ -1098,4 +1098,13 @@ main.onStage {
   .onStage .playBed .liveKeys {
     height: clamp(76px, 23svh, 94px);
   }
+}
+
+.strips .lofi-fader[data-fill] {
+  flex: 1;
+  min-height: 137px;
+  width: 100%;
+}
+.center .lofi-stereo {
+  margin: 9px 0 6px;
 }

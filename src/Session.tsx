@@ -515,22 +515,28 @@ export async function exportMusic(
   title: string,
   format: Output,
   progress: (s: string) => void,
+  normalize = false,
 ) {
   let summary = "";
   if (format === "mid") download(midi(parts), title + ".mid");
   else if (format === "zip")
     download(await stems(parts, progress), title + "-pistas.zip");
   else {
-    const { blob, reduction } = await render(parts);
+    const { blob, reduction } = await render(parts, undefined, normalize);
     download(blob, title + ".wav");
-    if (reduction > 0)
-      summary = " · ajuste de pico −" + reduction.toFixed(1) + " dB";
+    if (Math.abs(reduction) >= 0.05)
+      summary =
+        " · ajuste de pico " +
+        (reduction < 0 ? "+" : "−") +
+        Math.abs(reduction).toFixed(1) +
+        " dB";
   }
   return (
     format.toUpperCase() + " · " + totalBars(parts) + " compases" + summary
   );
 }
 function Exports({ book, p, bars, setBars, say }: Props) {
+  const [normalize, setNormalize] = useState(false);
   const [scope, select] = useState("actual"),
     [busy, wait] = useState("");
   const [first, from] = useState(0),
@@ -551,6 +557,7 @@ function Exports({ book, p, bars, setBars, say }: Props) {
           titleOf(book.title) + (group ? "-sesion" : ""),
           format,
           wait,
+          normalize,
         ),
       );
     } catch (e) {
@@ -610,6 +617,15 @@ function Exports({ book, p, bars, setBars, say }: Props) {
             </select>
           </label>
         )}
+        <label title="Ajusta los dos canales de la mezcla juntos. No cambia las pistas ni la memoria.">
+          <input
+            type="checkbox"
+            checked={normalize}
+            disabled={!!busy}
+            onChange={(e) => setNormalize(e.target.checked)}
+          />
+          Pico WAV a −1 dB
+        </label>
         <Button disabled={!!busy} onClick={() => save("wav")}>
           Mezcla WAV
         </Button>

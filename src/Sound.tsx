@@ -1,3 +1,5 @@
+import { StereoMeter } from "./components/lofisounds/react/StereoMeter";
+import { useLevels } from "./levels";
 import { VoicePick } from "./kit";
 import { original } from "./instruments";
 import { useState, useRef, type CSSProperties } from "react";
@@ -182,6 +184,7 @@ export function Sound({
   dark,
   openDrums,
 }: PanelProps & { dark: boolean; openDrums: () => void }) {
+  const [output] = useLevels(player, "output");
   const running = index >= 0;
   const trackPosition = (id: number) => {
     if (!running || p.print) return -1;
@@ -315,6 +318,7 @@ export function Sound({
             <span>{running ? "● PLAY" : "○ READY"}</span>
             <span>MG–01</span>
           </div>
+          <StereoMeter source={output} label="L/R" length="fill" />
           <div className="mix">
             {dial(
               "Res",

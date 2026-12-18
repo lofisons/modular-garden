@@ -54,10 +54,14 @@ function Sample({ sample, save }: { sample: Clip; save: (c: Clip) => void }) {
     });
     return { peaks, seconds: a.length / sampleRate };
   }, [sample.pcm]);
+  const margin = Math.min(0.02, sample.to - sample.from);
   const edge = (id: string, at: number) =>
     id === "from"
-      ? Math.min(Math.max(at, 0), sample.to - 0.02)
-      : Math.max(sample.from + 0.02, Math.min(seconds, at));
+      ? Math.min(Math.max(at, 0), Math.max(0, sample.to - margin))
+      : Math.max(
+          Math.min(seconds, sample.from + margin),
+          Math.min(seconds, at),
+        );
   const from = preview?.id === "from" ? preview.at : sample.from;
   const to = preview?.id === "to" ? preview.at : sample.to;
   return (

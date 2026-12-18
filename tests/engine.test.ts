@@ -1,5 +1,14 @@
 import { it, expect } from "vitest";
-import { defaults, hz, note, phrase, presets, route, wav } from "../src/engine";
+import {
+  defaults,
+  hz,
+  note,
+  phrase,
+  presets,
+  route,
+  wav,
+  waveMix,
+} from "../src/engine";
 
 it("trades occupied sockets, disconnects and reconnects without mutating a preset", () => {
   const patch = route(defaults.routes, 0, 1);
@@ -39,4 +48,29 @@ it("attenuates the entire stereo mix together when a peak exceeds full scale", a
   expect([44, 46, 48, 50].map((x) => view.getInt16(x, true))).toEqual([
     -32767, 0, 8192, 16384,
   ]);
+});
+
+it("normalizes a stereo peak without compressing the quieter side or lifting silence", async () => {
+  const sample = (v: number) =>
+    ({
+      length: 1,
+      sampleRate: 44100,
+      getChannelData: (i: number) => [i ? -v / 2 : v],
+    }) as unknown as AudioBuffer;
+  const mix = waveMix(sample(0.1), true);
+  const view = new DataView(await mix.blob.arrayBuffer());
+  expect(mix.reduction).toBeCloseTo(-19, 4);
+  expect(view.getInt16(44, true) / 32767).toBeCloseTo(10 ** (-1 / 20), 4);
+  expect(view.getInt16(46, true) / 32767).toBeCloseTo(
+    -0.5 * 10 ** (-1 / 20),
+    4,
+  );
+  for (const x of [0, 1e-10]) {
+    const empty = waveMix(sample(x), true);
+    expect(Math.abs(empty.reduction)).toBe(0);
+    expect(
+      new DataView(await empty.blob.arrayBuffer()).getInt16(44, true),
+    ).toEqual(0);
+  }
+  expect(Math.abs(waveMix(sample(0.1)).reduction)).toBe(0);
 });

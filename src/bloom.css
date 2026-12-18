@@ -264,7 +264,7 @@
   .sequenceCells button {
     min-width: 26px;
   }
-  .bar {
+  .transportBar {
     gap: 6px;
   }
 }

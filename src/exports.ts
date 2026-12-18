@@ -1,4 +1,4 @@
-import { rack, wav } from "./engine";
+import { rack, waveMix } from "./engine";
 import { type Scene, duration, renderable, sceneBars } from "./project";
 import { audible, type Patch } from "./music";
 import { plan } from "./score";
@@ -125,7 +125,11 @@ export function midi(scenes: Scene[]) {
   return new Blob(blocks, { type: "audio/midi" });
 }
 
-export async function render(scenes: Scene[], track?: number) {
+export async function render(
+  scenes: Scene[],
+  track?: number,
+  normalize = false,
+) {
   const seconds = duration(scenes),
     rate = 44100;
   if (!scenes.length || seconds > 480)
@@ -153,13 +157,7 @@ export async function render(scenes: Scene[], track?: number) {
   });
   engine.master.gain.setTargetAtTime(0, seconds + 0.75, 0.26);
   const buffer = await context.startRendering();
-  let peak = 1;
-  for (let c = 0; c < 2; c++) {
-    const data = buffer.getChannelData(c);
-    for (let i = 0; i < data.length; i++)
-      peak = Math.max(peak, Math.abs(data[i]));
-  }
-  return { blob: wav(buffer), reduction: 20 * Math.log10(peak) };
+  return waveMix(buffer, normalize && track === undefined);
 }
 
 // Uncompressed ZIP, one file at a time to bound the working set on mobile.

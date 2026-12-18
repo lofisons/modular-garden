@@ -114,6 +114,10 @@ export async function shareURL(book: Book) {
     throw Error(
       "Hay muestras locales. Exporta un .garden si tienes permiso para compartirlas.",
     );
+  if (typeof CompressionStream === "undefined")
+    throw Error(
+      "Este navegador no puede crear enlaces. Usa el botón .garden para compartir tu música.",
+    );
   const data = new Blob([encode(book)])
     .stream()
     .pipeThrough(new CompressionStream("deflate"));
@@ -131,6 +135,10 @@ export async function shareURL(book: Book) {
   return location.origin + location.pathname + "#garden=" + hash;
 }
 export async function fromHash(hash: string) {
+  if (typeof DecompressionStream === "undefined")
+    throw Error(
+      "Este navegador no puede abrir enlaces comprimidos. Pide la copia .garden.",
+    );
   const value = hash.slice(8);
   if (!hash.startsWith("#garden=") || value.length > 7400)
     throw Error("Enlace incompleto.");

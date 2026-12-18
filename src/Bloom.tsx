@@ -1,3 +1,4 @@
+import { useLevels } from "./levels";
 import { RollEditor } from "./RollEditor";
 import { drumKey, gm, instruments } from "./rhythm";
 import { TakeStrip } from "./TakeStrip";
@@ -58,6 +59,7 @@ export function GardenPanel({
   begin,
   end,
 }: Props) {
+  const levels = useLevels(player, "tracks");
   const g = p.garden ?? empty();
   const [free, setFree] = useState(false),
     [kind, setKind] = useState<Kind>("Min"),
@@ -373,7 +375,8 @@ export function GardenPanel({
                   {...gesture}
                   label={"Nivel " + names[i]}
                   orientation="vertical"
-                  length={115}
+                  length="fill"
+                  level={levels[i]}
                   value={p.levels[i] ?? 46}
                   min={0}
                   max={100}

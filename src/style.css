@@ -45,7 +45,7 @@ select:focus-visible {
 header,
 .title,
 .actions,
-.bar,
+.transportBar,
 label,
 .caption,
 .mix,
@@ -81,7 +81,7 @@ h1 {
 .count {
   margin-left: auto;
 }
-.bar {
+.transportBar {
   padding: 12px 0;
   gap: 18px;
   flex-wrap: wrap;
@@ -320,7 +320,7 @@ footer {
   .brand {
     display: none;
   }
-  .bar {
+  .transportBar {
     gap: 9px;
   }
   .count {
@@ -365,7 +365,7 @@ footer {
     flex-wrap: wrap;
     gap: 8px;
   }
-  .bar label {
+  .transportBar label {
     gap: 4px;
   }
 }
@@ -406,7 +406,7 @@ footer {
   .actions {
     margin: 0;
   }
-  .bar {
+  .transportBar {
     font-size: 10px;
   }
   select {

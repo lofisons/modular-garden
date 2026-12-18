@@ -140,7 +140,11 @@ function App() {
           })
           .catch(() => {
             if (location.hash === hash)
-              say("El enlace no se pudo leer. Tu sesión está intacta.");
+              say(
+                typeof DecompressionStream === "undefined"
+                  ? "Este navegador no abre enlaces comprimidos. Pide una copia .garden."
+                  : "El enlace no se pudo leer. Tu sesión está intacta.",
+              );
           });
     }
     share();
@@ -499,7 +503,7 @@ function App() {
           <Button onClick={closeIncoming}>Conservar sesión</Button>
         </div>
       )}
-      <div className="bar">
+      <div className="bar transportBar">
         <Button variant="primary" size="lg" onClick={toggle}>
           {running ? "■ Detener" : "▶ Tocar"}
         </Button>
