@@ -325,7 +325,7 @@ export function readPatch(x: unknown, bank: Dict = {}): Patch {
           at,
           len: num(t.len, 0.000001, bars * 16),
           id: int(t.id, 0, 4),
-          n: int(t.n, 0, 127),
+          n: int(t.n, 0, t.id === 3 ? 7 : 127),
           v: unit(t.v),
           tune: t.tune == null ? undefined : num(t.tune, -24, 24),
           decay: t.decay == null ? undefined : num(t.decay, 0.15, 2),

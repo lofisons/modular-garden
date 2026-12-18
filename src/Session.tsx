@@ -499,9 +499,6 @@ function PrintEditor({ p, edit }: { p: Patch; edit: (patch: Patch) => void }) {
       >
         Borrar nota
       </Button>
-      <Button onClick={() => edit({ ...p, print: undefined })}>
-        Volver al patrón
-      </Button>
       <span>
         {t.events.length} eventos · {t.bars} compases
       </span>
@@ -617,7 +614,7 @@ function Exports({ book, p, bars, setBars, say }: Props) {
           Mezcla WAV
         </Button>
         <Button disabled={!!busy} onClick={() => save("mid")}>
-          MIDI
+          Archivo MIDI
         </Button>
         <Button disabled={!!busy} onClick={() => save("zip")}>
           Pistas ZIP

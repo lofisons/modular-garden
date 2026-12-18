@@ -1,7 +1,7 @@
 import { chordAt, empty, type Garden, type Chord, type Track } from "./roots";
 import { fit, leadNote } from "./harmony";
 import { random, phrase, type Patch, type Printed, type Link } from "./music";
-import type { Kit } from "./rhythm";
+import { drumKey, type Kit } from "./rhythm";
 
 export type Voice = Printed & { origin: "loop" | "auto" | "kit" | "take" };
 export type PerformanceState = {
@@ -162,7 +162,7 @@ function takeVoices(
         ? chord.notes
         : id === 2
           ? [chord.bass ?? 36 + chord.root]
-          : [chord.notes.at(-1)! + 12];
+          : [Math.min(127, chord.notes.at(-1)! + 12)];
     tones.forEach((n) =>
       out.push({ id, n, at, len, v: chord.velocity ?? 0.8, origin: "take" }),
     );
@@ -206,7 +206,7 @@ export function plan(
         origin: "loop",
         at: swing,
         id,
-        n: id === 3 ? hit.n % 3 : hit.n,
+        n: id === 3 ? drumKey(hit.n) : hit.n,
         v: hit.v,
         len: unit * hit.len * 0.94,
       });

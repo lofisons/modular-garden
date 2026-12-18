@@ -782,3 +782,35 @@ dialog.greenhouse[open] {
     font-size: 12px;
   }
 }
+
+.roll {
+  margin: 14px 0 10px;
+}
+.roll .line {
+  margin-bottom: 10px;
+}
+.roll .rollFrame {
+  height: clamp(310px, 47vh, 490px);
+  border: 1px solid;
+  margin-bottom: 9px;
+}
+.roll p {
+  margin: 4px 0;
+  color: var(--muted-foreground);
+}
+.roll [data-slot="piano-roll-note"]:focus-visible {
+  outline: 2px solid var(--orange);
+}
+.roll [data-slot="piano-roll-grid"]:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: -2px;
+}
+
+.rollFrame[data-drums="true"] {
+  height: 238px;
+}
+@media (pointer: coarse) {
+  .rollFrame[data-drums="true"] {
+    height: 320px;
+  }
+}

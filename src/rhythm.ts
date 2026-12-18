@@ -122,3 +122,5 @@ export async function readClip(file: File): Promise<Clip> {
     to: size / sampleRate,
   };
 }
+
+export const drumKey = (n: number) => (n < 8 ? n : n % 3);

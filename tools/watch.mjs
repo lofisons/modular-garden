@@ -1,5 +1,5 @@
 import { chromium } from "playwright";
-import {execFileSync} from "node:child_process";
+import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { stat } from "node:fs/promises";
 const browser = await chromium.launch({
@@ -61,16 +61,33 @@ try {
   await p.waitForTimeout(6900);
   await image("print-song");
   await click("Parar canción");
-  if(process.env.LONG){
-    const download=p.waitForEvent("download",{timeout:40000});
+  if (process.env.LONG) {
+    const download = p.waitForEvent("download", { timeout: 40000 });
     await click("● Vídeo de canción");
-    const clip=await download, path="dist/watch-song."+clip.suggestedFilename().split(".").at(-1);
+    const clip = await download,
+      path = "dist/watch-song." + clip.suggestedFilename().split(".").at(-1);
     await clip.saveAs(path);
-    const info=JSON.parse(execFileSync("ffprobe",["-v","error","-show_entries","stream=codec_type,width,height:format=duration", "-of","json",path]));
-    assert.deepEqual(info.streams.map(s=>s.codec_type).sort(),["audio","video"]);
-    assert.equal(info.streams.find(s=>s.codec_type==="video").width,1920);
-    assert.ok(+info.format.duration>27&&+info.format.duration<30);
-    console.log(path,info);
+    const info = JSON.parse(
+      execFileSync("ffprobe", [
+        "-v",
+        "error",
+        "-show_entries",
+        "stream=codec_type,width,height:format=duration",
+        "-of",
+        "json",
+        path,
+      ]),
+    );
+    assert.deepEqual(info.streams.map((s) => s.codec_type).sort(), [
+      "audio",
+      "video",
+    ]);
+    assert.equal(
+      info.streams.find((s) => s.codec_type === "video").width,
+      1920,
+    );
+    assert.ok(+info.format.duration > 27 && +info.format.duration < 30);
+    console.log(path, info);
   }
   await click("Pantalla completa");
   await click("Mostrar controles");

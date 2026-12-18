@@ -303,6 +303,7 @@ function App() {
         undo(e.shiftKey);
       }
       if (
+        !e.defaultPrevented &&
         e.code === "Space" &&
         !e.repeat &&
         !(e.target as HTMLElement).closest("button,[role=button],[role=slider]")
@@ -536,6 +537,9 @@ function App() {
       {p.print && (
         <div className="line banner">
           Cosecha · {p.print.events.length} notas · el patrón queda en pausa
+          {page !== "Jardín" && (
+            <Button onClick={() => go("Jardín")}>Editar en piano roll</Button>
+          )}
           <Button onClick={() => change({ print: undefined })}>
             Volver al patrón
           </Button>

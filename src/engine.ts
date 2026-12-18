@@ -233,6 +233,10 @@ export function rack(
     );
   }
   let lastPreview: (() => void)[] = [];
+  function audition(id: number, n: number) {
+    if (id === 3) pad(n, 0.8);
+    else sound(id, n, 0.82, c.currentTime, 0.3);
+  }
   function preview(chord: Chord) {
     lastPreview.forEach((stop) => stop());
     const now = c.currentTime;
@@ -410,6 +414,7 @@ export function rack(
     perform,
     monitorParts,
     preview,
+    audition,
     pad,
     master,
   };

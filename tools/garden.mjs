@@ -91,7 +91,7 @@ try {
     "Café al sol",
   );
   await page.getByLabel("Contenido para exportar").selectOption("song");
-  const mid = await download("MIDI", "song.mid");
+  const mid = await download("Archivo MIDI", "song.mid");
   assert.equal(mid.toString("ascii", 0, 4), "MThd");
   assert.equal(mid.readUInt16BE(10), 6);
   const song = await download("Mezcla WAV", "song.wav");

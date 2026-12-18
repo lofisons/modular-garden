@@ -168,7 +168,10 @@ export function write(t: Track, cell: number, hit: Hit): Track {
   return {
     ...t,
     mode: t.mode === "Manual" ? "Loop" : t.mode,
-    cells: { ...t.cells, [cell]: [...prior.filter((x) => x.n !== hit.n), hit] },
+    cells: {
+      ...t.cells,
+      [cell]: [...prior.filter((x) => x.n !== hit.n).slice(-31), hit],
+    },
   };
 }
 export function gainFor(g: Garden, id: number) {
