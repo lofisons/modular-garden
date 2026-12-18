@@ -37,7 +37,7 @@ La raíz y la escala orientan las notas nuevas. Los BPM marcan la velocidad. Esc
 
 **Si te pierdes**
 
-**Deshacer** vuelve un cambio atrás. La flecha a la derecha lo recupera. Con **Esc** puedes cortar el sonido. Papel y Ultramar cambian la tinta de la pantalla.
+**Deshacer** vuelve un cambio atrás. La flecha a la derecha lo recupera. Con **Esc** puedes cortar el sonido. Para cambiar la tinta pulsa la muestra de color al pie. **Seguir a lofisons** recupera el tema del sitio.
 
 ### Pruébalo
 
@@ -315,7 +315,7 @@ Con el reloj parado, **Recuperar** trae una escena al panel. Con el reloj andand
 
 **El momento exacto**
 
-Elige entre 1 y 32 compases recientes. **Guardar audio en vivo** conserva el sonido real en WAV. Si llevas menos tiempo, obtienes lo que hay. El cálculo usa el tempo actual.
+Elige de 1 a 32 compases. **Libre** toma los últimos segundos. **A compás** corta por vueltas completas del reloj, aunque pares tarde. **Guardar audio en vivo** conserva el sonido real en WAV.
 
 **Otra oportunidad**
 
@@ -327,8 +327,8 @@ Elige patrón o canción. **Mezcla WAV** da el estéreo. **Pico WAV a −1 dB** 
 
 ### Pruébalo
 
-1. Toca unos compases e improvisa encima. Detén el reloj y entra en **Sesión**.
-2. Elige los últimos **2** compases. Guarda primero el audio en vivo.
+1. Pulsa **Tocar** e improvisa. Detén el reloj a mitad del tercer compás.
+2. En **Sesión** elige **2** y **A compás**. Guarda el audio en vivo.
 3. Pulsa **Recuperar notas** y después **Tocar**. Prueba a mover una nota del bajo.
 
 > La memoria se renueva al volver a tocar tras detener. Exporta hasta ocho minutos por mezcla o cuatro por ZIP. Para piezas largas, divide por escenas.
@@ -367,7 +367,7 @@ El pedal CC64 sostiene. En Bloom puedes asignar modificadores y Hold. En Jardín
 
 **Formato y tinta**
 
-Elige **16:9** para pantalla, **1:1** para portada o **9:16** para móvil. Prueba Papel, Ultramar, Ume o Pino. **PNG** guarda una imagen sin controles.
+Elige **16:9**, **1:1** o **9:16** y una tinta. Si usas otra paleta en el instrumento, **Tema** trae esos colores. **Ligero** reduce el tamaño del video y conserva el audio. **PNG** guarda la imagen sin controles.
 
 **Grabar**
 

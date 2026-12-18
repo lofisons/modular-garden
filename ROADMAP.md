@@ -12,9 +12,11 @@ Antes de añadir una función, probémosla tocando. Si no mejora ninguna de las 
 
 **Compose** permite tocar una idea antes de configurar el instrumento. **Grow** deja que la música evolucione sin perder aquello que decidiste conservar. **Watch** convierte la interpretación en una escena de Lowkey que puedes vivir o grabar.
 
-## Estado de Roots 0.2
+## Estado de la edición web 0.9.0
 
-[La primera sesión de Bloom](README.md#primera-sesión-con-roots-y-bloom) ya permite capturar una progresión por pasos, alternar cinco pistas, grabar al vuelo sobre el patrón, mezclar y exportar. La captura retrospectiva sigue prevista para Harvest. Las inversiones manuales, la fijación de voces y el enrutamiento modular completo quedan pendientes. Las pruebas musicales guían el desarrollo.
+[El instrumento](README.md) y el [manual](MANUAL.md) reúnen Roots, Bloom en vivo, armonía compartida, Ritmo, Cultivo, escenas, Cosecha, MIDI Learn e Invernadero. Las entregas y la compatibilidad están en el [historial](CHANGELOG.md). Los hitos que siguen conservan la visión original y sus pruebas musicales. Las propuestas de investigación y los formatos nativos permanecen fuera del paquete web.
+
+La prueba de entrada sigue siendo tocar antes de configurar. Abrir Café al sol, escuchar la entrada de Mesas, cambiar el bajo y recuperar la última vuelta. Probar también [un acorde con una mano](MANUAL.md#bloom).
 
 ## Punto de partida
 
