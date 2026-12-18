@@ -1,5 +1,5 @@
 import { house, type Timbre } from "./instruments";
-import type { Garden } from "./roots";
+import { gainFor, type Garden } from "./roots";
 import type { Kit } from "./rhythm";
 export const waves = ["sine", "triangle", "sawtooth", "square"] as const;
 export const notes = [
@@ -186,4 +186,12 @@ export function phrase(p: Patch, i: number) {
     chord: [0, 2, 4, 6].map(pitch),
     drums: p.drums.map((mask) => !!(mask & (1 << step))),
   };
+}
+
+export function audible(p: Patch, id: number) {
+  return !!(
+    (!p.garden || gainFor(p.garden, id)) &&
+    (p.levels[id] ?? 46) &&
+    (id === 4 || p.routes[id] >= 0)
+  );
 }

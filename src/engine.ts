@@ -13,7 +13,7 @@ export type Played = {
   audible: boolean;
 };
 export * from "./music";
-import { waves, random, hz, type Patch } from "./music";
+import { audible, waves, random, hz, type Patch } from "./music";
 import { sustained } from "./harmony";
 import { empty, gainFor, type Chord, type Garden } from "./roots";
 function param(x: AudioParam, value: number, t: number) {
@@ -186,7 +186,7 @@ export function rack(
     tune?: number,
     decay?: number,
   ) {
-    const level = p.levels[id] ?? 46;
+    if (!v || (!realtime && !audible(p, id))) return () => {};
     const record: Played = {
       id,
       n,
@@ -195,12 +195,7 @@ export function rack(
       end: duration === undefined ? Infinity : at + duration,
       tune,
       decay,
-      audible: !!(
-        gainFor(p.garden ?? fallback, id) &&
-        level &&
-        p.volume &&
-        (id === 4 || p.routes[id] >= 0)
-      ),
+      audible: !!p.volume && audible(p, id),
     };
     if (id === 3) {
       record.end = at + drum(n, at, v, tune, decay, p.kit?.rows[n]?.clip);

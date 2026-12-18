@@ -1,8 +1,8 @@
 import { rack, wav } from "./engine";
 import { type Scene, duration, renderable, sceneBars } from "./project";
-import { type Patch } from "./music";
+import { audible, type Patch } from "./music";
 import { plan } from "./score";
-import { gainFor, names } from "./roots";
+import { names } from "./roots";
 import { gm } from "./rhythm";
 
 const text = (x: string) => Array.from(new TextEncoder().encode(x));
@@ -56,40 +56,49 @@ export function midi(scenes: Scene[]) {
     );
     tick += sceneBars(scene) * 4 * ppq;
   }
-  const last = new Map<number, Message>();
-  let count = 0;
+  const notes: { at: number; end: number; id: number; n: number; v: number }[] =
+    [];
   walk(scenes, (p, t, offset) => {
     for (const e of plan(p, t)) {
-      if (!e.v || (p.garden && !gainFor(p.garden, e.id))) continue;
-      if (++count > 200000) throw Error("Selecciona menos escenas para MIDI.");
-      const ch = channels[e.id],
-        n = e.id === 3 ? gm[e.n % 8] : e.n,
-        key = 128 * ch + n;
-      const at = Math.max(0, Math.round((offset + e.at) * step)),
-        end = Math.max(at + 1, Math.round((offset + e.at + e.len) * step));
+      if (!e.v || !p.volume || !audible(p, e.id)) continue;
+      if (notes.length >= 200000)
+        throw Error("Selecciona menos escenas para MIDI.");
+      const at = Math.max(0, Math.round((offset + e.at) * step));
       if (at >= tick) continue;
-      const prev = last.get(key);
-      if (prev && prev.tick > at) prev.tick = at;
-      const off = {
-        tick: Math.min(tick, end),
-        bytes: [128 | ch, n, 0],
-        priority: 0,
-      };
-      tracks[e.id + 1].push(
-        {
-          tick: at,
-          bytes: [
-            144 | ch,
-            n,
-            Math.max(1, Math.min(127, Math.round(e.v * 127))),
-          ],
-          priority: 1,
-        },
-        off,
+      const end = Math.min(
+        tick,
+        Math.max(at + 1, Math.round((offset + e.at + e.len) * step)),
       );
-      last.set(key, off);
+      notes.push({
+        at,
+        end,
+        id: e.id,
+        n: e.id === 3 ? gm[e.n % 8] : e.n,
+        v: Math.max(1, Math.min(127, Math.round(e.v * 127))),
+      });
     }
   });
+  // A swung event may follow a strike scheduled by the next tick. For each
+  // channel/pitch order by *sounding* time, merge unisons, release before reattack.
+  notes.sort((a, b) => a.id - b.id || a.n - b.n || a.at - b.at);
+  for (let i = 0; i < notes.length; i++) {
+    const e = notes[i],
+      ch = channels[e.id];
+    let next = notes[i + 1];
+    while (next && next.id === e.id && next.n === e.n && next.at === e.at) {
+      e.v = Math.max(e.v, next.v);
+      e.end = Math.max(e.end, next.end);
+      next = notes[++i + 1];
+    }
+    const end =
+      next && next.id === e.id && next.n === e.n
+        ? Math.min(e.end, next.at)
+        : e.end;
+    tracks[e.id + 1].push(
+      { tick: e.at, bytes: [144 | ch, e.n, e.v], priority: 1 },
+      { tick: end, bytes: [128 | ch, e.n, 0], priority: 0 },
+    );
+  }
   const blocks = [
     new Uint8Array([
       ...text("MThd"),
