@@ -1,3 +1,4 @@
+import { house, type Timbre } from "./instruments";
 import type { Garden } from "./roots";
 import type { Kit } from "./rhythm";
 export const waves = ["sine", "triangle", "sawtooth", "square"] as const;
@@ -63,6 +64,7 @@ export type Link = {
 };
 export type Patch = typeof defaults & {
   garden?: Garden;
+  timbres?: Timbre[];
   growth?: Growth;
   links?: Link[];
   kit?: Kit;
@@ -89,6 +91,15 @@ export const growth = (): Growth => ({
   locks: [false, false, false, false, false],
 });
 export const presets = [
+  {
+    name: "Piano de jardín",
+    patch: {
+      ...defaults,
+      timbres: house,
+      levels: [61, 52, 49, 39],
+      env: { attack: 0.055, decay: 0.54, sustain: 0.62, release: 0.54 },
+    },
+  },
   { name: "Jardín de lluvia", patch: defaults },
   {
     name: "Neón de madrugada",

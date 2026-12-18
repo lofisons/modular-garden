@@ -1,3 +1,5 @@
+import { VoicePick } from "./kit";
+import { original } from "./instruments";
 import { useState, useRef, type CSSProperties } from "react";
 import { variation } from "./score";
 import type { PanelProps } from "./kit";
@@ -209,6 +211,12 @@ export function Sound({
   }
   return (
     <article>
+      <section className="voicingBank">
+        {[0, 1, 2, 4].map((id) => (
+          <VoicePick key={id} p={p} change={change} id={id} />
+        ))}
+        <span>La forma de onda elige VCO.</span>
+      </section>
       <div className="rack">
         <section className="voice">
           <div className="caption">
@@ -221,7 +229,12 @@ export function Sound({
                 className="wave"
                 aria-label={sources[i] + " cambiar onda " + labels[p.wave[i]]}
                 onClick={() =>
-                  change({ wave: setAt(p.wave, i, (p.wave[i] + 1) % 4) })
+                  change({
+                    wave: setAt(p.wave, i, (p.wave[i] + 1) % 4),
+                    timbres: (p.timbres ?? original).map((t, j) =>
+                      i === j ? "VCO" : t,
+                    ),
+                  })
                 }
               >
                 <b>{sources[i]}</b>
@@ -319,7 +332,7 @@ export function Sound({
                 p.bpm,
                 (v) => change({ bpm: v }),
                 48,
-                146,
+                180,
                 (v) => v + " BPM",
               )}
             </div>

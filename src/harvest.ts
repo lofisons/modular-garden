@@ -58,6 +58,7 @@ export class Memory {
   private rate = 44100;
   private token = 0;
   private events: Played[] = [];
+  private recent = new Set<Played>();
   private endTime = 0;
   private cap = historySeconds;
   private remove?: () => void;
@@ -71,16 +72,18 @@ export class Memory {
   }
   add(e: Played) {
     this.events.push(e);
+    if (e.audible) this.recent.add(e);
+    if (this.recent.size > 512) this.active(e.at - 2);
     if (this.events.length > maxPrint * 2) this.events.splice(0, 2048);
     if (this.events.length % 128 === 0)
       this.events = this.events.filter((v) => v.end > e.at - this.cap);
   }
   active(now: number) {
     const found: Played[] = [];
-    // The last few seconds cover all recent strikes. Include held tones as well.
-    for (let i = this.events.length - 1; i >= 0; i--) {
-      const e = this.events[i];
-      if (e.audible && e.at <= now && e.end > now) found.push(e);
+    // Future notes can already be scheduled and held notes may outlive an entire bar.
+    for (const e of this.recent) {
+      if (e.end <= now) this.recent.delete(e);
+      else if (e.at <= now && e.audible) found.push(e);
     }
     return found;
   }
@@ -89,6 +92,7 @@ export class Memory {
     this.remove = undefined;
     this.token++;
     this.endTime = now;
+    this.recent.clear();
     for (const e of this.events) e.end = Math.min(e.end, now);
   }
   async connect(c: AudioContext, node: AudioNode) {

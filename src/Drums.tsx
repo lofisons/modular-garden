@@ -1,3 +1,5 @@
+import { useLayoutEffect } from "react";
+import { gm } from "./rhythm";
 import { useRef, useState, useMemo, type CSSProperties } from "react";
 import { Button } from "./components/lofisounds/react/ui/keys";
 import { StepLane, Pads } from "./components/lofisounds/react/Pads";
@@ -145,6 +147,16 @@ export function Drums({
       setHit(i, n, { ...(kit.rows[i].steps[n] ?? strike()), level: v });
     }
   }
+  useLayoutEffect(() => {
+    player.input = {
+      down: (_, n, v) => tap(gm.includes(n) ? gm.indexOf(n) : n % 8, v),
+      up: () => {},
+      reset: () => {},
+    };
+    return () => {
+      player.input = undefined;
+    };
+  });
   async function attach(f: File) {
     const original = player.patch;
     load(true);

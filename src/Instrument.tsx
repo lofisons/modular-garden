@@ -1,11 +1,6 @@
+import { VoicePick } from "./kit";
 import { TakeStrip } from "./TakeStrip";
-import {
-  useState,
-  useEffect,
-  useRef,
-  useLayoutEffect,
-  type PointerEvent,
-} from "react";
+import { useState, useEffect, useLayoutEffect, type PointerEvent } from "react";
 import { Knob } from "./components/lofisounds/react/Knob";
 import { HarmonyPanel } from "./HarmonyPanel";
 import { Monitor } from "./Monitor";
@@ -51,11 +46,9 @@ export function Instrument({ p, player, dark, tick, change }: Props) {
     [last, setLast] = useState<Press>();
   const [hold, latch] = useState(false),
     [pedal, sustain] = useState(false);
-  const [midi, connect] = useState<MIDIAccess>(),
-    [message, status] = useState("MIDI");
   const [fixed, fix] = useState(true);
   const [octave, shift] = useState(0);
-  const mounted = useRef(true);
+
   const pressed = Object.values(moment);
   const type =
     pressed.findLast((n): n is Shape => shapes.includes(n as Shape)) ?? shape;
@@ -140,6 +133,7 @@ export function Instrument({ p, player, dark, tick, change }: Props) {
     extra.join(),
     p.scale,
     p.root,
+    p.timbres,
     garden.ensemble,
     garden.tracks.map((t) => t.mode).join(),
   ]);
@@ -152,10 +146,8 @@ export function Instrument({ p, player, dark, tick, change }: Props) {
     if (!running) reset();
   }, [running]);
   useEffect(() => {
-    mounted.current = true;
     window.addEventListener("blur", reset);
     return () => {
-      mounted.current = false;
       window.removeEventListener("blur", reset);
       player.perform();
     };
@@ -194,61 +186,31 @@ export function Instrument({ p, player, dark, tick, change }: Props) {
       window.removeEventListener("keyup", lift);
     };
   }, [base]);
-  async function enable() {
-    if (midi) {
-      connect(undefined);
-      status("MIDI");
-      reset();
-      return;
-    }
-    if (!navigator.requestMIDIAccess) {
-      status("MIDI no disponible");
-      return;
-    }
-    player.start();
-    try {
-      const access = await navigator.requestMIDIAccess();
-      if (mounted.current) connect(access);
-    } catch {
-      status("Reintentar MIDI");
-    }
-  }
-  useEffect(() => {
-    if (!midi) return;
-    const attached = new Set<MIDIInput>();
-    function bind() {
-      reset();
-      for (const input of attached) input.onmidimessage = null;
-      attached.clear();
-      for (const input of midi!.inputs.values()) {
-        if (input.state === "disconnected") continue;
-        attached.add(input);
-        input.onmidimessage = (e) => {
-          const [cmd, n, v] = e.data ?? [];
-          const id = input.id + "/" + (cmd & 15) + "/" + n;
-          const op = cmd & 240;
-          if (op === 144 && v > 0)
-            down(id, Math.min(95, Math.max(24, n)), v / 127);
-          else if (op === 128 || op === 144) up(id);
-          else if (op === 176 && n === 64) sustain(v >= 64);
-          else if (op === 176 && (n === 120 || n === 123)) reset();
-        };
-      }
-      status(attached.size ? "MIDI · " + attached.size : "MIDI · esperando");
-    }
-    bind();
-    midi.onstatechange = (e) => {
-      if (
-        e.port?.type === "input" &&
-        (e.port.state === "disconnected" || !attached.has(e.port as MIDIInput))
-      )
-        bind();
+  const [click, metronome] = useState(player.metronome);
+  useLayoutEffect(() => {
+    player.input = {
+      down: (id, n, v) => down(id, Math.min(95, Math.max(24, n)), v),
+      up,
+      reset,
+      modifier: (id, name, on) => (on ? modifier(id, name) : up(id)),
+      pedal: sustain,
+      knob: (name, v) => {
+        if (name === "Voicing") {
+          if (v !== undefined) rotate(Math.round(v * 8) - 4);
+          return (rotation + 4) / 8;
+        }
+        if (v !== undefined) tune(Math.round(v * 2) - 1);
+        return (register + 1) / 2;
+      },
+      action: (name) => {
+        if (name === "Soltar") reset();
+        else latch((old) => !old);
+      },
     };
     return () => {
-      midi.onstatechange = null;
-      for (const input of attached) input.onmidimessage = null;
+      player.input = undefined;
     };
-  }, [midi]);
+  });
   return (
     <article className="roots instrument">
       <section className="livePanel">
@@ -318,7 +280,7 @@ export function Instrument({ p, player, dark, tick, change }: Props) {
         <div>
           <div className="caption">
             <b>03 / VOCES</b>
-            <span>ボイス</span>
+            <VoicePick id={1} p={p} change={change} />
           </div>
           <div className="mix">
             <Knob
@@ -398,8 +360,15 @@ export function Instrument({ p, player, dark, tick, change }: Props) {
             </button>
           </div>
           <div className="choices">
-            <button aria-pressed={!!midi} onClick={enable}>
-              {message}
+            <button
+              title="Pulso de referencia durante la reproducción"
+              aria-pressed={click}
+              onClick={() => {
+                player.metronome = !click;
+                metronome(!click);
+              }}
+            >
+              Click
             </button>
             <button
               disabled={!chord || garden.chords.length >= 16}

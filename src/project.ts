@@ -1,4 +1,5 @@
-import { defaults, scales, type Patch, type Link, type Printed } from "./music";
+import { sounds } from "./instruments";
+import { presets, scales, type Patch, type Link, type Printed } from "./music";
 import { type Chord, type Track, type Garden, empty } from "./roots";
 import {
   digest,
@@ -27,7 +28,7 @@ export type Book = {
   scenes: Scene[];
   repeat: boolean;
 };
-export const initial = (patch: Patch = defaults): Book => ({
+export const initial = (patch: Patch = presets[0].patch): Book => ({
   title: "Mi jardín",
   patch,
   scenes: [],
@@ -263,6 +264,8 @@ export function readPatch(x: unknown, bank: Dict = {}): Patch {
     evolve: flag(p.evolve),
     drums: list(p.drums, (n) => int(n, 0, 255), 3, 3),
   };
+  if (p.timbres)
+    patch.timbres = list(p.timbres, (n) => choice(n, sounds), 5, 5);
   if (p.garden) patch.garden = readGarden(p.garden);
   if (p.kit) patch.kit = readKit(p.kit, bank);
   if (p.growth) {

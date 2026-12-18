@@ -67,6 +67,32 @@ try {
   await check("E");
   await page.evaluate(() => window.send([176, 64, 0]));
   await check("—");
+  await click("Mapear");
+  const map = page.locator(".hands select");
+  await map.selectOption({ label: "Tempo" });
+  await click("Aprender");
+  const send = (data) => page.evaluate((data) => window.send(data), data);
+  await send([176, 20, 9]);
+  await send([176, 20, 13]);
+  await page.getByText(/acerca el control/).waitFor();
+  assert.equal(await page.locator(".bpm input").inputValue(), "78");
+  await send([176, 20, 32]);
+  await send([176, 20, 90]);
+  await page.waitForFunction(
+    () => document.querySelector(".bpm input").value === "142",
+  );
+  await map.selectOption({ label: "Maj" });
+  await click("Aprender");
+  await send([144, 38, 100]);
+  await send([128, 38, 0]);
+  await send([144, 38, 100]);
+  await send([144, 64, 80]);
+  await check("E");
+  await send([144, 64, 0]);
+  await send([128, 38, 0]);
+  await check("—");
+  await click("Quitar mapa Maj");
+  await click("Mapear");
   await page.evaluate(() => window.send([144, 64, 80]));
   await check("E");
   await page.evaluate(() => {

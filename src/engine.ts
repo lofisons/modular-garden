@@ -1,3 +1,4 @@
+import { voicesFor } from "./instruments";
 import { pcmBlock, waveHeader } from "./harvest";
 import { plan, modulation } from "./score";
 import { percussion } from "./percussion";
@@ -74,6 +75,7 @@ export function rack(
       return send;
     }),
   );
+  const shapeVoice = voicesFor(c);
   const drum = percussion(c, bus[3]);
   const detune = c.createConstantSource();
   detune.start();
@@ -113,6 +115,7 @@ export function rack(
     at: number,
     vol: number,
     duration?: number,
+    velocity = 0.9,
   ) {
     const osc = c.createOscillator(),
       out = gain(0);
@@ -120,8 +123,10 @@ export function rack(
     osc.type = id >= 2 ? "sine" : waves[p.wave[id]];
     if (id === 4) osc.detune.value = -9;
     if (id === 1) detune.connect(osc.detune);
-    if (id < 2 && realtime) voices.set(osc, id);
-    osc.connect(out).connect(bus[id]);
+    const tone = p.timbres?.[id] ?? "VCO";
+    if (id < 2 && realtime && tone === "VCO") voices.set(osc, id);
+    const stopExtras = shapeVoice(osc, at, out, tone, velocity);
+    out.connect(bus[id]);
     osc.onended = () => {
       if (id === 1) detune.disconnect(osc.detune);
       voices.delete(osc);
@@ -132,7 +137,14 @@ export function rack(
         id === 4
           ? { attack: 0.65, decay: 0.38, sustain: 0.7, release: 0.96 }
           : p.env,
-      attack = 0.006 + env.attack ** 2 * 0.95,
+      attack =
+        0.006 +
+        env.attack ** 2 *
+          (tone === "Madera"
+            ? 0.16
+            : tone === "Junco" || tone === "Cristal"
+              ? 0.32
+              : 0.95),
       decay = 0.01 + env.decay ** 2 * 0.55,
       release = 0.05 + env.release ** 2 * 2.3;
     const a = out.gain;
@@ -144,6 +156,7 @@ export function rack(
       if (time <= at) {
         a.cancelScheduledValues(at);
         a.setValueAtTime(0, at);
+        stopExtras(at);
         osc.stop(at);
         return;
       }
@@ -158,6 +171,7 @@ export function rack(
       if (age < attack) a.linearRampToValueAtTime(level, time);
       else a.setValueAtTime(level, time);
       a.setTargetAtTime(0, time, release / 5);
+      stopExtras(time + release * 1.5);
       osc.stop(time + release * 1.5);
     }
     if (duration !== undefined) off(at + Math.max(0.003, duration));
@@ -200,6 +214,7 @@ export function rack(
       at,
       [0.26, 0.15, 0.38, 0, 0.13][id] * v,
       duration,
+      v,
     );
     return () => {
       record.end = Math.min(record.end, c.currentTime);
@@ -232,6 +247,7 @@ export function rack(
       }
     }, 1150);
   }
+  let liveSounds = p.timbres;
   const sounding = new Map<number, () => void>();
   let active: Chord | undefined;
   let liveParts: number[][] = [];
@@ -279,11 +295,16 @@ export function rack(
       parts.flatMap((notes, id) => notes.map((n) => id * 256 + n)),
     );
     for (const [key, off] of sounding) {
-      if (!wanted.has(key)) {
+      if (
+        !wanted.has(key) ||
+        liveSounds?.[Math.floor(key / 256)] !==
+          p.timbres?.[Math.floor(key / 256)]
+      ) {
         off();
         sounding.delete(key);
       }
     }
+    liveSounds = p.timbres;
     for (const key of wanted) {
       if (!sounding.has(key))
         sounding.set(

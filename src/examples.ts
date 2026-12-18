@@ -1,3 +1,4 @@
+import { house } from "./instruments";
 import { defaults, growth, presets, type Patch } from "./music";
 import { empty, build, type Chord } from "./roots";
 import { initial, type Book } from "./project";
@@ -30,6 +31,7 @@ function cafe(): Book {
   kit.rows[4].steps[9] = strike(0.37);
   const patch: Patch = {
     ...defaults,
+    timbres: house,
     bpm: 76,
     root: 0,
     scale: "Mayor",
@@ -87,7 +89,8 @@ function tide(): Book {
   };
   garden.useTake = true;
   const patch: Patch = {
-    ...presets[2].patch,
+    ...presets[3].patch,
+    timbres: ["Cristal", "Bruma", "Madera", "VCO", "Cinta"],
     garden,
     scale: "Menor",
     root: 2,
@@ -113,7 +116,8 @@ function rain(): Book {
     5: [{ n: 39, v: 0.83, len: 2 }],
   };
   const patch: Patch = {
-    ...presets[1].patch,
+    ...presets[2].patch,
+    timbres: ["Cinta", "Junco", "Madera", "VCO", "Bruma"],
     garden,
     kit,
     levels: [28, 24, 58, 54, 24],

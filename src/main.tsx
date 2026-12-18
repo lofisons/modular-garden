@@ -1,3 +1,4 @@
+import { Hands } from "./Hands";
 import { useEffect, useRef, useState, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import { Button } from "./components/lofisounds/react/ui/keys";
@@ -479,11 +480,11 @@ function App() {
             key={p.bpm}
             defaultValue={p.bpm}
             min="48"
-            max="146"
+            max="180"
             disabled={scene >= 0}
             onBlur={(e) => {
               const bpm = Math.min(
-                146,
+                180,
                 Math.max(48, Math.round(+e.target.value || p.bpm)),
               );
               e.target.value = String(bpm);
@@ -509,6 +510,7 @@ function App() {
         >
           ↷
         </Button>
+        <Hands {...props} locked={scene >= 0} />
         <div className="count">
           {String(Math.floor(Math.max(0, index) / 16) + 1).padStart(3, "0")} ·{" "}
           {String((Math.max(0, index) % 16) + 1).padStart(2, "0")}

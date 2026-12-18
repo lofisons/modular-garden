@@ -1,3 +1,4 @@
+import { useLayoutEffect } from "react";
 import { TakeStrip } from "./TakeStrip";
 import { cellAt } from "./score";
 import { modesFor } from "./harmony";
@@ -191,6 +192,17 @@ export function GardenPanel({
       },
     });
   }
+  useLayoutEffect(() => {
+    player.input = {
+      down: (_, n, v) => start(n, v),
+      up: (_, n) => stop(n),
+      reset: clearKeys,
+      choose,
+    };
+    return () => {
+      player.input = undefined;
+    };
+  });
   const gesture = { onGestureStart: begin, onValueCommitted: end };
   const knobs = [
     ["Movimiento", movement, setMovement, 100],
@@ -573,7 +585,7 @@ export function GardenPanel({
             label="Tempo"
             value={p.bpm}
             min={48}
-            max={146}
+            max={180}
             step={1}
             size={49}
             showValue

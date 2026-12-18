@@ -1,3 +1,4 @@
+import type { KeyboardSink } from "./midi";
 import { Memory } from "./harvest";
 import type { Scene } from "./project";
 import { Recorder, MAX_EVENTS } from "./take";
@@ -5,6 +6,7 @@ import type { Chord, Take, Garden } from "./roots";
 import { rack, type Patch, type Rack } from "./engine";
 
 export class Player {
+  input?: KeyboardSink;
   memory = new Memory();
   recorder?: Recorder;
   private queue?: { scene: Scene; onStart: () => void; quantum: number };
