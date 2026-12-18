@@ -27,7 +27,7 @@ it("varies a seeded phrase reproducibly and repeats exactly in loop mode", () =>
     expect(phrase(patch, 16).chord).not.toEqual(phrase(patch, 0).chord);
   }
 });
-it("writes stereo PCM with interleaved clipped samples", async () => {
+it("attenuates the entire stereo mix together when a peak exceeds full scale", async () => {
   const blob = wav({
     length: 2,
     sampleRate: 44100,
@@ -37,6 +37,6 @@ it("writes stereo PCM with interleaved clipped samples", async () => {
   expect(view.getUint16(22, true)).toBe(2);
   expect(view.getUint32(40, true)).toBe(8);
   expect([44, 46, 48, 50].map((x) => view.getInt16(x, true))).toEqual([
-    -32767, 0, 16384, 32767,
+    -32767, 0, 8192, 16384,
   ]);
 });

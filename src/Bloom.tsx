@@ -1,5 +1,7 @@
+import { TakeStrip } from "./TakeStrip";
+import { cellAt } from "./score";
 import { modesFor } from "./harmony";
-import { Instrument } from "./Instrument";
+
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Button } from "./components/lofisounds/react/ui/keys";
 import { Keys } from "./components/lofisounds/react/Keys";
@@ -36,23 +38,7 @@ type Props = {
 };
 const roman = ["I", "II", "III", "IV", "V", "VI", "VII"];
 const inks = ["orange", "sky", "pink", "green", "peach"];
-export function Bloom(props: Props) {
-  const [solo, setSolo] = useState(false);
-  return (
-    <>
-      <div className="bloomMode">
-        <button aria-pressed={!solo} onClick={() => setSolo(false)}>
-          Jardín
-        </button>
-        <button aria-pressed={solo} onClick={() => setSolo(true)}>
-          Bloom en vivo
-        </button>
-      </div>
-      {solo ? <Instrument {...props} /> : <GardenPanel {...props} />}
-    </>
-  );
-}
-function GardenPanel({
+export function GardenPanel({
   p,
   player,
   dark,
@@ -106,7 +92,7 @@ function GardenPanel({
     return { ...chord, name: spell(chord.name) };
   });
   const current = preview ? last : (live ?? last ?? g.chords[0] ?? options[0]);
-  const step = Math.floor(tick / track.division) % track.size;
+  const step = tick < 0 ? -1 : cellAt(track, Math.floor(tick / track.division));
   function update(i: number, edit: Partial<Track>) {
     change({
       garden: {
@@ -128,6 +114,7 @@ function GardenPanel({
       change({
         garden: {
           ...g,
+          useTake: false,
           chords: g.chords.map((x, i) => (i === replace ? chord : x)),
         },
       });
@@ -186,7 +173,7 @@ function GardenPanel({
     const held = pressed.current.get(n);
     pressed.current.delete(n);
     if (!rec || !held) return;
-    const cell = Math.round(held.start / track.division) % track.size;
+    const cell = cellAt(track, Math.round(held.start / track.division));
     const len = Math.min(
       track.size,
       Math.max(
@@ -390,6 +377,7 @@ function GardenPanel({
           </div>
         </section>
       </div>
+      <TakeStrip player={player} garden={g} tick={tick} change={change} />
       <section className="progression">
         <div className="caption">
           <b>04 / PROGRESIÓN · {g.chords.length}/16</b>
@@ -421,7 +409,9 @@ function GardenPanel({
                   disabled={!c}
                   aria-pressed={replace === i}
                   className={
-                    run && Math.floor(tick / 16) % g.chords.length === i
+                    run &&
+                    !g.useTake &&
+                    Math.floor(tick / 16) % g.chords.length === i
                       ? "now"
                       : ""
                   }
@@ -475,7 +465,7 @@ function GardenPanel({
               value={track.size}
               onChange={(e) => update(focus, { size: +e.target.value })}
             >
-              {Array.from({ length: 32 }, (_, i) => (
+              {Array.from({ length: 64 }, (_, i) => (
                 <option key={i}>{i + 1}</option>
               ))}
             </select>
@@ -491,6 +481,49 @@ function GardenPanel({
               </option>
             ))}
           </select>
+          <label>
+            Giro
+            <select
+              aria-label="Dirección del patrón"
+              value={track.direction ?? "→"}
+              onChange={(e) =>
+                update(focus, {
+                  direction: e.target.value as Track["direction"],
+                })
+              }
+            >
+              {["→", "←", "↔"].map((d) => (
+                <option key={d}>{d}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Inicio
+            <select
+              aria-label="Desplazamiento"
+              value={(track.offset ?? 0) % track.size}
+              onChange={(e) => update(focus, { offset: +e.target.value })}
+            >
+              {Array.from({ length: track.size }, (_, i) => (
+                <option key={i} value={i}>
+                  {i + 1}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Swing
+            <select
+              value={track.swing ?? 0}
+              onChange={(e) => update(focus, { swing: +e.target.value })}
+            >
+              {[0, 5, 10, 15, 20, 25, 33, 40, 50].map((n) => (
+                <option key={n} value={n}>
+                  {n}%
+                </option>
+              ))}
+            </select>
+          </label>
           <Button
             aria-pressed={rec}
             onClick={() => {

@@ -1,3 +1,4 @@
+import { TakeStrip } from "./TakeStrip";
 import {
   useState,
   useEffect,
@@ -67,15 +68,25 @@ export function Instrument({ p, player, dark, tick, change }: Props) {
   }, [hold, pedal, keys]);
   const current = keys.at(-1) ?? (hold || pedal ? last : undefined);
   const scale = scales[p.scale === "Pentatónica" ? "Menor" : p.scale];
+  const [top, lockTop] = useState<number>();
+  const [pedalBass, lockBass] = useState<number>();
   const chord =
     current && interpret(current.key, p.root, scale, type, extra, rotation);
+  if (chord && top !== undefined) {
+    const voices = chord.notes
+      .filter((n) => n !== top)
+      .map((n) => (n > top ? n - 12 * Math.ceil((n - top) / 12) : n));
+    chord.notes = [...new Set([...voices, top])].sort((a, b) => a - b);
+  }
 
   const garden = p.garden ?? empty();
   const bassEnabled = garden.ensemble
     ? garden.tracks[2].mode === "Follow"
     : bass;
   const low =
-    chord && bassEnabled ? 36 + chord.root + register * 12 : undefined;
+    chord && bassEnabled
+      ? (pedalBass ?? 36 + chord.root + register * 12)
+      : undefined;
   const base = 48 + 12 * octave;
   function down(id: string, key: number, v = 0.88) {
     const next = { id, key, v };
@@ -97,7 +108,7 @@ export function Instrument({ p, player, dark, tick, change }: Props) {
     setLast(undefined);
     sustain(false);
     latch(false);
-    player.engine?.perform();
+    player.perform();
   }
   function modifier(id: string, name: string) {
     setMoment((old) => ({ ...old, [id]: name }));
@@ -117,14 +128,15 @@ export function Instrument({ p, player, dark, tick, change }: Props) {
     return "ptr" + e.pointerId;
   }
   useLayoutEffect(() => {
-    if (chord) player.start().perform(chord, low, current!.v, garden);
-    else player.engine?.perform();
+    if (chord) player.perform(chord, low, current!.v, garden);
+    else player.perform();
   }, [
     player,
     current,
     low,
     type,
     rotation,
+    top,
     extra.join(),
     p.scale,
     p.root,
@@ -145,7 +157,7 @@ export function Instrument({ p, player, dark, tick, change }: Props) {
     return () => {
       mounted.current = false;
       window.removeEventListener("blur", reset);
-      player.engine?.perform();
+      player.perform();
     };
   }, []);
   useEffect(() => {
@@ -364,13 +376,36 @@ export function Instrument({ p, player, dark, tick, change }: Props) {
             <button onClick={reset}>Soltar</button>
           </div>
           <div className="choices">
+            <button
+              disabled={!chord && top === undefined}
+              aria-pressed={top !== undefined}
+              onClick={() =>
+                lockTop(top === undefined ? chord?.notes.at(-1) : undefined)
+              }
+            >
+              {top === undefined ? "Fijar agudo" : "Agudo " + note(top)}
+            </button>
+            <button
+              disabled={low === undefined && pedalBass === undefined}
+              aria-pressed={pedalBass !== undefined}
+              onClick={() =>
+                lockBass(pedalBass === undefined ? low : undefined)
+              }
+            >
+              {pedalBass === undefined
+                ? "Fijar bajo"
+                : "Bajo " + note(pedalBass)}
+            </button>
+          </div>
+          <div className="choices">
             <button aria-pressed={!!midi} onClick={enable}>
               {message}
             </button>
             <button
               disabled={!chord || garden.chords.length >= 16}
               onClick={() =>
-                chord && change({ garden: capture(garden, chord) })
+                chord &&
+                change({ garden: capture(garden, { ...chord, bass: low }) })
               }
             >
               Capturar {garden.chords.length}/16
@@ -378,16 +413,9 @@ export function Instrument({ p, player, dark, tick, change }: Props) {
           </div>
         </div>
       </section>
-      <HarmonyPanel
-        garden={garden}
-        player={player}
-        tick={tick}
-        chord={chord}
-        save={(garden) => change({ garden })}
-      />
-      <section>
+      <section className="playBed">
         <div className="caption">
-          <b>05 / KEYS</b>
+          <b>04 / KEYS</b>
           <span>
             OCT {octave + 3}{" "}
             <button disabled={octave <= -1} onClick={() => shift(octave - 1)}>
@@ -428,6 +456,20 @@ export function Instrument({ p, player, dark, tick, change }: Props) {
           permite capturar con el ratón
         </p>
       </section>
+      <TakeStrip
+        player={player}
+        garden={garden}
+        tick={tick}
+        change={change}
+        reset={reset}
+      />
+      <HarmonyPanel
+        garden={garden}
+        player={player}
+        tick={tick}
+        chord={chord}
+        save={(garden) => change({ garden })}
+      />
     </article>
   );
 }

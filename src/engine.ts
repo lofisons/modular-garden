@@ -1,140 +1,28 @@
-import { leadNote, sustained, fit } from "./harmony";
-import { empty, gainFor, chordAt, type Chord, type Garden } from "./roots";
-export const waves = ["sine", "triangle", "sawtooth", "square"] as const;
-export const notes = [
-  "C",
-  "C♯",
-  "D",
-  "D♯",
-  "E",
-  "F",
-  "F♯",
-  "G",
-  "G♯",
-  "A",
-  "A♯",
-  "B",
-];
-export const note = (pitch: number) =>
-  notes[pitch % 12] + (Math.floor(pitch / 12) - 1);
-export const hz = (n: number) => 440 * 2 ** ((n - 69) / 12);
-export const scales = {
-  Menor: [0, 2, 3, 5, 7, 8, 10],
-  Mayor: [0, 2, 4, 5, 7, 9, 11],
-  Dórica: [0, 2, 3, 5, 7, 9, 10],
-  Pentatónica: [0, 3, 5, 7, 10],
+import { pcmBlock, waveHeader } from "./harvest";
+import { plan, modulation } from "./score";
+import { percussion } from "./percussion";
+export type Played = {
+  id: number;
+  n: number;
+  v: number;
+  at: number;
+  end: number;
+  tune?: number;
+  decay?: number;
+  audible: boolean;
 };
-export const sources = ["VCO A", "VCO B", "SUB", "BEAT"];
-export const inputs = ["FILTRO", "ECO", "SALA", "DIRECTO"];
-export const defaults = {
-  bpm: 78,
-  root: 2,
-  scale: "Menor" as keyof typeof scales,
-  seed: 36,
-  levels: [65, 41, 55, 44],
-  wave: [1, 0],
-  tune: 6,
-  cutoff: 1600,
-  q: 2.2,
-  echo: 46,
-  room: 52,
-  volume: 72,
-  env: { attack: 0.09, decay: 0.38, sustain: 0.45, release: 0.42 },
-  routes: [0, 2, 3, 1],
-  steps: [0, 4, 7, -1, 2, 6, 4, 1],
-  evolve: true,
-  drums: [0b00010001, 0b01000100, 0b10101010],
-};
-export type Patch = typeof defaults & { garden?: Garden };
-export const presets = [
-  { name: "Jardín de lluvia", patch: defaults },
-  {
-    name: "Neón de madrugada",
-    patch: {
-      ...defaults,
-      root: 5,
-      bpm: 94,
-      scale: "Dórica",
-      seed: 129,
-      levels: [46, 27, 61, 62],
-      wave: [2, 1],
-      cutoff: 740,
-      q: 4.1,
-      steps: [0, 0, 3, 7, 4, -1, 2, 3],
-      routes: [0, 1, 2, 3],
-      env: { attack: 0.02, decay: 0.21, sustain: 0.3, release: 0.22 },
-    },
-  },
-  {
-    name: "Nubes de papel",
-    patch: {
-      ...defaults,
-      bpm: 62,
-      root: 0,
-      scale: "Mayor",
-      seed: 45,
-      steps: [7, -1, 2, 6, 4, 9, -1, 3],
-      levels: [58, 53, 35, 0],
-      routes: [2, 1, 0, 3],
-      echo: 70,
-      room: 86,
-      env: { attack: 0.42, decay: 0.62, sustain: 0.64, release: 0.89 },
-    },
-  },
-  {
-    name: "Tren de regreso",
-    patch: {
-      ...defaults,
-      bpm: 85,
-      scale: "Pentatónica",
-      root: 7,
-      seed: 2,
-      wave: [0, 1],
-      steps: [0, 3, 2, -1, 4, 6, 3, 1],
-      levels: [66, 38, 54, 51],
-      routes: [1, 0, 2, 3],
-    },
-  },
-] satisfies { name: string; patch: Patch }[];
-// One plug per jack. Switching occupied inputs trades the two leads.
-export function route(current: number[], source: number, dest: number) {
-  const next = current.slice(),
-    other = next.indexOf(dest);
-  if (other >= 0) next[other] = current[source];
-  next[source] = current[source] === dest ? -1 : dest;
-  return next;
-}
-export function random(seed: number) {
-  let x = Math.imul(seed ^ 0x45d9f3b, 0x45d9f3b);
-  x = Math.imul(x ^ (x >>> 16), 0x45d9f3b);
-  return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
-}
-export function phrase(p: Patch, i: number) {
-  const step = i % 8,
-    bar = Math.floor(i / 8),
-    scale = scales[p.scale],
-    degree = p.steps[step];
-  const shift = p.evolve
-    ? [0, 3, 5, 4, 0, 5, 2, 4][Math.floor(bar / 2) % 8]
-    : 0;
-  const pitch = (d: number) =>
-    48 +
-    p.root +
-    scale[(d + shift) % scale.length] +
-    12 * Math.floor((d + shift) / scale.length);
-  const variation = p.evolve && bar > 0 && random(i + p.seed) < 0.28 ? 2 : 0;
-  return {
-    step,
-    lead: degree < 0 ? null : pitch(degree + variation),
-    bass: pitch(0) - 12,
-    chord: [0, 2, 4, 6].map(pitch),
-    drums: p.drums.map((mask) => !!(mask & (1 << step))),
-  };
-}
+export * from "./music";
+import { waves, random, hz, type Patch } from "./music";
+import { sustained } from "./harmony";
+import { empty, gainFor, type Chord, type Garden } from "./roots";
 function param(x: AudioParam, value: number, t: number) {
   x.setTargetAtTime(value, t, 0.016);
 }
-export function rack(c: BaseAudioContext, p: Patch) {
+export function rack(
+  c: BaseAudioContext,
+  p: Patch,
+  emit?: (event: Played) => void,
+) {
   const gain = (value: number) => {
     const n = c.createGain();
     n.gain.value = value;
@@ -186,19 +74,20 @@ export function rack(c: BaseAudioContext, p: Patch) {
       return send;
     }),
   );
-  const noise = c.createBuffer(1, c.sampleRate * 0.3, c.sampleRate);
-  const data = noise.getChannelData(0);
-  for (let i = 0; i < data.length; i++) data[i] = random(i * 13) * 2 - 1;
+  const drum = percussion(c, bus[3]);
+  const detune = c.createConstantSource();
+  detune.start();
+  const realtime = c instanceof AudioContext;
   const voices = new Map<OscillatorNode, number>();
   const held = new Map<number, (() => void)[]>();
-  function update(next: Patch, initial = false) {
+  function update(next: Patch, initial = false, now = c.currentTime) {
     p = next;
-    const now = c.currentTime;
     const set = (x: AudioParam, value: number) => {
       if (initial) x.value = value;
       else param(x, value, now);
     };
     set(filter.frequency, p.cutoff);
+    set(detune.offset, p.tune);
     set(filter.Q, p.q);
     set(delay.delayTime, 45 / p.bpm);
     set(echo.gain, p.echo * 0.009);
@@ -212,10 +101,10 @@ export function rack(c: BaseAudioContext, p: Patch) {
         set(s.gain, (i === 4 ? 2 : p.routes[i]) === j ? 1 : 0),
       );
     });
-    for (const [osc, id] of voices) {
-      osc.type = waves[p.wave[id]];
-      if (id === 1) set(osc.detune, p.tune);
-    }
+    if (realtime)
+      for (const [osc, id] of voices) {
+        osc.type = waves[p.wave[id]];
+      }
   }
   update(p, true);
   function voice(
@@ -230,10 +119,11 @@ export function rack(c: BaseAudioContext, p: Patch) {
     osc.frequency.value = hz(pitch);
     osc.type = id >= 2 ? "sine" : waves[p.wave[id]];
     if (id === 4) osc.detune.value = -9;
-    if (id === 1) osc.detune.value = p.tune;
-    if (id < 2) voices.set(osc, id);
+    if (id === 1) detune.connect(osc.detune);
+    if (id < 2 && realtime) voices.set(osc, id);
     osc.connect(out).connect(bus[id]);
     osc.onended = () => {
+      if (id === 1) detune.disconnect(osc.detune);
       voices.delete(osc);
       osc.disconnect();
       out.disconnect();
@@ -270,33 +160,8 @@ export function rack(c: BaseAudioContext, p: Patch) {
       a.setTargetAtTime(0, time, release / 5);
       osc.stop(time + release * 1.5);
     }
-    if (duration !== undefined) off(at + Math.max(attack + 0.01, duration));
+    if (duration !== undefined) off(at + Math.max(0.003, duration));
     return () => off(c.currentTime);
-  }
-  function drum(id: number, at: number) {
-    const a = gain(0.001),
-      vol = [0.59, 0.19, 0.068][id],
-      len = [0.29, 0.2, 0.076][id];
-    a.connect(bus[3]);
-    a.gain.setValueAtTime(vol, at);
-    a.gain.exponentialRampToValueAtTime(0.0001, at + len);
-    if (id === 0) {
-      const o = c.createOscillator();
-      o.frequency.setValueAtTime(143, at);
-      o.frequency.exponentialRampToValueAtTime(45, at + 0.097);
-      o.connect(a);
-      o.start(at);
-      o.stop(at + len);
-    } else {
-      const n = c.createBufferSource(),
-        f = c.createBiquadFilter();
-      n.buffer = noise;
-      f.type = id === 1 ? "bandpass" : "highpass";
-      f.frequency.value = id === 1 ? 1800 : 7200;
-      n.connect(f).connect(a);
-      n.start(at);
-      n.stop(at + len);
-    }
   }
   function sound(
     id: number,
@@ -304,12 +169,53 @@ export function rack(c: BaseAudioContext, p: Patch) {
     v: number,
     at: number,
     duration?: number,
+    tune?: number,
+    decay?: number,
   ) {
+    const level = p.levels[id] ?? 46;
+    const record: Played = {
+      id,
+      n,
+      v,
+      at,
+      end: duration === undefined ? Infinity : at + duration,
+      tune,
+      decay,
+      audible: !!(
+        gainFor(p.garden ?? fallback, id) &&
+        level &&
+        p.volume &&
+        (id === 4 || p.routes[id] >= 0)
+      ),
+    };
     if (id === 3) {
-      drum(n % 3, at);
+      record.end = at + drum(n, at, v, tune, decay, p.kit?.rows[n]?.clip);
+      emit?.(record);
       return () => {};
     }
-    return voice(id, n, at, [0.26, 0.15, 0.38, 0, 0.13][id] * v, duration);
+    emit?.(record);
+    const release = voice(
+      id,
+      n,
+      at,
+      [0.26, 0.15, 0.38, 0, 0.13][id] * v,
+      duration,
+    );
+    return () => {
+      record.end = Math.min(record.end, c.currentTime);
+      release();
+    };
+  }
+  function pad(index: number, v: number) {
+    const row = p.kit?.rows[index];
+    sound(
+      3,
+      index,
+      (v * (row?.volume ?? 100)) / 100,
+      c.currentTime,
+      undefined,
+      row?.pitch,
+    );
   }
   let lastPreview: (() => void)[] = [];
   function preview(chord: Chord) {
@@ -350,8 +256,7 @@ export function rack(c: BaseAudioContext, p: Patch) {
     duration: number,
   ) {
     const off = sound(id, n, v, at, duration);
-    if (c instanceof AudioContext)
-      pending.set(off, { id, at, n, end: at + duration });
+    if (realtime) pending.set(off, { id, at, n, end: at + duration });
   }
   function perform(
     chord?: Chord,
@@ -390,114 +295,30 @@ export function rack(c: BaseAudioContext, p: Patch) {
   function schedule(tick: number, at: number, idle = false) {
     for (const [off, event] of pending)
       if (event.end <= c.currentTime) pending.delete(off);
-    if (idle && !active) return;
-    const g = p.garden ?? fallback,
-      seconds = 15 / p.bpm;
-    const chord = active ?? chordAt(g, tick);
-    const base = phrase(p, Math.floor(tick / 2));
-    g.tracks.forEach((track, id) => {
-      if (idle && (!g.ensemble || id === 3 || track.mode === "Loop")) return;
-      if (track.mode === "Manual" || tick % track.division) return;
-      const restart = resume.delete(id);
-      const count = tick / track.division,
-        cell = count % track.size,
-        unit = seconds * track.division;
-      const clips = track.cells[cell] ?? [];
-      if (!idle)
-        for (const hit of clips)
-          sound(id, hit.n, hit.v, at, unit * hit.len * 0.94);
-      if (
-        liveParts[id]?.length ||
-        track.mode === "Loop" ||
-        (!idle && clips.length)
-      )
-        return;
-      const generated = phrase(
-        p,
-        Math.floor(count / track.size) * 8 + (cell % 8),
-      );
-      const notes = chord?.notes ?? base.chord;
-      const follow = track.mode === "Follow";
-      if (!notes.length && id !== 3) return;
-      if (id === 0) {
-        const degree = p.steps[cell % 8];
-        const n =
-          track.mode === "Grow" && !chord
-            ? generated.lead
-            : leadNote(
-                track,
-                chord ?? {
-                  notes: base.chord,
-                  root: base.bass % 12,
-                  name: "",
-                  strum: 0,
-                },
-                count,
-                degree,
-                generated.lead,
-                g.arp,
-              );
-        if (n !== null) auto(id, n, active ? intensity : 0.85, at, unit * 0.74);
-      } else if (id === 1) {
-        const span = Math.min(16, track.size * track.division);
-        if (restart || cell === 0 || tick % 16 === 0) {
-          const len = Math.min(
-            span,
-            16 - (tick % 16),
-            (track.size - cell) * track.division,
-          );
-          const tones = follow
-            ? notes
-            : !chord
-              ? generated.chord
-              : [...new Set(generated.chord.map((n) => fit(n, notes)))];
-          tones.forEach((n, j) =>
-            auto(
-              id,
-              n,
-              0.76,
-              at +
-                j *
-                  Math.min(
-                    chord?.strum ?? 0.018,
-                    (seconds * len) / tones.length,
-                  ),
-              seconds * len * 0.86,
-            ),
-          );
-        }
-      } else if (id === 2 && (restart || cell % 4 === 0 || tick % 16 === 0)) {
-        auto(
-          id,
-          follow
-            ? chord
-              ? 36 + chord.root
-              : base.bass
-            : chord
-              ? fit(generated.bass, notes)
-              : generated.bass,
-          0.84,
-          at,
-          Math.min(2.65 * unit, (16 - (tick % 16)) * seconds),
-        );
-      } else if (id === 3) {
-        generated.drums.forEach((on, j) => {
-          if (on) drum(j, at);
-        });
-      } else if (id === 4 && (restart || cell % 4 === 0)) {
-        auto(
-          id,
-          notes[
-            follow
-              ? notes.length - 1
-              : Math.floor(random(count + p.seed) * notes.length)
-          ] + 12,
-          0.64,
-          at,
-          unit * 3.8,
-        );
-      }
+    const events = plan(p, tick, {
+      active,
+      parts: liveParts,
+      velocity: intensity,
+      idle,
+      resume,
     });
+    const g = p.garden ?? fallback;
+    for (const id of resume)
+      if (tick % g.tracks[id].division === 0) resume.delete(id);
+    const seconds = 15 / p.bpm;
+    if (p.links?.length || p.growth?.drift) {
+      const mod = modulation(p, tick, events, active);
+      param(filter.frequency, mod.cutoff, at);
+      param(echo.gain, mod.echo * 0.009, at);
+      param(detune.offset, mod.tune, at);
+    }
+    for (const e of events) {
+      const when = Math.max(c.currentTime, at + e.at * seconds);
+      if (e.origin === "loop" || e.id === 3)
+        sound(e.id, e.n, e.v, when, e.len * seconds, e.tune, e.decay);
+      else auto(e.id, e.n, e.v, when, e.len * seconds);
+    }
+    return events.length;
   }
   function monitorParts() {
     const parts = Array.from({ length: 5 }, (_, id) => [
@@ -513,7 +334,7 @@ export function rack(c: BaseAudioContext, p: Patch) {
   }
   function play(n: number, v: number, id = 0) {
     release(n);
-    held.set(n, [sound(id, n, v, c.currentTime)]);
+    held.set(n, [sound(id, id === 3 ? n % 3 : n, v, c.currentTime)]);
   }
   function releaseAll() {
     for (const n of held.keys()) release(n);
@@ -528,6 +349,7 @@ export function rack(c: BaseAudioContext, p: Patch) {
     perform,
     monitorParts,
     preview,
+    pad,
     master,
   };
 }
@@ -547,29 +369,13 @@ export async function bounce(p: Patch, bars = 8) {
   return c.startRendering();
 }
 export function wav(buf: AudioBuffer) {
-  const data = new ArrayBuffer(44 + buf.length * 4),
-    view = new DataView(data);
-  const tag = (at: number, text: string) =>
-    [...text].forEach((s, i) => view.setUint8(at + i, s.charCodeAt(0)));
-  const int = (at: number, v: number) => view.setUint32(at, v, true);
-  tag(0, "RIFF");
-  int(4, data.byteLength - 8);
-  tag(8, "WAVEfmt ");
-  int(16, 16);
-  int(20, 0x20001);
-  int(24, buf.sampleRate);
-  int(28, buf.sampleRate * 4);
-  int(32, 0x100004);
-  tag(36, "data");
-  int(40, data.byteLength - 44);
-  for (let ch = 0; ch < 2; ch++) {
-    const samples = buf.getChannelData(ch);
-    for (let i = 0; i < buf.length; i++)
-      view.setInt16(
-        44 + i * 4 + ch * 2,
-        Math.round(Math.max(-1, Math.min(1, samples[i])) * 32767),
-        true,
-      );
-  }
-  return new Blob([data], { type: "audio/wav" });
+  const left = buf.getChannelData(0),
+    right = buf.getChannelData(1);
+  let peak = 1;
+  for (let i = 0; i < buf.length; i++)
+    peak = Math.max(peak, Math.abs(left[i]), Math.abs(right[i]));
+  return new Blob(
+    [waveHeader(buf.sampleRate, buf.length), pcmBlock(left, right, 1 / peak)],
+    { type: "audio/wav" },
+  );
 }

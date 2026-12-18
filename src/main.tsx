@@ -1,26 +1,17 @@
-import { Bloom } from "./Bloom";
-import { useState, useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import { Button } from "./components/lofisounds/react/ui/keys";
-import { Knob } from "./components/lofisounds/react/Knob";
-import { Keys } from "./components/lofisounds/react/Keys";
-import { Envelope } from "./components/lofisounds/react/Envelope";
-import { Monitor } from "./Monitor";
+import { GardenPanel } from "./Bloom";
+import { Instrument } from "./Instrument";
+import { Sound } from "./Sound";
+import { Drums } from "./Drums";
+import { Cultivate } from "./Cultivate";
+import { Session, exportMusic } from "./Session";
+import { presets, notes, scales, type Patch } from "./music";
+import { empty } from "./roots";
+import { release, lengthOf, titleOf, type Book } from "./project";
+import { restore, loadLarge, fromHash, autosave } from "./files";
 import { Player } from "./player";
-import {
-  defaults,
-  presets,
-  inputs,
-  sources,
-  notes,
-  scales,
-  note,
-  phrase,
-  route,
-  bounce,
-  wav,
-  type Patch,
-} from "./engine";
 import "@fontsource/dela-gothic-one/latin.css";
 import "@fontsource-variable/geist-mono";
 import "@fontsource-variable/geist";
@@ -30,272 +21,334 @@ import "./styles/colors.css";
 import "./components/lofisounds/lofisounds.css";
 import "./components/lofisounds/ui.css";
 import "./style.css";
+import "./web.css";
 
-const hues = ["orange", "sky", "pink", "green"];
-const tone = (i: number) =>
-  ({ "--tone": "var(--" + hues[i] + ")" }) as CSSProperties;
-const setAt = (values: number[], i: number, v: number) =>
-  values.map((x, j) => (i === j ? v : x));
-const labels = ["Seno", "Triángulo", "Sierra", "Cuadrada"];
-const shapes = [
-  "M0 13 Q9 -7 18 13 T36 13 T54 13 T72 13",
-  "M0 13 L9 3 27 23 45 3 63 23 72 13",
-  "M0 23 L24 3 24 23 48 3 48 23 72 3",
-  "M0 23 V3 H18 V23 H36 V3 H54 V23 H72",
-];
-const fmt = (v: number) => Math.round(v) + "%";
-function Patchbay({
-  routes,
-  change,
-}: {
-  routes: number[];
-  change: (r: number[]) => void;
-}) {
-  const [chosen, choose] = useState<number | null>(null);
-  const down = useRef<{ index: number; x: number; y: number } | null>(null);
-  const dragged = useRef(false);
-  const zone = useRef<HTMLDivElement>(null);
-  const [drag, move] = useState<number | null>(null);
-  function plug(index: number) {
-    if (chosen === null) {
-      choose(index);
-      return;
-    }
-    if (index === chosen) {
-      choose(null);
-      return;
-    }
-    if (chosen < 4 !== index < 4) {
-      change(
-        route(routes, Math.min(chosen, index), Math.max(chosen, index) - 4),
-      );
-      choose(null);
-    } else choose(index);
-  }
-  return (
-    <section className="bay">
-      <div className="caption">
-        <b>04 / PATCH BAY</b>
-        <span aria-live="polite">
-          {chosen === null
-            ? "Elige una fuente y un destino. Repite para soltar."
-            : chosen < 4
-              ? sources[chosen] + " → elige destino"
-              : "Elige fuente → " + inputs[chosen - 4]}
-        </span>
-      </div>
-      <div
-        className="jacks"
-        ref={zone}
-        onPointerMove={(e) => {
-          const start = down.current;
-          if (
-            !start ||
-            Math.hypot(e.clientX - start.x, e.clientY - start.y) < 5
-          )
-            return;
-          dragged.current = true;
-          choose(start.index);
-          const rect = zone.current!.getBoundingClientRect();
-          move(
-            Math.max(
-              1,
-              Math.min(99, (100 * (e.clientX - rect.left)) / rect.width),
-            ),
-          );
-        }}
-        onPointerUp={(e) => {
-          if (dragged.current && down.current) {
-            const target = document
-              .elementFromPoint(e.clientX, e.clientY)
-              ?.closest<HTMLElement>("[data-jack]");
-            if (target && Number(target.dataset.jack) >= 4)
-              change(
-                route(
-                  routes,
-                  down.current.index,
-                  Number(target.dataset.jack) - 4,
-                ),
-              );
-            move(null);
-            choose(null);
-          }
-          down.current = null;
-        }}
-        onPointerCancel={() => {
-          down.current = null;
-          move(null);
-          choose(null);
-        }}
-      >
-        <svg
-          viewBox="0 0 100 100"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          {routes.map((d, i) => {
-            const moving = drag !== null && chosen === i;
-            if (d < 0 && !moving) return null;
-            const x = (i + 0.5) * 12.5,
-              y = moving ? drag! : (4 + d + 0.5) * 12.5;
-            const sag = 71 + (y - x) * 0.54;
-            return (
-              <g key={i} style={tone(i)}>
-                {["var(--ground)", "var(--ink)", "var(--tone)"].map(
-                  (stroke, k) => (
-                    <path
-                      key={k}
-                      vectorEffect="non-scaling-stroke"
-                      stroke={stroke}
-                      strokeWidth={[11, 8, 5][k]}
-                      fill="none"
-                      d={`M${x} 1 C ${x} ${sag}, ${y} ${sag}, ${y} ${moving ? 24 : 1}`}
-                    />
-                  ),
-                )}
-              </g>
-            );
-          })}
-        </svg>
-        {[...sources, ...inputs].map((name, i) => {
-          const c = i < 4 ? i : routes.indexOf(i - 4),
-            attached = i < 4 ? routes[i] !== -1 : c !== -1;
-          return (
-            <button
-              key={name}
-              data-jack={i}
-              style={tone(c)}
-              aria-pressed={chosen === i}
-              aria-label={
-                name +
-                (attached
-                  ? " conectado a " + (i < 4 ? inputs[routes[i]] : sources[c])
-                  : " libre")
-              }
-              onPointerDown={(e) => {
-                dragged.current = false;
-                if (i < 4) {
-                  down.current = { index: i, x: e.clientX, y: e.clientY };
-                  e.currentTarget.setPointerCapture(e.pointerId);
-                }
-              }}
-              onClick={(e) => {
-                if (e.detail === 0 || !dragged.current) plug(i);
-              }}
-            >
-              {name}
-              <i className={attached ? "plug" : ""} />
-            </button>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-function load(): Patch {
+const views = [
+  "Bloom en vivo",
+  "Jardín",
+  "Ritmo",
+  "Panel de sonido",
+  "Cultivo",
+  "Sesión",
+] as const;
+type View = (typeof views)[number];
+const guides: Record<View, string> = {
+  "Bloom en vivo":
+    "Mantén E y 1. Añade F para una novena y S para una séptima mayor. Conecta Ensamble para sumar instrumentos.",
+  Jardín:
+    "Pulsa Capturar → 6 · 4 · 1 · 5 → Terminar → Tocar. Elige una pista en el mezclador para tocar encima.",
+  Ritmo:
+    "Pulsa un paso, ajusta su acento o repártelo con Giro. Z X C V y A S D F tocan los pads.",
+  "Panel de sonido":
+    "Conecta dos jacks o arrastra desde una fuente. Clic sube la nota del círculo, Mayús la baja.",
+  Cultivo:
+    "Escucha cuatro compases, fija lo que te gusta y pulsa Variar motivo.",
+  Sesión:
+    "Guarda copias independientes. Las escenas se reproducen en orden, de arriba hacia abajo.",
+};
+function saved(name: string) {
   try {
-    const saved =
-      localStorage.getItem("mg-patch-2") ?? localStorage.getItem("mg-patch-1");
-    if (saved) return JSON.parse(saved);
-  } catch {}
-  return defaults;
+    return localStorage.getItem(name);
+  } catch {
+    return null;
+  }
+}
+function store(name: string, value: string) {
+  try {
+    localStorage.setItem(name, value);
+  } catch {
+    /* A local file may have no storage. */
+  }
+}
+function initialView() {
+  const view = saved("mg-page");
+  return views.find((x) => x === view) ?? "Bloom en vivo";
 }
 function App() {
-  const [bars, setBars] = useState(8);
-  const [studio, view] = useState(false);
-  const [p, set] = useState(load),
-    [running, run] = useState(false),
-    [index, tick] = useState(-1),
-    [dark, theme] = useState(false),
-    [busy, wait] = useState(false),
-    [status, say] = useState("");
-  const [player] = useState(() => new Player(p));
-  const length = p.garden?.chords.length ?? 0;
-  useEffect(() => {
-    if (length > bars) setBars(length <= 12 ? 12 : 16);
-  }, [length]);
-  const [history, remember] = useState<Patch[]>([]);
-  const playing = index >= 0 ? phrase(p, Math.floor(index / 2)) : null;
-  const preset = presets.find(
-    (x) => JSON.stringify(x.patch) === JSON.stringify(p),
-  );
+  const [boot] = useState(restore);
+  const [ready, loaded] = useState(!boot.large);
+  const [book, setBook] = useState(boot.book);
+  const latest = useRef(book);
+  const [player] = useState(() => new Player(boot.book.patch));
+  const [page, setPage] = useState<View>(initialView);
+  const [scene, selectScene] = useState(-1);
+  const [queued, queue] = useState(-1);
+  const [index, tick] = useState(-1),
+    [running, run] = useState(false);
+  const [busy, wait] = useState("");
+  const [incoming, preview] = useState<Book>();
+  const [dark, theme] = useState(() => saved("mg-theme") === "dark");
+  const [status, say] = useState(boot.warning ?? "");
+  const [bars, setBars] = useState(Math.max(8, lengthOf(book.patch)));
+  const [history, remember] = useState<Book[]>([]),
+    [redo, forward] = useState<Book[]>([]);
   const gesture = useRef(false);
+  const p = scene >= 0 ? (book.scenes[scene]?.patch ?? book.patch) : book.patch;
+  const patchPreset = useMemo(
+    () =>
+      p.kit || p.garden || p.print
+        ? undefined
+        : presets.find(
+            (x) =>
+              x.patch === p || JSON.stringify(x.patch) === JSON.stringify(p),
+          ),
+    [p],
+  );
+  const length = lengthOf(p);
+  useEffect(() => {
+    if (length > bars) setBars(length);
+  }, [length]);
+  useEffect(() => {
+    if (!boot.large) return;
+    loadLarge()
+      .then((value) => {
+        latest.current = value;
+        setBook(value);
+        player.set(value.patch);
+      })
+      .catch(() =>
+        say("No pude abrir la sesión anterior. Prueba con tu copia .garden."),
+      )
+      .finally(() => loaded(true));
+  }, [boot]);
+  useEffect(() => {
+    function share() {
+      if (location.hash.startsWith("#garden="))
+        fromHash(location.hash)
+          .then(preview)
+          .catch(() =>
+            say("El enlace no se pudo leer. Tu sesión está intacta."),
+          );
+    }
+    share();
+    window.addEventListener("hashchange", share);
+    return () => window.removeEventListener("hashchange", share);
+  }, []);
+  useEffect(() => {
+    if (!ready) return;
+    if (book === boot.book && !history.length && !redo.length) return;
+    const write = () =>
+      void autosave(latest.current).catch(() =>
+        say("Guarda una copia .garden. No hay espacio para el autoguardado."),
+      );
+    const handle = setTimeout(write, 180);
+    window.addEventListener("pagehide", write);
+    return () => {
+      clearTimeout(handle);
+      window.removeEventListener("pagehide", write);
+    };
+  }, [ready, book]);
+  useEffect(() => {
+    const name = dark ? "dark" : "light";
+    document.documentElement.className = name;
+    store("mg-theme", name);
+  }, [dark]);
+  useEffect(() => () => player.stop(), [player]);
+  function commit(next: Book) {
+    latest.current = next;
+    player.set(next.patch);
+    setBook(next);
+  }
   function begin() {
-    remember((h) => [...h.slice(-99), p]);
+    if (gesture.current) return;
+    const before = latest.current;
+    remember((h) => [...h.slice(-49), before]);
+    forward([]);
     gesture.current = true;
   }
   function end() {
     gesture.current = false;
   }
-  function dial(
-    label: string,
-    value: number,
-    set: (n: number) => void,
-    min = 0,
-    max = 100,
-    format = fmt,
-    step = 1,
-  ) {
-    return (
-      <Knob
-        onGestureStart={begin}
-        onValueCommitted={end}
-        label={label}
-        value={value}
-        size={51}
-        min={min}
-        max={max}
-        step={step}
-        scale={min === 100 ? "log" : "linear"}
-        format={format}
-        showValue
-        onValueChange={set}
-      />
-    );
-  }
-  function change(edit: Partial<Patch>) {
-    if (!gesture.current) remember((h) => [...h.slice(-99), p]);
-    const next = { ...p, ...edit };
-    player.patch = next;
-    set(next);
+  function edit(fields: Partial<Book>) {
+    if (scene >= 0) {
+      say("Detén la canción para editar el jardín.");
+      return;
+    }
+    if (!gesture.current) {
+      begin();
+      end();
+    }
+    if (fields.scenes && queued >= 0) {
+      queue(-1);
+      player.cancelCue();
+    }
+    commit({ ...latest.current, ...fields });
     say("");
   }
-  useEffect(() => {
-    player.set(p);
-    try {
-      localStorage.setItem("mg-patch-2", JSON.stringify(p));
-    } catch {
-      say("Almacenamiento local no disponible");
+  function change(fields: Partial<Patch>) {
+    edit({ patch: { ...latest.current.patch, ...fields } });
+  }
+  function seal() {
+    if (!player.recorder) return;
+    const take = player.finishRecording();
+    if (take) {
+      change({
+        garden: {
+          ...(latest.current.patch.garden ?? empty()),
+          take,
+          useTake: true,
+        },
+      });
+      say("Toma guardada al salir de Bloom.");
     }
-  }, [p, player]);
-  useEffect(() => {
-    document.documentElement.className = dark ? "dark" : "light";
-  }, [dark]);
-  useEffect(() => () => player.stop(), [player]);
+  }
+  function stop() {
+    seal();
+    player.stop();
+    run(false);
+    tick(-1);
+    queue(-1);
+    selectScene(-1);
+    player.set(latest.current.patch);
+  }
+  function go(view: View) {
+    if (page === view) return;
+    seal();
+    end();
+    player.engine?.releaseAll();
+    setPage(view);
+    store("mg-page", view);
+  }
   function toggle() {
-    if (running) {
-      player.stop();
-      tick(-1);
-    } else player.run(tick);
-    run(!running);
-  }
-  async function save() {
-    wait(true);
-    try {
-      const blob = wav(await bounce(p, bars)),
-        url = URL.createObjectURL(blob),
-        link = document.createElement("a");
-      link.href = url;
-      link.download = "Modular-Garden-" + p.bpm + "bpm.wav";
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 30000);
-      say("WAV · " + bars + " compases + cola de efectos");
-    } catch {
-      say("No se pudo crear el WAV");
-    } finally {
-      wait(false);
+    if (running) stop();
+    else {
+      player.run(tick);
+      run(true);
     }
   }
+  function open(value: Book) {
+    stop();
+    end();
+    const before = latest.current;
+    remember((h) => [...h.slice(-49), before]);
+    forward([]);
+    commit(value);
+    setBars(lengthOf(value.patch));
+    say("Abierto · " + value.title + " · pulsa Tocar");
+  }
+  function undo(next = false) {
+    const target = (next ? redo : history).at(-1);
+    if (!target || player.recorder) return;
+    if (scene >= 0 || queued >= 0) stop();
+    end();
+    const current = latest.current;
+    if (next) {
+      forward((h) => h.slice(0, -1));
+      remember((h) => [...h, current]);
+    } else {
+      remember((h) => h.slice(0, -1));
+      forward((h) => [...h, current]);
+    }
+    commit(target);
+    say(next ? "Cambio recuperado" : "Cambio deshecho");
+  }
+  function arrange() {
+    if (scene >= 0) {
+      stop();
+      return;
+    }
+    stop();
+    if (!latest.current.scenes.length) return;
+    const { scenes, repeat } = latest.current;
+    player.run(tick, {
+      scenes,
+      repeat,
+      select: selectScene,
+      done: () => {
+        stop();
+        say("Canción terminada.");
+      },
+    });
+    run(true);
+  }
+  function cue(i: number, division: number) {
+    if (queued === i) {
+      queue(-1);
+      player.cancelCue();
+      return;
+    }
+    const s = book.scenes[i];
+    function recall() {
+      queue(-1);
+      edit({ patch: s.patch });
+      say("Escena · " + s.title);
+    }
+    if (!running) recall();
+    else {
+      queue(i);
+      player.cue(s, recall, division);
+    }
+  }
+  const [epoch, restart] = useState(0);
+  useEffect(() => {
+    function keys(e: KeyboardEvent) {
+      if (
+        (e.target as HTMLElement).closest(
+          "input,select,textarea,[contenteditable]",
+        )
+      )
+        return;
+      if (e.key === "Escape") {
+        stop();
+        restart((n) => n + 1);
+        say("Silencio · Esc");
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        undo(e.shiftKey);
+      }
+      if (
+        e.code === "Space" &&
+        !e.repeat &&
+        !(e.target as HTMLElement).closest("button,[role=button],[role=slider]")
+      ) {
+        e.preventDefault();
+        toggle();
+      }
+    }
+    window.addEventListener("keydown", keys);
+    return () => window.removeEventListener("keydown", keys);
+  });
+  async function save() {
+    wait("Render…");
+    try {
+      say(
+        await exportMusic(
+          [{ title: book.title, patch: p, bars, repeats: 1 }],
+          titleOf(book.title) + "-" + p.bpm + "bpm",
+          "wav",
+          wait,
+        ),
+      );
+    } catch (e) {
+      say(e instanceof Error ? e.message : "Error de exportación");
+    } finally {
+      wait("");
+    }
+  }
+  function closeIncoming() {
+    preview(undefined);
+    try {
+      window.history.replaceState(
+        null,
+        "",
+        location.pathname + location.search,
+      );
+    } catch {}
+  }
+  const props = {
+    p,
+    player,
+    dark,
+    tick: index,
+    change,
+    toggle,
+    begin,
+    end,
+    say,
+  };
+  if (!ready) return <main>Abriendo jardín…</main>;
   return (
     <main>
       <header>
@@ -307,7 +360,7 @@ function App() {
                 rx="10"
                 ry="16"
                 cy="-16"
-                transform={`rotate(${i * 45})`}
+                transform={"rotate(" + 45 * i + ")"}
                 stroke="currentColor"
                 strokeWidth="2.3"
                 fill="none"
@@ -317,7 +370,7 @@ function App() {
               r="6"
               fill="var(--orange)"
               stroke="currentColor"
-              strokeWidth={2}
+              strokeWidth="2"
             />
           </svg>
           <h1>Modular Garden</h1>
@@ -334,17 +387,32 @@ function App() {
             value={bars}
             onChange={(e) => setBars(+e.target.value)}
           >
-            {[1, 2, 4, 8, 12, 16, 24, 32].map((n) => (
-              <option key={n} value={n}>
-                {n} comp.
+            {Array.from({ length: 32 }, (_, i) => (
+              <option key={i} value={i + 1}>
+                {i + 1} comp.
               </option>
             ))}
           </select>
-          <Button onClick={save} disabled={busy}>
-            {busy ? "Render…" : "↓ WAV"}
+          <Button onClick={save} disabled={!!busy}>
+            {busy || "↓ WAV"}
           </Button>
         </div>
       </header>
+      {incoming && (
+        <div className="line banner">
+          <b>Semilla compartida · {incoming.title}</b>
+          <span>Se abrirá una copia en este navegador.</span>
+          <Button
+            onClick={() => {
+              open(incoming);
+              closeIncoming();
+            }}
+          >
+            Abrir semilla
+          </Button>
+          <Button onClick={closeIncoming}>Conservar sesión</Button>
+        </div>
+      )}
       <div className="bar">
         <Button variant="primary" size="lg" onClick={toggle}>
           {running ? "■ Detener" : "▶ Tocar"}
@@ -352,15 +420,21 @@ function App() {
         <label>
           PATCH
           <select
-            value={preset?.name ?? ""}
-            onChange={(e) =>
-              change({
-                ...presets.find((x) => x.name === e.target.value)!.patch,
-                garden: undefined,
-              })
-            }
+            aria-label="Patch"
+            disabled={scene >= 0}
+            value={patchPreset?.name ?? ""}
+            onChange={(e) => {
+              seal();
+              const next = presets.find(
+                (x) => x.name === e.target.value,
+              )?.patch;
+              if (next) {
+                edit({ patch: next });
+                restart((n) => n + 1);
+              }
+            }}
           >
-            {!preset && (
+            {!patchPreset && (
               <option disabled value="">
                 Personalizado
               </option>
@@ -373,6 +447,7 @@ function App() {
         <label>
           RAÍZ
           <select
+            disabled={scene >= 0}
             value={p.root}
             onChange={(e) => change({ root: +e.target.value })}
           >
@@ -386,6 +461,7 @@ function App() {
         <label>
           ESCALA
           <select
+            disabled={scene >= 0}
             value={p.scale}
             onChange={(e) =>
               change({ scale: e.target.value as Patch["scale"] })
@@ -396,275 +472,98 @@ function App() {
             ))}
           </select>
         </label>
+        <label className="bpm">
+          BPM
+          <input
+            type="number"
+            key={p.bpm}
+            defaultValue={p.bpm}
+            min="48"
+            max="146"
+            disabled={scene >= 0}
+            onBlur={(e) => {
+              const bpm = Math.min(
+                146,
+                Math.max(48, Math.round(+e.target.value || p.bpm)),
+              );
+              e.target.value = String(bpm);
+              if (bpm !== p.bpm) change({ bpm });
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") e.currentTarget.blur();
+            }}
+          />
+        </label>
         <Button
-          disabled={!history.length}
-          onClick={() => {
-            set(history.at(-1)!);
-            remember(history.slice(0, -1));
-          }}
+          title="Deshacer · Ctrl Z"
+          disabled={!history.length || scene >= 0}
+          onClick={() => undo()}
         >
           ↶ Deshacer
         </Button>
         <Button
-          onClick={() => {
-            player.engine?.releaseAll();
-            view(!studio);
-          }}
+          aria-label="Rehacer"
+          title="Rehacer · Ctrl Mayús Z"
+          disabled={!redo.length || scene >= 0}
+          onClick={() => undo(true)}
         >
-          {studio ? "← Bloom" : "Panel de sonido"}
+          ↷
         </Button>
         <div className="count">
-          {String(Math.floor(Math.max(0, index) / 16) + 1).padStart(3, "0")} · 0
-          {(playing?.step ?? 0) + 1}
+          {String(Math.floor(Math.max(0, index) / 16) + 1).padStart(3, "0")} ·{" "}
+          {String((Math.max(0, index) % 16) + 1).padStart(2, "0")}
         </div>
       </div>
-      {!studio ? (
-        <Bloom
-          p={p}
-          player={player}
-          dark={dark}
-          tick={index}
-          change={change}
-          toggle={toggle}
-          begin={begin}
-          end={end}
-        />
-      ) : (
-        <article>
-          <div className="rack">
-            <section className="voice">
-              <div className="caption">
-                <b>01 / VOCES</b>
-                <span>DUAL VCO</span>
-              </div>
-              {[0, 1].map((i) => (
-                <div key={i} style={tone(i)} className="osc">
-                  <button
-                    className="wave"
-                    aria-label={
-                      sources[i] + " cambiar onda " + labels[p.wave[i]]
-                    }
-                    onClick={() =>
-                      change({ wave: setAt(p.wave, i, (p.wave[i] + 1) % 4) })
-                    }
-                  >
-                    <b>{sources[i]}</b>
-                    <svg viewBox="0 0 72 26">
-                      <path
-                        d={shapes[p.wave[i]]}
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        fill="none"
-                      />
-                    </svg>
-                    <small>{labels[p.wave[i]]} ›</small>
-                  </button>
-                  {dial("Nivel " + (i ? "B" : "A"), p.levels[i], (v) =>
-                    change({ levels: setAt(p.levels, i, v) }),
-                  )}
-                  {i === 0
-                    ? dial(
-                        "Corte",
-                        p.cutoff,
-                        (v) => change({ cutoff: v }),
-                        100,
-                        10000,
-                        (v) =>
-                          v > 999 ? (v / 1000).toFixed(1) + " kHz" : v + " Hz",
-                        10,
-                      )
-                    : dial(
-                        "Afinación",
-                        p.tune,
-                        (v) => change({ tune: v }),
-                        -35,
-                        35,
-                        (v) => v + " ct",
-                      )}
-                </div>
-              ))}
-              <div className="env">
-                <Envelope
-                  onGestureStart={begin}
-                  onValueCommitted={end}
-                  label="ADSR"
-                  value={p.env}
-                  onValueChange={(env) => change({ env })}
-                  format={(s, v) =>
-                    s === "sustain"
-                      ? fmt(v * 100)
-                      : Math.round(
-                          1000 *
-                            (s === "attack"
-                              ? 0.006 + 0.95 * v * v
-                              : s === "decay"
-                                ? 0.01 + 0.55 * v * v
-                                : 0.05 + 2.3 * v * v),
-                        ) + " ms"
-                  }
-                />
-              </div>
-            </section>
-            <section className="center">
-              <div className="caption">
-                <b>02 / FLORA</b>
-                <span>VECTOR · X/Y</span>
-              </div>
-              <div className="display">
-                <Monitor player={player} dark={dark} />
-                <span>{running ? "● PLAY" : "○ READY"}</span>
-                <span>MG–01</span>
-              </div>
-              <div className="mix">
-                {dial(
-                  "Res",
-                  p.q,
-                  (v) => change({ q: v }),
-                  0.1,
-                  12,
-                  (v) => v.toFixed(1),
-                  0.1,
-                )}
-                {dial("Eco", p.echo, (v) => change({ echo: v }))}
-                {dial("Sala", p.room, (v) => change({ room: v }))}
-                {dial("Máster", p.volume, (v) => change({ volume: v }))}
-              </div>
-            </section>
-            <section className="seq">
-              <div className="caption">
-                <b>03 / SECUENCIA</b>
-                <span>1/8</span>
-              </div>
-              <div className="orbit">
-                <div className="circle" />
-                <div className="tempo">
-                  {dial(
-                    "Tempo",
-                    p.bpm,
-                    (v) => change({ bpm: v }),
-                    48,
-                    146,
-                    (v) => v + " BPM",
-                  )}
-                </div>
-                {p.steps.map((degree, i) => {
-                  const pitch = phrase(
-                    p,
-                    Math.floor(Math.max(0, index) / 16) * 8 + i,
-                  ).lead;
-                  const shift = (delta: number) =>
-                    change({
-                      steps: setAt(
-                        p.steps,
-                        i,
-                        ((degree + 1 + delta + 11) % 11) - 1,
-                      ),
-                    });
-                  return (
-                    <button
-                      key={i}
-                      className={i === playing?.step ? "active" : ""}
-                      style={{
-                        left: 50 + 38 * Math.sin((i * Math.PI) / 4) + "%",
-                        top: 50 - 38 * Math.cos((i * Math.PI) / 4) + "%",
-                      }}
-                      title="Clic para subir, Mayús para bajar"
-                      onClick={(e) => shift(e.shiftKey ? -1 : 1)}
-                      onContextMenu={(e) => {
-                        e.preventDefault();
-                        shift(-1);
-                      }}
-                    >
-                      <small>0{i + 1}</small>
-                      {pitch === null ? "—" : note(pitch)}
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="seqButtons">
-                <Button
-                  aria-pressed={p.evolve}
-                  onClick={() => change({ evolve: !p.evolve })}
-                >
-                  {p.evolve ? "● Evolución" : "○ Bucle"}
-                </Button>
-                <Button
-                  onClick={() =>
-                    change({
-                      steps: p.steps.map(
-                        () => Math.floor(Math.random() * 11) - 1,
-                      ),
-                      seed: p.seed + 1,
-                    })
-                  }
-                >
-                  ↻ Variar
-                </Button>
-              </div>
-            </section>
-          </div>
-          <Patchbay routes={p.routes} change={(routes) => change({ routes })} />
-          <div className="lower">
-            <section className="beats">
-              <div className="caption">
-                <b>05 / RITMO</b>
-                <span>8 STEPS</span>
-              </div>
-              {p.drums.map((mask, j) => (
-                <div key={j} className="lane" style={tone(j)}>
-                  <b>{["BD", "SD", "HH"][j]}</b>
-                  {Array.from({ length: 8 }, (_, i) => (
-                    <button
-                      key={i}
-                      aria-label={
-                        ["Bombo", "Caja", "Hi-hat"][j] + " " + (i + 1)
-                      }
-                      aria-pressed={!!(mask & (1 << i))}
-                      className={playing?.step === i ? "current" : ""}
-                      onClick={() =>
-                        change({ drums: setAt(p.drums, j, mask ^ (1 << i)) })
-                      }
-                    />
-                  ))}
-                </div>
-              ))}
-            </section>
-            <section className="piano">
-              <div className="caption">
-                <b>06 / TECLADO</b>
-                <span>A W S E D F T G Y H U J K</span>
-              </div>
-              <div className="manual">
-                <div className="levels">
-                  {[2, 3].map((i) => (
-                    <div key={i} style={tone(i)}>
-                      {dial(sources[i], p.levels[i], (v) =>
-                        change({ levels: setAt(p.levels, i, v) }),
-                      )}
-                    </div>
-                  ))}
-                </div>
-                <Keys
-                  low={48}
-                  octaves={2}
-                  held={playing?.lead ? [playing.lead] : []}
-                  computerKeyboard
-                  onNoteOn={(n, v) => player.start().play(n, v)}
-                  onNoteOff={(n) => player.engine?.release(n)}
-                />
-              </div>
-            </section>
-          </div>
-        </article>
+      <nav className="pages" aria-label="Paneles">
+        {views.map((n) => (
+          <button key={n} aria-pressed={n === page} onClick={() => go(n)}>
+            {n}
+          </button>
+        ))}
+      </nav>
+      {scene >= 0 && (
+        <div className="line banner">
+          <b>CANCIÓN · {book.scenes[scene]?.title}</b>
+          <span>Detén la canción para volver a editar tu sesión.</span>
+        </div>
       )}
+      {p.print && (
+        <div className="line banner">
+          Cosecha · {p.print.events.length} notas · el patrón queda en pausa
+          <Button onClick={() => change({ print: undefined })}>
+            Volver al patrón
+          </Button>
+        </div>
+      )}
+      <div key={epoch} inert={scene >= 0 && page !== "Sesión"}>
+        {page === "Bloom en vivo" ? (
+          <Instrument {...props} />
+        ) : page === "Jardín" ? (
+          <GardenPanel {...props} />
+        ) : page === "Ritmo" ? (
+          <Drums {...props} />
+        ) : page === "Panel de sonido" ? (
+          <Sound {...props} openDrums={() => go("Ritmo")} />
+        ) : page === "Cultivo" ? (
+          <Cultivate {...props} />
+        ) : (
+          <Session
+            {...props}
+            book={book}
+            edit={edit}
+            open={open}
+            cue={cue}
+            queued={queued}
+            scene={scene}
+            arrange={arrange}
+            bars={bars}
+            setBars={setBars}
+          />
+        )}
+      </div>
       <footer>
-        <span>
-          {status ||
-            (studio
-              ? "Clic en una nota para subirla, Mayús + clic para bajarla."
-              : "Jardín · Capturar → 6 · 4 · 1 · 5 → Terminar → Tocar. Bloom en vivo · Mantén E y 1, añade F y S.")}
-        </span>
-        <b>ROOTS / 0.2.2</b>
+        <span role="status">{status || guides[page]}</span>
+        <b>WEB / {release}</b>
       </footer>
     </main>
   );

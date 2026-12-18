@@ -1,6 +1,66 @@
+import { Memory } from "./harvest";
+import type { Scene } from "./project";
+import { Recorder, MAX_EVENTS } from "./take";
+import type { Chord, Take, Garden } from "./roots";
 import { rack, type Patch, type Rack } from "./engine";
 
 export class Player {
+  memory = new Memory();
+  recorder?: Recorder;
+  private queue?: { scene: Scene; onStart: () => void; quantum: number };
+  private stopSong?: () => void;
+  metronome = false;
+  sounding() {
+    return this.ctx ? this.memory.active(this.ctx.currentTime) : [];
+  }
+  cue(scene: Scene, onStart: () => void, quantum = 16) {
+    this.queue = { scene, onStart, quantum };
+  }
+  cancelCue() {
+    this.queue = undefined;
+  }
+  cancelSong() {
+    this.stopSong?.();
+    this.stopSong = undefined;
+  }
+  private click(at: number, beat: number) {
+    const c = this.ctx!;
+    const osc = c.createOscillator(),
+      out = c.createGain();
+    osc.frequency.value = beat % 16 === 0 ? 1320 : 880;
+    out.gain.setValueAtTime(0.065, at);
+    out.gain.exponentialRampToValueAtTime(0.0001, at + 0.045);
+    osc.connect(out).connect(c.destination);
+    osc.start(at);
+    osc.stop(at + 0.05);
+  }
+  private grid = 0;
+  record(grid: number, layer?: Take) {
+    this.start();
+    this.grid = grid;
+    this.recorder = new Recorder(
+      this.patch.bpm,
+      layer,
+      this.position(),
+      this.ctx!.currentTime,
+    );
+  }
+  perform(chord?: Chord, bass?: number, velocity = 0.9, garden?: Garden) {
+    const rack = chord ? this.start() : this.engine;
+    if (this.ctx)
+      this.recorder?.play(
+        this.ctx.currentTime,
+        chord ? { ...chord, bass, velocity } : undefined,
+      );
+    rack?.perform(chord, bass, velocity, garden);
+  }
+  finishRecording() {
+    const result = this.recorder?.finish(this.ctx?.currentTime ?? 0, this.grid);
+    this.recorder = undefined;
+    return result?.events.length && result.events.length <= MAX_EVENTS
+      ? result
+      : undefined;
+  }
   ctx?: AudioContext;
   engine?: Rack;
   timer?: number;
@@ -11,7 +71,8 @@ export class Player {
   start() {
     if (!this.ctx || !this.engine) {
       this.ctx = new AudioContext();
-      this.engine = rack(this.ctx, this.patch);
+      this.engine = rack(this.ctx, this.patch, (e) => this.memory.add(e));
+      void this.memory.connect(this.ctx, this.engine.scope).catch(() => {});
     }
     void this.ctx.resume();
     return this.engine;
@@ -20,29 +81,85 @@ export class Player {
     this.patch = p;
     this.engine?.update(p);
   }
-  run(show: (n: number) => void) {
+  run(
+    show: (n: number) => void,
+    song?: {
+      scenes: Scene[];
+      repeat: boolean;
+      select: (i: number) => void;
+      done: () => void;
+    },
+  ) {
+    if (this.timer !== undefined) return;
     const engine = this.start(),
       c = this.ctx!;
-    this.next = c.currentTime + 0.045;
+    this.next = c.currentTime + 0.09;
     this.index = 0;
+    let section = 0,
+      repeat = 0,
+      playing = song;
+    this.stopSong = () => {
+      playing = undefined;
+    };
+    const draw = (fn: () => void, at: number) => {
+      const id = window.setTimeout(
+        () => {
+          this.draws.delete(id);
+          fn();
+        },
+        Math.max(0, at - c.currentTime) * 1000,
+      );
+      this.draws.add(id);
+    };
+    function changeScene(scene: Scene, at: number) {
+      engine.update(scene.patch, false, at);
+    }
+    if (playing) {
+      this.patch = playing.scenes[0].patch;
+      changeScene(playing.scenes[0], this.next);
+      playing.select(0);
+    }
     const pump = () => {
-      if (this.next < c.currentTime) this.next = c.currentTime + 0.01;
+      if (this.next < c.currentTime) this.next = c.currentTime + 0.02;
       while (this.next < c.currentTime + 0.14) {
+        if (this.queue && this.index % this.queue.quantum === 0) {
+          const cue = this.queue;
+          this.queue = undefined;
+          playing = undefined;
+          this.patch = cue.scene.patch;
+          changeScene(cue.scene, this.next);
+          this.index = 0;
+          draw(cue.onStart, this.next);
+        }
+        if (playing && this.index === playing.scenes[section].bars * 16) {
+          repeat++;
+          if (repeat === playing.scenes[section].repeats) {
+            repeat = 0;
+            section++;
+            if (section === playing.scenes.length) {
+              if (!playing.repeat) {
+                clearInterval(this.timer);
+                draw(playing.done, this.next + 0.2);
+                return;
+              }
+              section = 0;
+            }
+            const which = section;
+            this.patch = playing.scenes[which].patch;
+            changeScene(playing.scenes[which], this.next);
+            draw(() => playing?.select(which), this.next);
+          }
+          this.index = 0;
+        }
         const i = this.index++;
+        if (this.metronome && i % 4 === 0) this.click(this.next, i);
         engine.schedule(i, this.next);
-        const id = window.setTimeout(
-          () => {
-            this.draws.delete(id);
-            show(i);
-          },
-          (this.next - c.currentTime) * 1000,
-        );
-        this.draws.add(id);
+        draw(() => show(i), this.next);
         this.next += 15 / this.patch.bpm;
       }
     };
     pump();
-    this.timer = window.setInterval(pump, 28);
+    this.timer = window.setInterval(pump, 24);
   }
   // Clock the pitched followers alone while the transport is stopped.
   auditionClock() {
@@ -70,6 +187,8 @@ export class Player {
     );
   }
   stop() {
+    this.cancelCue();
+    this.cancelSong();
     clearInterval(this.timer);
     this.timer = undefined;
     this.index = 0;
@@ -77,6 +196,7 @@ export class Player {
     this.draws.clear();
     if (this.engine && this.ctx) {
       const prev = this.ctx;
+      this.memory.close(prev.currentTime);
       this.engine.master.gain.setTargetAtTime(0, prev.currentTime, 0.012);
       setTimeout(() => void prev.close(), 100);
       this.ctx = undefined;

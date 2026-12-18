@@ -52,7 +52,7 @@ export function HarmonyPanel({ garden: g, player, tick, chord, save }: Props) {
   return (
     <section className="shared">
       <div className="caption">
-        <b>04 / ARMONÍA COMPARTIDA</b>
+        <b>05 / ARMONÍA COMPARTIDA</b>
         <button
           aria-pressed={enabled}
           onClick={() => save({ ...g, ensemble: !enabled })}

@@ -522,3 +522,55 @@
     gap: 6px;
   }
 }
+.takeStrip {
+  border-block: 1px solid;
+  padding-block: 10px;
+}
+.takeControls {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  font-size: 11px;
+}
+.takeControls span {
+  margin-left: auto;
+}
+.tapeScroll {
+  overflow-x: auto;
+  margin-top: 9px;
+  margin-bottom: 4px;
+}
+.chordTape {
+  position: relative;
+  height: 54px;
+  border: 1px solid;
+}
+.chordTape i,
+.chordTape button,
+.chordTape em {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  font: 11px var(--mono);
+}
+.chordTape i {
+  padding-left: 4px;
+  border-left: 1px dotted;
+}
+.chordTape button {
+  top: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 1px;
+  background: color-mix(in oklab, var(--sky) 35%, var(--ground));
+}
+.chordTape button.sounding {
+  background: var(--orange);
+  color: var(--ink);
+}
+.chordTape em {
+  border-left: 2px solid var(--orange);
+  pointer-events: none;
+}
