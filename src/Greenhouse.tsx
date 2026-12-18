@@ -105,6 +105,7 @@ function film(
   }
 }
 type Props = {
+  paused: boolean;
   close: () => void;
   book: Book;
   p: Patch;
@@ -117,6 +118,7 @@ type Props = {
   dark: boolean;
 };
 export function Greenhouse({
+  paused,
   close,
   book,
   p,
@@ -265,6 +267,9 @@ export function Greenhouse({
         <div className="watchBar">
           <div className="line">
             <Button onClick={close}>← Volver</Button>
+            {paused && (
+              <Button onClick={() => player.resume()}>Reactivar audio</Button>
+            )}
             <Button variant="primary" onClick={toggle}>
               {running ? "Detener" : "Tocar"}
             </Button>

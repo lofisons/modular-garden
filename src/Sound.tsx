@@ -172,6 +172,7 @@ function Patchbay({
 }
 
 export function Sound({
+  locked,
   p,
   player,
   tick: index,
@@ -235,7 +236,9 @@ export function Sound({
             <div key={i} style={tone(i)} className="osc">
               <button
                 className="wave"
-                aria-label={sources[i] + " cambiar onda " + labels[p.wave[i]]}
+                aria-label={
+                  sources[i] + " " + labels[p.wave[i]] + " › cambiar onda"
+                }
                 onClick={() =>
                   change({
                     wave: setAt(p.wave, i, (p.wave[i] + 1) % 4),
@@ -245,7 +248,7 @@ export function Sound({
                   })
                 }
               >
-                <b>{sources[i]}</b>
+                <b>{sources[i]} </b>
                 <svg viewBox="0 0 72 26">
                   <path
                     d={shapes[p.wave[i]]}
@@ -454,7 +457,7 @@ export function Sound({
                 .sounding()
                 .filter((e) => e.id === 0)
                 .map((e) => e.n)}
-              computerKeyboard
+              computerKeyboard={!locked}
               onNoteOn={(n, v) => player.start().play(n, v)}
               onNoteOff={(n) => player.engine?.release(n)}
             />

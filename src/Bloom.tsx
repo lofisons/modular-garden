@@ -35,6 +35,7 @@ import type { Player } from "./player";
 import "./bloom.css";
 
 type Props = {
+  locked: boolean;
   p: Patch;
   player: Player;
   dark: boolean;
@@ -47,6 +48,7 @@ type Props = {
 const roman = ["I", "II", "III", "IV", "V", "VI", "VII"];
 const inks = ["orange", "sky", "pink", "green", "peach"];
 export function GardenPanel({
+  locked,
   p,
   player,
   dark,
@@ -160,6 +162,8 @@ export function GardenPanel({
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (
+        locked ||
+        e.defaultPrevented ||
         e.repeat ||
         e.altKey ||
         e.ctrlKey ||
@@ -645,7 +649,7 @@ export function GardenPanel({
                 ? undefined
                 : { root: p.root, intervals: scales[p.scale] }
             }
-            computerKeyboard
+            computerKeyboard={!locked}
             held={
               run
                 ? player

@@ -1,3 +1,4 @@
+import { seedByName, examples } from "./examples";
 import { Manual } from "./Manual";
 import { Greenhouse } from "./Greenhouse";
 import { Hands } from "./Hands";
@@ -78,6 +79,10 @@ function App() {
   const [queued, queue] = useState(-1);
   const [index, tick] = useState(-1),
     [running, run] = useState(false);
+  const [paused, pause] = useState(false);
+  const [recordDock, dock] = useState<HTMLDivElement | null>(null);
+  const [focused, focusKeys] = useState(false);
+  const stage = focused && scene < 0 && page === "Bloom en vivo";
   const [guide, read] = useState(false);
   const [watch, screen] = useState(false);
   const [busy, wait] = useState("");
@@ -118,12 +123,25 @@ function App() {
   }, [boot]);
   useEffect(() => {
     function share() {
-      if (location.hash.startsWith("#garden="))
-        fromHash(location.hash)
-          .then(preview)
-          .catch(() =>
-            say("El enlace no se pudo leer. Tu sesión está intacta."),
-          );
+      const hash = location.hash;
+      preview(undefined);
+      if (hash === "#manual") {
+        read(true);
+        return;
+      }
+      if (hash.startsWith("#seed=")) {
+        preview(seedByName(hash.slice(6)));
+        return;
+      }
+      if (hash.startsWith("#garden="))
+        fromHash(hash)
+          .then((value) => {
+            if (location.hash === hash) preview(value);
+          })
+          .catch(() => {
+            if (location.hash === hash)
+              say("El enlace no se pudo leer. Tu sesión está intacta.");
+          });
     }
     share();
     window.addEventListener("hashchange", share);
@@ -148,7 +166,13 @@ function App() {
     document.documentElement.className = name;
     store("mg-theme", name);
   }, [dark]);
-  useEffect(() => () => player.stop(), [player]);
+  useEffect(() => {
+    player.onAudioPause = pause;
+    return () => {
+      player.onAudioPause = undefined;
+      player.stop();
+    };
+  }, [player]);
   function commit(next: Book) {
     latest.current = next;
     player.set(next.patch);
@@ -212,6 +236,7 @@ function App() {
     end();
     player.engine?.releaseAll();
     setPage(view);
+    focusKeys(false);
     store("mg-page", view);
   }
   function toggle() {
@@ -253,8 +278,11 @@ function App() {
       return;
     }
     stop();
-    if (!latest.current.scenes.length) return;
-    const { scenes, repeat } = latest.current;
+    startSong(latest.current, once);
+  }
+  function startSong(book: Book, once = false) {
+    if (!book.scenes.length) return;
+    const { scenes, repeat } = book;
     player.run(tick, {
       scenes,
       repeat: once ? false : repeat,
@@ -287,10 +315,10 @@ function App() {
   const [epoch, restart] = useState(0);
   useEffect(() => {
     function keys(e: KeyboardEvent) {
+      if (!(e.target instanceof Element) || e.defaultPrevented) return;
       if (
-        (e.target as HTMLElement).closest(
-          "input,select,textarea,[contenteditable]",
-        )
+        e.key !== "Escape" &&
+        e.target.closest("input,select,textarea,[contenteditable]")
       )
         return;
       if (e.key === "?" && !watch && !guide) {
@@ -305,7 +333,13 @@ function App() {
         say("Silencio · Esc");
         return;
       }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+      if (
+        !watch &&
+        !guide &&
+        scene < 0 &&
+        (e.ctrlKey || e.metaKey) &&
+        e.key.toLowerCase() === "z"
+      ) {
         e.preventDefault();
         undo(e.shiftKey);
       }
@@ -350,6 +384,7 @@ function App() {
     } catch {}
   }
   const props = {
+    locked: scene >= 0,
     p,
     player,
     dark,
@@ -362,7 +397,7 @@ function App() {
   };
   if (!ready) return <main>Abriendo jardín…</main>;
   return (
-    <main>
+    <main className={stage ? "onStage" : undefined}>
       <header>
         <div className="title">
           <svg viewBox="-35 -35 70 70" aria-hidden="true">
@@ -414,10 +449,45 @@ function App() {
           </Button>
         </div>
       </header>
+      {paused && (
+        <div className="line banner" role="status">
+          El audio está en pausa. Revisa la salida de sonido y el permiso del
+          navegador.
+          <Button onClick={() => player.resume()}>Reactivar audio</Button>
+        </div>
+      )}
       {incoming && (
         <div className="line banner">
-          <b>Semilla compartida · {incoming.title}</b>
-          <span>Se abrirá una copia en este navegador.</span>
+          <b>
+            {examples.includes(incoming) ? "Ejemplo" : "Semilla compartida"} ·{" "}
+            {incoming.title}
+          </b>
+          <span>Se abrirá una copia. Puedes deshacer el cambio.</span>
+          {examples.includes(incoming) && (
+            <Button
+              variant="primary"
+              onClick={() => {
+                const example = incoming;
+                open(example);
+                go(
+                  example === examples[0]
+                    ? "Sesión"
+                    : example === examples[1]
+                      ? "Cultivo"
+                      : "Ritmo",
+                );
+                closeIncoming();
+                if (example.scenes.length) startSong(example);
+                else {
+                  player.run(tick);
+                  run(true);
+                }
+                say("Tocando · " + example.title);
+              }}
+            >
+              Abrir y tocar
+            </Button>
+          )}
           <Button
             onClick={() => {
               open(incoming);
@@ -433,6 +503,20 @@ function App() {
         <Button variant="primary" size="lg" onClick={toggle}>
           {running ? "■ Detener" : "▶ Tocar"}
         </Button>
+        {page === "Bloom en vivo" && scene < 0 && (
+          <Button
+            aria-pressed={stage}
+            className="stageSwitch"
+            title="Reunir las teclas, los acordes y la grabación"
+            onClick={() => {
+              focusKeys(!stage);
+              window.scrollTo(0, 0);
+            }}
+          >
+            {stage ? "← Volver" : "Enfocar"}
+          </Button>
+        )}
+        {stage && <div ref={dock} className="recordDock" />}
         <label>
           PATCH
           <select
@@ -525,7 +609,8 @@ function App() {
         >
           ↷
         </Button>
-        <Hands {...props} locked={scene >= 0} />
+        <Hands {...props} />
+        {stage && <b className="stageLogo">Bloom</b>}
         <div className="count">
           {String(Math.floor(Math.max(0, index) / 16) + 1).padStart(3, "0")} ·{" "}
           {String((Math.max(0, index) % 16) + 1).padStart(2, "0")}
@@ -557,7 +642,7 @@ function App() {
       )}
       <div key={epoch} inert={scene >= 0 && page !== "Sesión"}>
         {page === "Bloom en vivo" ? (
-          <Instrument {...props} />
+          <Instrument {...props} recordDock={stage ? recordDock : null} />
         ) : page === "Jardín" ? (
           <GardenPanel {...props} />
         ) : page === "Ritmo" ? (
@@ -599,6 +684,7 @@ function App() {
       {watch && (
         <Greenhouse
           {...props}
+          paused={paused}
           close={() => screen(false)}
           book={book}
           scene={scene}
@@ -614,3 +700,8 @@ function App() {
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);
+
+if (import.meta.env.MODE === "web" && "serviceWorker" in navigator) {
+  // Only the published instrument has a cache. Portable HTML is already complete.
+  navigator.serviceWorker.register("./garden-worker.js").catch(() => {});
+}

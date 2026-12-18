@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useEffect, useState } from "react";
 import { Button } from "./components/lofisounds/react/ui/keys";
 import { empty, type Garden, type Take } from "./roots";
@@ -6,13 +7,21 @@ import { snapTake } from "./take";
 import type { Patch } from "./music";
 
 type Props = {
+  recordDock?: HTMLDivElement | null;
   player: Player;
   garden: Garden;
   tick: number;
   change: (e: Partial<Patch>) => void;
   reset?: () => void;
 };
-export function TakeStrip({ player, garden: g, tick, change, reset }: Props) {
+export function TakeStrip({
+  recordDock,
+  player,
+  garden: g,
+  tick,
+  change,
+  reset,
+}: Props) {
   const [grid, snap] = useState(0);
   const [label, setLabel] = useState("");
   const [busy, setBusy] = useState(false);
@@ -62,6 +71,21 @@ export function TakeStrip({ player, garden: g, tick, change, reset }: Props) {
   }, [busy, player, change]);
   if (!t && !reset) return null;
   const selectedEvent = t?.events[selected];
+  const button = (
+    <Button
+      aria-pressed={busy}
+      onClick={() => (busy ? finish() : start())}
+      title={busy ? "Guardar toma" : "Grabar acordes"}
+    >
+      {recordDock
+        ? busy
+          ? "■ Guardar"
+          : "● Grabar"
+        : busy
+          ? "■ Guardar toma"
+          : "● Grabar acordes"}
+    </Button>
+  );
   return (
     <section className="takeStrip">
       <div className="takeControls">
@@ -69,14 +93,7 @@ export function TakeStrip({ player, garden: g, tick, change, reset }: Props) {
           TOMA ·{" "}
           {t ? t.bars + " comp. · " + t.events.length + " acordes" : "Bloom"}
         </b>
-        {reset && (
-          <Button
-            aria-pressed={busy}
-            onClick={() => (busy ? finish() : start())}
-          >
-            {busy ? "■ Guardar toma" : "● Grabar acordes"}
-          </Button>
-        )}
+        {reset && (recordDock ? createPortal(button, recordDock) : button)}
         {t && !busy && reset && (
           <Button
             disabled={tick < 0 || !g.useTake}

@@ -129,3 +129,9 @@ function rain(): Book {
   return { ...initial(patch), title: "Andén 7" };
 }
 export const examples = [cafe(), tide(), rain()];
+
+// Stable URLs for the instrument page. Existing projects are only replaced on confirmation.
+export const seedNames = ["cafe", "marea", "anden"];
+export function seedByName(name: string) {
+  return examples[seedNames.indexOf(name)];
+}

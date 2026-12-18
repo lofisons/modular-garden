@@ -3,6 +3,7 @@ import type { Player } from "./player";
 import type { Patch } from "./music";
 export type Gesture = { begin: () => void; end: () => void };
 export type PanelProps = Gesture & {
+  locked?: boolean;
   p: Patch;
   player: Player;
   tick: number;

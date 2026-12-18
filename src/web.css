@@ -879,6 +879,223 @@ dialog.greenhouse[open] {
     min-width: 0;
   }
 }
-.strokeGrid .lofi-xy,.strokeGrid>div{min-width:0}
-.strokeGrid .lofi-xy .pad{width:100%;min-width:0}
-@media(max-width:760px){.strokeGrid{grid-template-columns:minmax(0,1fr)}.strokeGrid .lofi-xy .pad{aspect-ratio:1.85}}
+.strokeGrid .lofi-xy,
+.strokeGrid > div {
+  min-width: 0;
+}
+.strokeGrid .lofi-xy .pad {
+  width: 100%;
+  min-width: 0;
+}
+@media (max-width: 760px) {
+  .strokeGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .strokeGrid .lofi-xy .pad {
+    aspect-ratio: 1.85;
+  }
+}
+
+.rhythm [data-slot="pads"] button[data-slot="pad"] [data-slot="pad-number"] {
+  color: currentColor;
+}
+
+/* Focus mode keeps the very same keyboard mounted during a take. */
+main.onStage {
+  margin-block: 0;
+}
+.onStage > header,
+.onStage > .pages,
+.onStage > footer,
+.onStage > .bar > label:not(.bpm) {
+  display: none;
+}
+.onStage .stageLogo {
+  font: 400 19px/1.1 var(--display);
+  margin-left: auto;
+}
+.onStage .bar {
+  padding-block: 8px;
+}
+.onStage .bar .count {
+  margin-left: 0;
+}
+.onStage .stageSwitch {
+  order: -1;
+}
+.onStage .playBed .liveKeys {
+  height: clamp(151px, 28svh, 315px);
+}
+@media (max-width: 840px), (max-height: 580px) {
+  .onStage .bar {
+    gap: 6px;
+    padding-block: 5px;
+  }
+  .onStage .bar > :is(.bpm, .hands, .count),
+  .onStage .bar > button:not(:first-child):not(.stageSwitch) {
+    display: none;
+  }
+  .onStage .bar > button,
+  .onStage .recordDock button {
+    min-height: 36px;
+  }
+  .onStage .livePanel > div {
+    padding: 8px;
+    gap: 5px;
+  }
+  .onStage .livePanel > div:first-child .caption,
+  .onStage .livePanel > div:first-child p,
+  .onStage .playBed > p {
+    display: none;
+  }
+  .onStage .livePanel .choices button {
+    min-height: 36px;
+  }
+  .onStage .livePanel > div:first-child {
+    border-top: 1px solid;
+  }
+  .onStage .playBed {
+    padding: 6px;
+  }
+  .onStage .playBed .liveKeys {
+    height: clamp(113px, 24svh, 254px);
+    margin-bottom: 0;
+  }
+  .onStage .takeStrip {
+    padding: 8px;
+  }
+}
+@media (max-width: 580px) {
+  .onStage .livePanel .modifiers button {
+    height: clamp(40px, 6.4svh, 68px);
+    padding: 3px 4px;
+  }
+  .onStage .livePanel .choices button {
+    min-height: 35px;
+  }
+  .onStage .livePanel > div:nth-child(3) .caption {
+    padding-bottom: 0;
+  }
+  .onStage .livePanel .mix > div {
+    margin: 0;
+  }
+  .onStage .takeControls > b {
+    display: none;
+  }
+  .onStage .takeControls > span {
+    font-size: 10px;
+  }
+}
+@media (max-height: 655px) and (max-width: 580px) {
+  .onStage .livePanel > div:nth-child(3) .choices:last-child {
+    display: none;
+  }
+  .onStage .livePanel .modifiers button small {
+    display: none;
+  }
+  .onStage .livePanel .modifiers button {
+    justify-content: center;
+  }
+  .onStage .playBed .liveKeys {
+    height: clamp(88px, 19svh, 125px);
+  }
+}
+@media (min-width: 581px) and (max-height: 580px) {
+  .onStage .livePanel {
+    display: grid;
+    grid-template-columns: 31% 35% 34%;
+  }
+  .onStage .livePanel > div {
+    grid-row: 1;
+    grid-column: auto;
+    min-width: 0;
+    padding: 6px;
+    border: 0;
+  }
+  .onStage .livePanel > div + div {
+    border-left: 1px solid;
+  }
+  .onStage .livePanel .caption {
+    display: none;
+  }
+  .onStage .livePanel > div:nth-child(3) .choices:last-child {
+    display: none;
+  }
+  .onStage .livePanel .choices button {
+    min-height: 31px;
+    padding: 2px;
+    font-size: 11px;
+  }
+  .onStage .livePanel .modifiers button {
+    height: clamp(40px, 14svh, 66px);
+    padding: 2px;
+    font-size: 12px;
+  }
+  .onStage .livePanel .display {
+    width: min(100%, 52svh);
+    margin: auto;
+  }
+  .onStage .livePanel .readout {
+    min-height: 32px;
+    padding: 0;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .onStage .livePanel .readout strong {
+    font-size: 18px;
+  }
+  .onStage .livePanel .readout span {
+    font-size: 10px;
+  }
+  .onStage .livePanel .mix {
+    margin: 0;
+  }
+  .onStage .instrument .playBed {
+    padding-block: 4px;
+  }
+  .onStage .instrument .playBed .caption {
+    border: 0;
+    padding-bottom: 0;
+  }
+  .onStage .instrument .playBed .caption button {
+    min-height: 27px;
+  }
+  .onStage .playBed .liveKeys {
+    height: clamp(84px, 27svh, 160px);
+    margin-top: 4px;
+  }
+}
+
+.onStage .recordDock button[aria-pressed="true"] {
+  color: var(--ground);
+  background: var(--ink);
+  box-shadow: inset 0 -4px var(--orange);
+}
+@media (max-width: 580px) {
+  .onStage .stageLogo {
+    display: none;
+  }
+  .onStage .recordDock {
+    margin-left: auto;
+  }
+  .onStage .recordDock button {
+    font-size: 11px;
+    padding-inline: 8px;
+  }
+  .onStage .bar > button[data-slot] {
+    padding-inline: 9px;
+  }
+}
+@media (max-width: 580px) and (max-height: 610px) {
+  .onStage .livePanel > div:nth-child(3) .choices:nth-last-child(2) {
+    display: none;
+  }
+}
+@media (max-height: 380px) and (min-width: 581px) {
+  .onStage .livePanel .display {
+    width: min(100%, 44svh);
+  }
+  .onStage .playBed .liveKeys {
+    height: clamp(76px, 23svh, 94px);
+  }
+}

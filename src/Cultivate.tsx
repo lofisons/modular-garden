@@ -178,7 +178,10 @@ export function Cultivate(props: PanelProps) {
                 <Button
                   size="sm"
                   aria-pressed={state.locks[i]}
-                  aria-label={"Fijar " + name}
+                  aria-label={
+                    (state.locks[i] ? "Fijo · Liberar " : "Libre · Fijar ") +
+                    name
+                  }
                   onClick={() =>
                     set({
                       locks: state.locks.map((lock, j) =>

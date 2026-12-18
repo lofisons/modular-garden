@@ -12,6 +12,28 @@ export class Player {
   private queue?: { scene: Scene; onStart: () => void; quantum: number };
   private stopSong?: () => void;
   metronome = false;
+  onAudioPause?: (paused: boolean) => void;
+  private checkAudio?: number;
+  private monitorAudio(c: AudioContext) {
+    if (this.ctx !== c) return;
+    clearTimeout(this.checkAudio);
+    if (c.state === "running") this.onAudioPause?.(false);
+    else
+      this.checkAudio = window.setTimeout(() => {
+        if (this.ctx === c && c.state !== "running") this.onAudioPause?.(true);
+      }, 1400);
+  }
+  resume() {
+    const c = this.ctx;
+    if (!c || c.state === "running" || c.state === "closed") return;
+    // Some browsers reject a pending resume if Stop closes the context first.
+    void c.resume().then(
+      () => this.monitorAudio(c),
+      () => {
+        if (this.ctx === c) this.onAudioPause?.(true);
+      },
+    );
+  }
   sounding() {
     return this.ctx ? this.memory.active(this.ctx.currentTime) : [];
   }
@@ -79,11 +101,13 @@ export class Player {
   constructor(public patch: Patch) {}
   start() {
     if (!this.ctx || !this.engine) {
-      this.ctx = new AudioContext();
+      const c = (this.ctx = new AudioContext({ latencyHint: "interactive" }));
+      c.onstatechange = () => this.monitorAudio(c);
+      this.monitorAudio(c);
       this.engine = rack(this.ctx, this.patch, (e) => this.memory.add(e));
       void this.memory.connect(this.ctx, this.engine.scope).catch(() => {});
     }
-    void this.ctx.resume();
+    this.resume();
     return this.engine;
   }
   set(p: Patch) {
@@ -207,9 +231,14 @@ export class Player {
     this.draws.clear();
     if (this.engine && this.ctx) {
       const prev = this.ctx;
+      prev.onstatechange = null;
+      clearTimeout(this.checkAudio);
+      this.onAudioPause?.(false);
       this.memory.close(prev.currentTime);
       this.engine.master.gain.setTargetAtTime(0, prev.currentTime, 0.012);
-      setTimeout(() => void prev.close(), 100);
+      setTimeout(() => {
+        if (prev.state !== "closed") void prev.close().catch(() => {});
+      }, 100);
       this.ctx = undefined;
       this.engine = undefined;
     }

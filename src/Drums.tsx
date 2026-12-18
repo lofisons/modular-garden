@@ -87,6 +87,7 @@ function Sample({ sample, save }: { sample: Clip; save: (c: Clip) => void }) {
 }
 
 export function Drums({
+  locked,
   player,
   p,
   change,
@@ -278,7 +279,9 @@ export function Drums({
                 onToggle={(j) =>
                   setHit(i, j, r.steps[j] ? undefined : strike())
                 }
-                onLevel={(j, v) => setHit(i, j, { ...r.steps[j], level: v })}
+                onLevel={(j, v) =>
+                  setHit(i, j, { ...(r.steps[j] ?? strike()), level: v })
+                }
               />
             ))}
           </div>
@@ -295,8 +298,14 @@ export function Drums({
               ...pad,
               used: !!Object.keys(kit.rows[i].steps).length,
             }))}
-            computerKeyboard
+            computerKeyboard={!locked}
             toneStyle={ink}
+            padProps={(pad, i) => ({
+              "aria-label":
+                String(i + 1).padStart(2, "0") +
+                (pad.used ? " · " : " ") +
+                pad.label,
+            })}
             selected={lane}
             rootProps={{ "data-mg": "drum-pads" }}
             lit={Object.fromEntries(

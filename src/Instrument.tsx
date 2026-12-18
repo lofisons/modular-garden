@@ -1,6 +1,12 @@
 import { VoicePick } from "./kit";
 import { TakeStrip } from "./TakeStrip";
-import { useState, useEffect, useLayoutEffect, type PointerEvent } from "react";
+import {
+  useState,
+  useRef,
+  useEffect,
+  useLayoutEffect,
+  type PointerEvent,
+} from "react";
 import { Knob } from "./components/lofisounds/react/Knob";
 import { HarmonyPanel } from "./HarmonyPanel";
 import { Monitor } from "./Monitor";
@@ -29,13 +35,23 @@ const codes = [
 ];
 type Press = { id: string; key: number; v: number };
 type Props = {
+  locked: boolean;
+  recordDock: HTMLDivElement | null;
   p: Patch;
   player: Player;
   dark: boolean;
   tick: number;
   change: (edit: Partial<Patch>) => void;
 };
-export function Instrument({ p, player, dark, tick, change }: Props) {
+export function Instrument({
+  recordDock,
+  locked,
+  p,
+  player,
+  dark,
+  tick,
+  change,
+}: Props) {
   const [shape, setShape] = useState<Shape>("Guía");
   const [colors, setColors] = useState<Color[]>([]);
   const [moment, setMoment] = useState<Record<string, string>>({});
@@ -46,6 +62,7 @@ export function Instrument({ p, player, dark, tick, change }: Props) {
     [last, setLast] = useState<Press>();
   const [hold, latch] = useState(false),
     [pedal, sustain] = useState(false);
+  const fingers = useRef(new Map<number, number>());
   const [fixed, fix] = useState(true);
   const [octave, shift] = useState(0);
 
@@ -96,6 +113,7 @@ export function Instrument({ p, player, dark, tick, change }: Props) {
     });
   }
   function reset() {
+    fingers.current.clear();
     setKeys([]);
     setMoment({});
     setLast(undefined);
@@ -119,6 +137,33 @@ export function Instrument({ p, player, dark, tick, change }: Props) {
   function pointer(e: PointerEvent<HTMLButtonElement>) {
     e.currentTarget.setPointerCapture(e.pointerId);
     return "ptr" + e.pointerId;
+  }
+  function glide(e: PointerEvent<HTMLButtonElement>, first?: number) {
+    const key = e.pointerId;
+    if (first !== undefined) {
+      if (e.button !== 0) return;
+      e.currentTarget.setPointerCapture(key);
+    } else if (!fingers.current.has(key)) return;
+    const row = e.currentTarget.parentElement;
+    const hit =
+      first !== undefined
+        ? e.currentTarget
+        : document
+            .elementFromPoint(e.clientX, e.clientY)
+            ?.closest<HTMLButtonElement>("[data-live-key]");
+    if (!hit || hit.parentElement !== row) return;
+    const pitch = first ?? Number(hit.dataset.liveKey);
+    if (fingers.current.get(key) === pitch) return;
+    const bounds = hit.getBoundingClientRect();
+    const velocity = Math.max(
+      0.52,
+      Math.min(1, 0.52 + (0.48 * (e.clientY - bounds.top)) / bounds.height),
+    );
+    fingers.current.set(key, pitch);
+    down("ptr" + key, pitch, velocity);
+  }
+  function liftFinger(e: PointerEvent<HTMLButtonElement>) {
+    if (fingers.current.delete(e.pointerId)) up("ptr" + e.pointerId);
   }
   useLayoutEffect(() => {
     if (chord) player.perform(chord, low, current!.v, garden);
@@ -155,6 +200,9 @@ export function Instrument({ p, player, dark, tick, change }: Props) {
   useEffect(() => {
     function press(e: KeyboardEvent) {
       if (
+        locked ||
+        !(e.target instanceof Element) ||
+        e.defaultPrevented ||
         e.ctrlKey ||
         e.metaKey ||
         e.altKey ||
@@ -185,7 +233,7 @@ export function Instrument({ p, player, dark, tick, change }: Props) {
       window.removeEventListener("keydown", press);
       window.removeEventListener("keyup", lift);
     };
-  }, [base]);
+  }, [base, locked]);
   const [click, metronome] = useState(player.metronome);
   useLayoutEffect(() => {
     player.input = {
@@ -405,8 +453,29 @@ export function Instrument({ p, player, dark, tick, change }: Props) {
                 className={black ? "black" : ""}
                 style={{ left: left * 12.5 + "%" }}
                 aria-pressed={current?.key === base + i}
-                onPointerDown={(e) => down(pointer(e), base + i)}
-                onLostPointerCapture={(e) => up("ptr" + e.pointerId)}
+                data-live-key={base + i}
+                onPointerDown={(e) => glide(e, base + i)}
+                onPointerMove={(e) => glide(e)}
+                onPointerUp={liftFinger}
+                onPointerCancel={liftFinger}
+                onLostPointerCapture={liftFinger}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    if (!e.repeat) down("focus", base + i);
+                  } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+                    e.preventDefault();
+                    const next =
+                      e.key === "ArrowLeft"
+                        ? e.currentTarget.previousElementSibling
+                        : e.currentTarget.nextElementSibling;
+                    if (next instanceof HTMLElement) next.focus();
+                  }
+                }}
+                onKeyUp={(e) => {
+                  if (e.key === "Enter" || e.key === " ") up("focus");
+                }}
+                onBlur={() => up("focus")}
                 onClick={(e) => {
                   if (!e.detail) {
                     down("assist", base + i);
@@ -421,11 +490,12 @@ export function Instrument({ p, player, dark, tick, change }: Props) {
           })}
         </div>
         <p>
-          Mantén una tecla · [ ] invierten el acorde · Esc suelta todo · Hold
-          permite capturar con el ratón
+          Desliza entre teclas · [ ] invierten el acorde · Esc suelta todo ·
+          Hold sostiene la última nota
         </p>
       </section>
       <TakeStrip
+        recordDock={recordDock}
         player={player}
         garden={garden}
         tick={tick}
