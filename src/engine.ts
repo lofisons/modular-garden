@@ -325,10 +325,33 @@ export function rack(c: BaseAudioContext, p: Patch) {
       }
     }, 1150);
   }
+  const sounding = new Map<number, () => void>();
+  let active: Chord | undefined;
+  let bassOn = false;
+  function perform(chord?: Chord, bass?: number, velocity = 0.9) {
+    active = chord;
+    bassOn = bass !== undefined;
+    // Keep common tones alive while the player adds voices or turns the dial.
+    const wanted = new Set(chord?.notes ?? []);
+    if (bass !== undefined) wanted.add(128 + bass);
+    for (const [key, off] of sounding) {
+      if (!wanted.has(key)) {
+        off();
+        sounding.delete(key);
+      }
+    }
+    for (const key of wanted) {
+      if (!sounding.has(key))
+        sounding.set(
+          key,
+          sound(key >= 128 ? 2 : 1, key % 128, velocity, c.currentTime),
+        );
+    }
+  }
   function schedule(tick: number, at: number) {
     const g = p.garden ?? fallback,
       seconds = 15 / p.bpm;
-    const chord = chordAt(g, tick);
+    const chord = active ?? chordAt(g, tick);
     const base = phrase(p, Math.floor(tick / 2));
     g.tracks.forEach((track, id) => {
       if (track.mode === "Manual" || tick % track.division) return;
@@ -338,6 +361,12 @@ export function rack(c: BaseAudioContext, p: Patch) {
       const clips = track.cells[cell] ?? [];
       for (const hit of clips)
         sound(id, hit.n, hit.v, at, unit * hit.len * 0.94);
+      if (
+        active &&
+        track.mode === "Follow" &&
+        (id === 1 || (id === 2 && bassOn))
+      )
+        return;
       if (track.mode === "Loop" || clips.length) return;
       const generated = phrase(
         p,
@@ -426,6 +455,7 @@ export function rack(c: BaseAudioContext, p: Patch) {
     play,
     release,
     releaseAll,
+    perform,
     preview,
     master,
   };

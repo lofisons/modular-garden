@@ -662,9 +662,9 @@ function App() {
           {status ||
             (studio
               ? "Clic en una nota para subirla, Mayús + clic para bajarla."
-              : "Prueba Capturar → 6 · 4 · 1 · 5 → Terminar → Tocar. Elige una pista en el mezclador para tocar encima.")}
+              : "Jardín · Capturar → 6 · 4 · 1 · 5 → Terminar → Tocar. Bloom en vivo · Mantén E y 1, añade F y S.")}
         </span>
-        <b>ROOTS / 0.2</b>
+        <b>ROOTS / 0.2.1</b>
       </footer>
     </main>
   );

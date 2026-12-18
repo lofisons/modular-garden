@@ -1,4 +1,4 @@
-# Modular Garden · 0.2 · Roots y Bloom
+# Modular Garden · 0.2.1 · Roots y Bloom
 
 ## Nuestra brújula
 
@@ -13,6 +13,19 @@ Antes de añadir una función, probémosla tocando. Si no mejora ninguna de las 
 Sintetizador generativo para navegador. La flor cambia con la onda del VCO A y el nivel de salida. La línea que corre debajo muestra la señal del máster.
 
 [Descarga el ZIP](Modular-Garden.zip) · [Escucha Roots](docs/roots.mp3) · [Ve la escena de Lowkey](https://github.com/lofisons/lowkey/blob/main/docs/capturas/garden2.mp4)
+
+## Bloom en vivo
+
+Abre **Bloom en vivo** sin iniciar el transporte. Mantén E y 1 para Do mayor, suma F para añadir la novena y S para la séptima mayor. Suelta un dedo y escucha qué voz desaparece. Los corchetes mueven una voz por octava. Activa Bajo y prueba otra inversión.
+
+- Q W E R eligen Dim, Min, Maj y Sus4. A S D F suman 6, M7, 7 y 9. Las teclas físicas desde 1 hasta Retroceso recorren una octava cromática. Guía baja las notas ajenas a la escala al grado inferior. Con Pentatónica usa Menor para armonizar. Nota toca la fundamental sola.
+- Fijar conserva los botones elegidos con el ratón. Pulsar los mantiene mientras haya contacto. Hold sostiene la última fundamental. Esc suelta las voces. La última tecla tiene prioridad.
+- MIDI solicita acceso a los dispositivos de entrada del navegador. Admite notas, velocidad y pedal CC64. Prueba en Chromium sobre localhost o HTTPS si el navegador restringe archivos locales. El mapeo específico del FM1 queda pendiente.
+- Con Hold activo, pulsa Capturar y vuelve a Jardín. Cada captura guarda las voces del acorde para un compás. La octava del bajo en vivo es independiente. El WAV reproduce el arreglo guardado. La ejecución libre aún no se graba en tiempo real.
+- Con el transporte activo, Follow consulta la armonía en vivo al programar nuevos pasos. Los clips grabados mantienen sus propias notas.
+
+Para probar la vista, ejecuta `pnpm build` y `node tools/live.mjs` con Chromium de Playwright o la variable CHROMIUM apuntando al navegador.
+
 
 ![Panel de Modular Garden](docs/roots.webp)
 

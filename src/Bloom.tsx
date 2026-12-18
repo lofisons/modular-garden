@@ -1,3 +1,4 @@
+import { Instrument } from "./Instrument";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Button } from "./components/lofisounds/react/ui/keys";
 import { Keys } from "./components/lofisounds/react/Keys";
@@ -34,7 +35,23 @@ type Props = {
 };
 const roman = ["I", "II", "III", "IV", "V", "VI", "VII"];
 const inks = ["orange", "sky", "pink", "green", "peach"];
-export function Bloom({
+export function Bloom(props: Props) {
+  const [solo, setSolo] = useState(false);
+  return (
+    <>
+      <div className="bloomMode">
+        <button aria-pressed={!solo} onClick={() => setSolo(false)}>
+          Jardín
+        </button>
+        <button aria-pressed={solo} onClick={() => setSolo(true)}>
+          Bloom en vivo
+        </button>
+      </div>
+      {solo ? <Instrument {...props} /> : <GardenPanel {...props} />}
+    </>
+  );
+}
+function GardenPanel({
   p,
   player,
   dark,

@@ -287,3 +287,136 @@
     font-size: 12px !important;
   }
 }
+.bloomMode {
+  display: flex;
+  border-bottom: 1px solid;
+  gap: 0;
+}
+.bloomMode button {
+  padding: 7px 18px;
+  border-width: 0 1px 0 0;
+}
+.bloomMode [aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--ground);
+}
+.livePanel {
+  display: grid;
+  grid-template-columns: 30% 40% 30%;
+  padding: 0;
+}
+.livePanel > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  min-width: 0;
+  padding: 18px;
+}
+.livePanel > div + div {
+  border-left: 1px solid;
+}
+.livePanel .display {
+  width: 100%;
+  margin: auto;
+}
+.livePanel .readout {
+  min-height: 62px;
+}
+.livePanel .mix {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+}
+.instrument p {
+  font: 11px/1.6 var(--mono);
+  margin: 0;
+  text-align: center;
+}
+.modifiers {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+.modifiers button,
+.liveKeys button {
+  touch-action: none;
+  user-select: none;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  font: 600 14px var(--mono);
+  padding: 7px 2px;
+}
+.modifiers button {
+  aspect-ratio: 1;
+  border-bottom: 3px solid var(--orange);
+}
+.instrument small {
+  font: 10px var(--mono);
+}
+.liveKeys {
+  position: relative;
+  height: clamp(144px, 17vw, 226px);
+  margin: 12px 0;
+  border-right: 1px solid;
+}
+.liveKeys button {
+  position: absolute;
+  width: 12.5%;
+  height: 100%;
+  justify-content: end;
+  gap: 5px;
+  border-right: 0;
+}
+.liveKeys .black {
+  width: 7.5%;
+  transform: translateX(-50%);
+  height: 61%;
+  background: var(--ink);
+  color: var(--ground);
+  border: 1px solid var(--ink);
+  z-index: 1;
+}
+.liveKeys button[aria-pressed="true"] {
+  background: var(--orange);
+  color: var(--ink);
+}
+@media (max-width: 800px) {
+  .livePanel {
+    grid-template-columns: 1fr 1fr;
+  }
+  .livePanel > div:nth-child(2) {
+    grid-column: 1/-1;
+    grid-row: 1;
+    border: 0;
+    border-bottom: 1px solid;
+  }
+  .livePanel .display {
+    max-width: 320px;
+  }
+  .livePanel > div {
+    padding: 10px;
+  }
+}
+@media (max-width: 580px) {
+  .livePanel {
+    display: flex;
+    flex-direction: column;
+  }
+  .livePanel > div + div {
+    border-left: 0;
+  }
+  .livePanel > div:nth-child(2) {
+    order: -1;
+    gap: 4px;
+  }
+  .livePanel .display {
+    max-width: 200px;
+  }
+  .liveKeys button {
+    font-size: 10px;
+  }
+}
