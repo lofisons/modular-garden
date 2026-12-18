@@ -82,6 +82,10 @@ try {
   const n = Math.floor(Math.min(32, (seconds * 76) / 240));
   const bars = [32, 16, 8, 4, 2, 1].find((x) => x <= n) || 1;
   await p.getByLabel("Últimos").selectOption(String(bars));
+  if (process.env.ON_BAR)
+    await p
+      .getByRole("combobox", { name: "Corte", exact: true })
+      .selectOption("bars");
   const wav = p.waitForEvent("download");
   await click("Guardar audio en vivo");
   await (await wav).saveAs("dist/soak.wav");

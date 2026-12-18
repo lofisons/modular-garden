@@ -133,7 +133,7 @@ export class Player {
     this.looping = !!song?.repeat;
     const engine = this.start(),
       c = this.ctx!;
-    this.next = this.started = c.currentTime + 0.09;
+    this.next = this.started = c.currentTime + 0.12;
     this.index = 0;
     let section = 0,
       repeat = 0,
@@ -194,6 +194,7 @@ export class Player {
         }
         const i = this.index++;
         if (this.metronome && i % 4 === 0) this.click(this.next, i);
+        this.memory.clock.pulse(i, this.next, 15 / this.patch.bpm);
         engine.schedule(i, this.next);
         draw(() => show(i), this.next);
         this.next += 15 / this.patch.bpm;

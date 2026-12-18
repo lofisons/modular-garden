@@ -1,22 +1,52 @@
+import { BarClock, toStep, type BarCut } from "./barClock";
 import type { Played } from "./engine";
 import type { Patch, Printed } from "./music";
 import { maxPrint, finishPrint } from "./project";
 
 const worklet = `
 class GardenTape extends AudioWorkletProcessor {
- constructor(){
-   super();this.pos=0;this.left=new Float32Array(4096);this.right=new Float32Array(4096);
+ constructor() {
+   super();
+   this.reset();
+   this.port.onmessage = () => {
+     this.done = true;
+     if(this.pos) this.send();
+     this.port.postMessage(null);
+   };
  }
- process(inputs){
+ reset() {
+   this.pos=0;
+   this.left=new Float32Array(4096);
+   this.right=new Float32Array(4096);
+ }
+ send(){
+   this.port.postMessage(
+     {at:this.at,left:this.left,right:this.right,size:this.pos},
+     [this.left.buffer,this.right.buffer]
+   );
+ }
+ process(inputs,outputs){
+   if(this.done)return false;
+   // Browsers disconnect silent inputs, including the count-in. Preserve
+   // those frames using the worklet's zeroed output as the silent channel.
    const input=inputs[0];
-   if(!input?.length)return true;
-   const l=input[0],r=input[1]||l;
-   if(!this.pos)this.at=currentFrame;
-   this.left.set(l,this.pos);this.right.set(r,this.pos);
-   this.pos+=l.length;
-   if(this.pos===4096){
-    this.port.postMessage({at:this.at,left:this.left,right:this.right},[this.left.buffer,this.right.buffer]);
-    this.left=new Float32Array(4096);this.right=new Float32Array(4096);this.pos=0;
+   const l=input[0]||outputs[0][0], r=input[1]||l;
+   if(this.pos && this.at+this.pos!==currentFrame){
+     this.send();
+     this.reset();
+   }
+   let start=0;
+   while(start<l.length){
+     if(!this.pos)this.at=currentFrame+start;
+     const size=Math.min(4096-this.pos,l.length-start);
+     this.left.set(size===l.length?l:l.subarray(start,start+size),this.pos);
+     this.right.set(size===r.length?r:r.subarray(start,start+size),this.pos);
+     start+=size;
+     this.pos+=size;
+     if(this.pos===4096){
+       this.send();
+       this.reset();
+     }
    }
    return true;
  }
@@ -54,6 +84,7 @@ export function pcmBlock(left: Float32Array, right: Float32Array, factor = 1) {
   return data.buffer;
 }
 export class Memory {
+  clock = new BarClock();
   private blocks: Block[] = [];
   private rate = 44100;
   private token = 0;
@@ -97,16 +128,45 @@ export class Memory {
   }
   async connect(c: AudioContext, node: AudioNode) {
     this.close(0);
+    this.clock = new BarClock();
     this.blocks = [];
     this.events = [];
     this.rate = c.sampleRate;
     this.cap = Math.min(historySeconds, 8000000 / this.rate);
     const token = this.token;
-    const accept = (block: Block) => {
-      if (token !== this.token) return;
+    const blocks = this.blocks;
+    const accept = (block: Block & { size?: number }) => {
+      if (this.blocks !== blocks) return;
+      const received = block.size ?? block.left.length;
+      // On Stop accept just the last fraction of the worklet's buffer up to
+      // the transport boundary. A later session has its own blocks array.
+      const length =
+        token === this.token
+          ? received
+          : Math.min(received, Math.round(this.endTime * this.rate) - block.at);
+      if (length <= 0) return;
+      if (length < block.left.length) {
+        block.left = block.left.subarray(0, length);
+        block.right = block.right.subarray(0, length);
+      }
       this.blocks.push(block);
       while (this.seconds > this.cap) this.blocks.shift();
     };
+    // On WebKit an offline reload can start a suspended context. Loading
+    // the processor while the device is opening can stall both threads.
+    // Player resumes from the original gesture. A stop must also release us.
+    if (c.state !== "running") {
+      await new Promise<void>((resolve) => {
+        const ready = () => {
+          if (c.state !== "running" && c.state !== "closed") return;
+          c.removeEventListener("statechange", ready);
+          resolve();
+        };
+        c.addEventListener("statechange", ready);
+        ready();
+      });
+      if (token !== this.token || c.state === "closed") return;
+    }
     if (c.audioWorklet) {
       const url = URL.createObjectURL(
         new Blob([worklet], { type: "text/javascript" }),
@@ -119,12 +179,20 @@ export class Memory {
           channelCountMode: "explicit",
           outputChannelCount: [2],
         });
-        tap.port.onmessage = (e) => accept(e.data);
-        node.connect(tap).connect(c.destination);
-        this.remove = () => {
+        let done = false;
+        const end = () => {
+          if (done) return;
+          done = true;
           tap.port.close();
           node.disconnect(tap);
           tap.disconnect();
+        };
+        tap.port.onmessage = (e) => (e.data ? accept(e.data) : end());
+        node.connect(tap).connect(c.destination);
+        this.remove = () => {
+          tap.port.postMessage("stop");
+          // A suspended context may never deliver another message.
+          setTimeout(end, 120);
         };
         return;
       } catch {
@@ -135,12 +203,18 @@ export class Memory {
     }
     if (token !== this.token || !c.createScriptProcessor) return;
     const tap = c.createScriptProcessor(4096, 2, 2);
-    tap.onaudioprocess = (e) =>
+    // playbackTime is the future output buffer, not the first input
+    // frame. Clock the input from the instant the tap was connected.
+    let frame = Math.round(c.currentTime * c.sampleRate);
+    tap.onaudioprocess = (e) => {
+      const left = e.inputBuffer.getChannelData(0).slice();
       accept({
-        at: Math.round(e.playbackTime * c.sampleRate),
-        left: e.inputBuffer.getChannelData(0).slice(),
+        at: frame,
+        left,
         right: e.inputBuffer.getChannelData(1).slice(),
       });
+      frame += left.length;
+    };
     node.connect(tap).connect(c.destination);
     this.remove = () => {
       tap.onaudioprocess = null;
@@ -148,7 +222,51 @@ export class Memory {
       tap.disconnect();
     };
   }
-  audio(seconds: number) {
+  lastBars(count: number, now = this.endTime) {
+    return this.clock.cut(count, now, now - this.cap);
+  }
+  canHear(cut: BarCut) {
+    const first = this.blocks[0],
+      last = this.blocks.at(-1);
+    return (
+      !!first &&
+      !!last &&
+      first.at <= Math.round(cut.from * this.rate) &&
+      last.at + last.left.length >= Math.round(cut.to * this.rate)
+    );
+  }
+  audio(seconds: number, cut?: BarCut) {
+    if (cut) {
+      if (!this.canHear(cut))
+        throw Error(
+          "Falta audio para ese corte. Prueba con menos compases o elige Libre.",
+        );
+      const a = Math.round(cut.from * this.rate),
+        b = Math.round(cut.to * this.rate);
+      const buffers = [waveHeader(this.rate, b - a)];
+      let next = a;
+      for (const { at, left, right } of this.blocks) {
+        if (at >= b) break;
+        const start = Math.max(next - at, 0);
+        const end = Math.min(b - at, left.length);
+        if (start >= end) continue;
+        const gap = at + start - next;
+        // Hardware can skip a few render quanta when it starts. Lay those
+        // silent frames on the same clock instead of shifting every attack.
+        if (gap > this.rate * 0.04)
+          throw Error(
+            "Hubo una pausa en el audio. Elige menos compases o usa Libre.",
+          );
+        if (gap) buffers.push(new ArrayBuffer(gap * 4));
+        buffers.push(
+          pcmBlock(left.subarray(start, end), right.subarray(start, end)),
+        );
+        next = at + end;
+      }
+      if (next !== b)
+        throw Error("Todavía no ha terminado de llegar el audio.");
+      return new Blob(buffers, { type: "audio/wav" });
+    }
     let length = 0;
     const buffers: ArrayBuffer[] = [];
     const target = Math.round(seconds * this.rate);
@@ -166,15 +284,28 @@ export class Memory {
     });
   }
   // Preserve heard timing across a tempo change by expressing seconds at the current BPM.
-  print(bars: number, bpm: number, now = this.endTime): Patch["print"] {
+  print(
+    bars: number,
+    bpm: number,
+    now = this.endTime,
+    cut?: BarCut,
+  ): Patch["print"] {
+    if (cut) {
+      bars = cut.bars;
+      now = cut.to;
+    }
     const seconds = 15 / bpm;
-    const start = Math.max(0, now - bars * 16 * seconds);
+    const start = cut?.from ?? Math.max(0, now - bars * 16 * seconds);
     const events: Printed[] = [];
     for (const e of this.events) {
       if (!e.audible || e.end <= start || e.at >= now || e.end <= e.at)
         continue;
-      const at = (Math.max(start, e.at) - start) / seconds;
-      const len = (Math.min(now, e.end) - Math.max(start, e.at)) / seconds;
+      const at = cut
+        ? toStep(cut, e.at)
+        : (Math.max(start, e.at) - start) / seconds;
+      const len = cut
+        ? toStep(cut, e.end) - at
+        : (Math.min(now, e.end) - Math.max(start, e.at)) / seconds;
       if (at >= bars * 16 || len < 0.001) continue;
       events.push({
         at,
