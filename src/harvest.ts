@@ -20,6 +20,7 @@ class GardenTape extends AudioWorkletProcessor {
    this.right=new Float32Array(4096);
  }
  send(){
+   this.sent=true;
    this.port.postMessage(
      {at:this.at,left:this.left,right:this.right,size:this.pos},
      [this.left.buffer,this.right.buffer]
@@ -32,8 +33,15 @@ class GardenTape extends AudioWorkletProcessor {
    const input=inputs[0];
    const l=input[0]||outputs[0][0], r=input[1]||l;
    if(this.pos && this.at+this.pos!==currentFrame){
-     this.send();
-     this.reset();
+     // The first silent quantum can be stamped before the output device
+     // opens. Anchor preroll to the first regular callback, never a note.
+     if(!this.sent && this.pos===l.length && this.at+this.pos<currentFrame &&
+        currentFrame-this.at<sampleRate*.05 && !this.left.some(Boolean) && !this.right.some(Boolean)){
+       this.at=currentFrame-this.pos;
+     }else{
+       this.send();
+       this.reset();
+     }
    }
    let start=0;
    while(start<l.length){
@@ -83,6 +91,83 @@ export function pcmBlock(left: Float32Array, right: Float32Array, factor = 1) {
   }
   return data.buffer;
 }
+// A device can report the same currentFrame for a run of quanta, then
+// catch up. Port messages are ordered, and each PCM frame is sent once.
+// Repair a jump forward only when a later callback confirms its duration.
+// A genuinely missing packet must still leave a gap.
+function nextAnchor(blocks: readonly Block[], index: number, frame: number) {
+  let predicted = frame;
+  for (let i = index; i + 1 < blocks.length && predicted - frame < 8192; i++) {
+    predicted += blocks[i].left.length;
+    if (blocks[i + 1].at === predicted) return i + 1;
+  }
+  return index;
+}
+
+export function captureWave(
+  blocks: readonly Block[],
+  rate: number,
+  from: number,
+  to: number,
+) {
+  if (from >= to || !blocks.length)
+    throw Error("Aún no hay audio en la memoria.");
+  const frames = to - from;
+  const pcm = new DataView(new ArrayBuffer(frames * 4));
+  let head = from,
+    lost = 0;
+  const missing: [number, number][] = [];
+  let expected = blocks[0].at,
+    anchor = 0;
+  for (let i = 0; i < blocks.length; i++) {
+    const { at, left, right } = blocks[i];
+    if (i >= anchor && expected < at) anchor = nextAnchor(blocks, i, expected);
+    const origin = i < anchor ? expected : Math.max(at, expected);
+    expected = origin + left.length;
+    if (origin >= to) break;
+    const begin = Math.max(head, origin),
+      end = Math.min(to, origin + left.length);
+    if (begin >= end) continue;
+    if (begin > head) missing.push([head - from, begin - from]);
+    for (let j = begin; j < end; j++) {
+      const out = (j - from) * 4;
+      pcm.setInt16(out, toPCM(left[j - origin]), true);
+      pcm.setInt16(out + 2, toPCM(right[j - origin]), true);
+    }
+    head = end;
+  }
+  if (head < to) missing.push([head - from, frames]);
+  // Leave genuinely missing frames silent. Two milliseconds of ramp at
+  // the edges avoid a click. Never change the stored take or shift time.
+  const span = Math.max(1, Math.round(rate * 0.002));
+  function taper(edge: number, dir: 1 | -1) {
+    for (let k = 0; k < span; k++) {
+      const index = edge + dir * k;
+      if (index < 0 || index >= frames) break;
+      const gain = 0.5 - 0.5 * Math.cos((Math.PI * k) / span);
+      for (let c = 0; c < 2; c++) {
+        const offset = index * 4 + c * 2;
+        pcm.setInt16(
+          offset,
+          Math.round(pcm.getInt16(offset, true) * gain),
+          true,
+        );
+      }
+    }
+  }
+  for (const [a, b] of missing) {
+    lost += b - a;
+    taper(a - 1, -1);
+    taper(b, 1);
+  }
+  if (lost === frames)
+    throw Error("No hay audio en ese tramo. Elige otro corte.");
+  return {
+    blob: new Blob([waveHeader(rate, frames), pcm], { type: "audio/wav" }),
+    missingMs: Math.ceil((lost * 1000) / rate),
+  };
+}
+
 export class Memory {
   clock = new BarClock();
   private blocks: Block[] = [];
@@ -236,52 +321,20 @@ export class Memory {
     );
   }
   audio(seconds: number, cut?: BarCut) {
-    if (cut) {
-      if (!this.canHear(cut))
-        throw Error(
-          "Falta audio para ese corte. Prueba con menos compases o elige Libre.",
-        );
-      const a = Math.round(cut.from * this.rate),
-        b = Math.round(cut.to * this.rate);
-      const buffers = [waveHeader(this.rate, b - a)];
-      let next = a;
-      for (const { at, left, right } of this.blocks) {
-        if (at >= b) break;
-        const start = Math.max(next - at, 0);
-        const end = Math.min(b - at, left.length);
-        if (start >= end) continue;
-        const gap = at + start - next;
-        // Hardware can skip a few render quanta when it starts. Lay those
-        // silent frames on the same clock instead of shifting every attack.
-        if (gap > this.rate * 0.04)
-          throw Error(
-            "Hubo una pausa en el audio. Elige menos compases o usa Libre.",
-          );
-        if (gap) buffers.push(new ArrayBuffer(gap * 4));
-        buffers.push(
-          pcmBlock(left.subarray(start, end), right.subarray(start, end)),
-        );
-        next = at + end;
-      }
-      if (next !== b)
-        throw Error("Todavía no ha terminado de llegar el audio.");
-      return new Blob(buffers, { type: "audio/wav" });
-    }
-    let length = 0;
-    const buffers: ArrayBuffer[] = [];
-    const target = Math.round(seconds * this.rate);
-    for (let i = this.blocks.length - 1; i >= 0 && length < target; i--) {
-      const block = this.blocks[i],
-        start = Math.max(0, block.left.length - (target - length));
-      buffers.push(
-        pcmBlock(block.left.subarray(start), block.right.subarray(start)),
+    const first = this.blocks[0],
+      last = this.blocks.at(-1);
+    if (cut && !this.canHear(cut))
+      throw Error(
+        "Falta audio para ese corte. Prueba con menos compases o elige Libre.",
       );
-      length += block.left.length - start;
-    }
-    if (!length) throw Error("Aún no hay audio en la memoria.");
-    return new Blob([waveHeader(this.rate, length), ...buffers.reverse()], {
-      type: "audio/wav",
-    });
+    if (!first || !last) throw Error("Aún no hay audio en la memoria.");
+    const to = cut
+      ? Math.round(cut.to * this.rate)
+      : last.at + last.left.length;
+    const from = cut
+      ? Math.round(cut.from * this.rate)
+      : Math.max(first.at, to - Math.round(seconds * this.rate));
+    return captureWave(this.blocks, this.rate, from, to);
   }
   // Preserve heard timing across a tempo change by expressing seconds at the current BPM.
   print(

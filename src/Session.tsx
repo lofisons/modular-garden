@@ -398,6 +398,7 @@ function Harvest({
 }: Pick<Props, "player" | "book" | "edit" | "say">) {
   const [length, set] = useState(8);
   const [aligned, align] = useState(false);
+  const [missing, report] = useState(0);
   const [, refresh] = useState(0);
   useEffect(() => {
     const id = setInterval(() => refresh((tick) => tick + 1), 400);
@@ -462,10 +463,12 @@ function Harvest({
           disabled={!audioReady}
           onClick={() => {
             try {
-              download(
-                player.memory.audio((length * 240) / p.bpm, cut),
-                titleOf(book.title) + "-vivo.wav",
+              const { blob, missingMs } = player.memory.audio(
+                (length * 240) / p.bpm,
+                cut,
               );
+              download(blob, titleOf(book.title) + "-vivo.wav");
+              report(missingMs);
             } catch (e) {
               say(error(e));
             }
@@ -496,6 +499,13 @@ function Harvest({
           La memoria se renueva al volver a tocar después de detener.
         </span>
       </div>
+      {missing > 0 && (
+        <p className="footnote" role="status">
+          En el último WAV en vivo faltaron {missing} ms de audio. Dejamos
+          silencio para mantener el pulso. Para volver a generar el patrón o la
+          canción, usa Mezcla WAV.
+        </p>
+      )}
       {p.print && <PrintEditor p={p} edit={(patch) => edit({ patch })} />}
     </section>
   );

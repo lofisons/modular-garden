@@ -331,7 +331,7 @@ Elige patrón o canción. **Mezcla WAV** da el estéreo. **Pico WAV a −1 dB** 
 2. En **Sesión** elige **2** y **A compás**. Guarda el audio en vivo.
 3. Pulsa **Recuperar notas** y después **Tocar**. Prueba a mover una nota del bajo.
 
-> La memoria se renueva al volver a tocar tras detener. Exporta hasta ocho minutos por mezcla o cuatro por ZIP. Para piezas largas, divide por escenas.
+> La memoria se renueva al volver a tocar tras detener. Si faltó audio, Cosecha te avisa. Usa Mezcla WAV para generar tu patrón o canción sin tocar en vivo.
 
 <a id="midi"></a>
 

@@ -21,6 +21,29 @@ try {
         value: undefined,
       }),
     );
+  // Exercise a real missing block without overloading the runner.
+  if (process.env.DROP && !process.env.FALLBACK) {
+    await page.addInitScript(() => {
+      const Node = window.AudioWorkletNode;
+      window.AudioWorkletNode = class extends Node {
+        constructor(...args) {
+          super(...args);
+          if (args[1] !== "garden-tape") return;
+          let lost = false;
+          this.port.addEventListener("message", (event) => {
+            if (
+              !lost &&
+              event.data?.size === 4096 &&
+              event.data.at > args[0].sampleRate * 0.5
+            ) {
+              lost = true;
+              event.stopImmediatePropagation();
+            }
+          });
+        }
+      };
+    });
+  }
   await page.route("http://localhost/", (r) =>
     r.fulfill({ path: "dist/Modular-Garden.html", contentType: "text/html" }),
   );
@@ -60,6 +83,14 @@ try {
     return { rate, frames, peak };
   };
   const bars = await save();
+  if (process.env.DROP && !process.env.FALLBACK) {
+    const report = await page
+      .getByText(/último WAV en vivo faltaron/)
+      .innerText();
+    const loss = Number(report.match(/(\d+) ms/)[1]);
+    assert.ok(loss >= Math.ceil(4096000 / bars.rate));
+    console.log("Interrupted recording reported", loss, "ms");
+  }
   assert.equal(bars.frames, bars.rate * 4);
   await click("Recuperar notas");
   await page.getByText(/eventos · 2 compases/).waitFor();

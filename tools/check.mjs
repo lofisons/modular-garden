@@ -21,4 +21,12 @@ for (const name of scripts) {
   execFileSync(process.execPath, ["tools/" + name + ".mjs"], {
     stdio: "inherit",
   });
+  if (name === "cut" && process.env.LONG) {
+    for (const mode of ["FALLBACK", "DROP"]) {
+      execFileSync(process.execPath, ["tools/cut.mjs"], {
+        stdio: "inherit",
+        env: { ...process.env, [mode]: "1" },
+      });
+    }
+  }
 }

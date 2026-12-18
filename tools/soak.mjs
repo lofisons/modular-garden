@@ -90,6 +90,10 @@ try {
   await click("Guardar audio en vivo");
   await (await wav).saveAs("dist/soak.wav");
   const audio = readFileSync("dist/soak.wav");
+  const lost = await p
+    .getByText(/último WAV en vivo faltaron/)
+    .allTextContents();
+  console.log(lost.length ? lost[0] : "No capture warning");
   const length = (audio.length - 44) / (4 * audio.readUInt32LE(24));
   assert.ok(
     Math.abs(length - (240 * bars) / 76) < 0.2,
