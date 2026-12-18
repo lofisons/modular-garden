@@ -360,8 +360,48 @@ export function rack(
   function releaseAll() {
     for (const n of held.keys()) release(n);
   }
+  // Meter taps are connected only while the illustrated performance is visible.
+  function meters() {
+    const channels = bus.map((src) => {
+      const tap = c.createAnalyser();
+      tap.fftSize = 2048;
+      src.connect(tap);
+      return tap;
+    });
+    const levels = channels.map(() => 0);
+    const samples = new Float32Array(2048);
+    let last = c.currentTime;
+    return {
+      read() {
+        const elapsed = Math.min(0.3, c.currentTime - last);
+        last = c.currentTime;
+        channels.forEach((tap, i) => {
+          tap.getFloatTimeDomainData(samples);
+          let total = 0;
+          for (const v of samples) total += v * v;
+          levels[i] +=
+            (Math.sqrt(total / samples.length) - levels[i]) *
+            (1 - Math.exp(-elapsed / 0.23));
+        });
+        return levels;
+      },
+      close() {
+        channels.forEach((tap, i) => bus[i].disconnect(tap));
+      },
+    };
+  }
   return {
     scope,
+    meters,
+    get cutoff() {
+      return filter.frequency.value;
+    },
+    get echo() {
+      return echo.gain.value / 0.009;
+    },
+    get chord() {
+      return active;
+    },
     update,
     schedule,
     play,

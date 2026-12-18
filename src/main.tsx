@@ -1,3 +1,4 @@
+import { Greenhouse } from "./Greenhouse";
 import { Hands } from "./Hands";
 import { useEffect, useRef, useState, useMemo } from "react";
 import { createRoot } from "react-dom/client";
@@ -76,6 +77,7 @@ function App() {
   const [queued, queue] = useState(-1);
   const [index, tick] = useState(-1),
     [running, run] = useState(false);
+  const [watch, screen] = useState(false);
   const [busy, wait] = useState("");
   const [incoming, preview] = useState<Book>();
   const [dark, theme] = useState(() => saved("mg-theme") === "dark");
@@ -243,7 +245,7 @@ function App() {
     commit(target);
     say(next ? "Cambio recuperado" : "Cambio deshecho");
   }
-  function arrange() {
+  function arrange(once = false) {
     if (scene >= 0) {
       stop();
       return;
@@ -253,7 +255,7 @@ function App() {
     const { scenes, repeat } = latest.current;
     player.run(tick, {
       scenes,
-      repeat,
+      repeat: once ? false : repeat,
       select: selectScene,
       done: () => {
         stop();
@@ -290,6 +292,7 @@ function App() {
       )
         return;
       if (e.key === "Escape") {
+        if (document.querySelector("dialog[open]")) return;
         stop();
         restart((n) => n + 1);
         say("Silencio · Esc");
@@ -380,6 +383,7 @@ function App() {
           モジュラーガーデン <b>lofisons</b>
         </div>
         <div className="actions">
+          <Button onClick={() => screen(true)}>Invernadero</Button>
           <Button onClick={() => theme(!dark)}>
             {dark ? "Papel" : "Ultramar"}
           </Button>
@@ -557,12 +561,22 @@ function App() {
             cue={cue}
             queued={queued}
             scene={scene}
-            arrange={arrange}
+            arrange={() => arrange()}
             bars={bars}
             setBars={setBars}
           />
         )}
       </div>
+      {watch && (
+        <Greenhouse
+          {...props}
+          close={() => screen(false)}
+          book={book}
+          scene={scene}
+          running={running}
+          arrange={arrange}
+        />
+      )}
       <footer>
         <span role="status">{status || guides[page]}</span>
         <b>WEB / {release}</b>

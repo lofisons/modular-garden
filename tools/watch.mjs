@@ -1,0 +1,88 @@
+import { chromium } from "playwright";
+import {execFileSync} from "node:child_process";
+import assert from "node:assert/strict";
+import { stat } from "node:fs/promises";
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM,
+  args: ["--no-sandbox", "--autoplay-policy=no-user-gesture-required"],
+});
+try {
+  const p = await browser.newPage({
+    viewport: { width: 1368, height: 900 },
+    acceptDownloads: true,
+  });
+  p.setDefaultTimeout(6000);
+  const errors = [];
+  p.on("pageerror", (e) => errors.push(String(e)));
+  await p.route("http://localhost/", (r) =>
+    r.fulfill({ path: "dist/Modular-Garden.html", contentType: "text/html" }),
+  );
+  await p.goto("http://localhost/");
+  await p.evaluate(() => document.fonts.ready);
+  const click = (name) => p.getByRole("button", { name, exact: true }).click();
+  await click("Sesión");
+  await click("Café al sol");
+  await click("Invernadero");
+  const root = p.getByRole("dialog", { name: "Invernadero" });
+  await root.waitFor();
+  await click("Tocar");
+  const image = async (name) => {
+    await p.waitForTimeout(310);
+    const save = p.waitForEvent("download");
+    await click("↓ PNG");
+    await (await save).saveAs("dist/" + name + ".png");
+  };
+  await image("print");
+  await p.screenshot({ path: "dist/greenhouse.png" });
+  for (const [format, theme, name] of [
+    ["1:1", "Ultramar", "print-square"],
+    ["9:16", "Pino", "print-tall"],
+  ]) {
+    await root.locator("select").first().selectOption(format);
+    await root.locator("select").last().selectOption(theme);
+    await image(name);
+  }
+  await root.locator("select").first().selectOption("16:9");
+  await root.locator("select").last().selectOption("Papel");
+  await click("Detener");
+  await click("● Grabar vídeo");
+  await p.waitForTimeout(4550);
+  const download = p.waitForEvent("download");
+  await click("■ Guardar vídeo");
+  const movie = await download;
+  const file = "dist/watch." + movie.suggestedFilename().split(".").at(-1);
+  await movie.saveAs(file);
+  const bytes = (await stat(file)).size;
+  console.log(file, bytes, "bytes");
+  assert.ok(bytes > 25000);
+  await click("Ocultar controles");
+  await click("Mostrar controles");
+  await click("Tocar canción");
+  await p.waitForTimeout(6900);
+  await image("print-song");
+  await click("Parar canción");
+  if(process.env.LONG){
+    const download=p.waitForEvent("download",{timeout:40000});
+    await click("● Vídeo de canción");
+    const clip=await download, path="dist/watch-song."+clip.suggestedFilename().split(".").at(-1);
+    await clip.saveAs(path);
+    const info=JSON.parse(execFileSync("ffprobe",["-v","error","-show_entries","stream=codec_type,width,height:format=duration", "-of","json",path]));
+    assert.deepEqual(info.streams.map(s=>s.codec_type).sort(),["audio","video"]);
+    assert.equal(info.streams.find(s=>s.codec_type==="video").width,1920);
+    assert.ok(+info.format.duration>27&&+info.format.duration<30);
+    console.log(path,info);
+  }
+  await click("Pantalla completa");
+  await click("Mostrar controles");
+  await click("← Volver");
+  await root.waitFor({ state: "hidden" });
+  await p.setViewportSize({ width: 360, height: 740 });
+  await click("Invernadero");
+  await p.waitForTimeout(320);
+  await p.screenshot({ path: "dist/greenhouse-mobile.png" });
+  await p.keyboard.press("Escape");
+  await root.waitFor({ state: "hidden" });
+  assert.deepEqual(errors, []);
+} finally {
+  await browser.close();
+}

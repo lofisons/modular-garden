@@ -67,6 +67,13 @@ export class Player {
   engine?: Rack;
   timer?: number;
   next = 0;
+  started = 0;
+  looping = false;
+  elapsed() {
+    return this.timer !== undefined && this.ctx
+      ? Math.max(0, this.ctx.currentTime - this.started)
+      : 0;
+  }
   index = 0;
   draws = new Set<number>();
   constructor(public patch: Patch) {}
@@ -93,9 +100,10 @@ export class Player {
     },
   ) {
     if (this.timer !== undefined) return;
+    this.looping = !!song?.repeat;
     const engine = this.start(),
       c = this.ctx!;
-    this.next = c.currentTime + 0.09;
+    this.next = this.started = c.currentTime + 0.09;
     this.index = 0;
     let section = 0,
       repeat = 0,
@@ -141,7 +149,8 @@ export class Player {
             if (section === playing.scenes.length) {
               if (!playing.repeat) {
                 clearInterval(this.timer);
-                draw(playing.done, this.next + 0.2);
+                engine.master.gain.setTargetAtTime(0, this.next + 0.75, 0.26);
+                draw(playing.done, this.next + 2.5);
                 return;
               }
               section = 0;
