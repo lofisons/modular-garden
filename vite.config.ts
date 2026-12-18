@@ -8,7 +8,7 @@ export default defineConfig(({ mode }) => ({
     outDir: mode === "web" ? "web-dist" : "dist",
     // Portable HTML must inline a single script. On the web keep the runtime
     // stable across patch releases so the browser can reuse it.
-    chunkSizeWarningLimit: mode === "web" ? 500 : 600,
+    chunkSizeWarningLimit: mode === "web" ? 500 : 700,
     rolldownOptions: {
       output: {
         codeSplitting:

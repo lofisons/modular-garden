@@ -10,6 +10,10 @@ export function writeNotices(dir) {
     }),
   );
   const sources = [
+    [
+      "Remix Icon 4.8.0 by Remix Design (https://remixicon.com)\nSVG paths grouped and named for the lofisounds controls.",
+      "src/components/lofisounds/core/LICENSE-remixicon.txt",
+    ],
     ["React", "node_modules/react/LICENSE"],
     ["React DOM", "node_modules/react-dom/LICENSE"],
     ["Scheduler", join(scheduler, "LICENSE")],

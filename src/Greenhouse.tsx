@@ -53,7 +53,8 @@ function film(
   try {
     const recorder = new MediaRecorder(stream, {
       mimeType,
-      videoBitsPerSecond: 3100000,
+      videoBitsPerSecond:
+        canvas.width * canvas.height < 1000000 ? 1150000 : 3100000,
       audioBitsPerSecond: 160000,
     });
     const began = context.currentTime;
@@ -116,6 +117,7 @@ type Props = {
   toggle: () => void;
   arrange: (once?: boolean) => void;
   dark: boolean;
+  themeColors?: string[];
 };
 export function Greenhouse({
   paused,
@@ -129,6 +131,7 @@ export function Greenhouse({
   toggle,
   arrange,
   dark,
+  themeColors,
 }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const surface = useRef<HTMLCanvasElement>(null);
@@ -139,13 +142,17 @@ export function Greenhouse({
         ? "1:1"
         : "16:9",
   );
-  const [palette, tint] = useState<Palette>(dark ? "Ultramar" : "Papel");
+  const [palette, tint] = useState<Palette>(
+    themeColors ? "Tema" : dark ? "Ultramar" : "Papel",
+  );
   const [movie, record] = useState(false);
   const [clean, hide] = useState(false);
   const [message, say] = useState("");
   const recorder = useRef<ReturnType<typeof film> | undefined>(undefined);
   const [mime] = useState(codec);
+  const [light, resize] = useState(() => innerWidth <= 680);
   const { w, h } = layouts[layout];
+  const scale = light ? 2 / 3 : 1;
   const current: RoomState = {
     player,
     patch: p,
@@ -153,6 +160,8 @@ export function Greenhouse({
     tick,
     scene,
     palette,
+    themeColors,
+    themeDark: dark,
     layout,
     still: matchMedia("(prefers-reduced-motion: reduce)").matches,
   };
@@ -185,10 +194,15 @@ export function Greenhouse({
     function draw() {
       const data = state.current;
       const lazy = !player.engine || (document.hidden && !recorder.current);
+      const start = performance.now();
       room.draw(data);
       timer = window.setTimeout(
         draw,
-        lazy ? 180 : data.still ? 166 : 1000 / 30,
+        lazy
+          ? 180
+          : data.still
+            ? 166
+            : Math.max(8, 1000 / 30 - (performance.now() - start)),
       );
     }
     draw();
@@ -196,7 +210,7 @@ export function Greenhouse({
       clearTimeout(timer);
       room.close();
     };
-  }, [player, layout, palette]);
+  }, [player, layout, palette, light, themeColors]);
   function video(song = false) {
     if (movie) {
       recorder.current?.stop();
@@ -249,7 +263,12 @@ export function Greenhouse({
         if (clean) hide(false);
         else close();
       }}
-      style={{ backgroundColor: prints[palette][0] }}
+      style={{
+        backgroundColor:
+          palette === "Tema"
+            ? (themeColors?.[0] ?? prints.Papel[0])
+            : prints[palette][0],
+      }}
     >
       <button
         className="printScreen"
@@ -258,8 +277,8 @@ export function Greenhouse({
       >
         <canvas
           ref={surface}
-          width={w}
-          height={h}
+          width={Math.round(w * scale)}
+          height={Math.round(h * scale)}
           aria-label="Tornamesa, osciloscopio del máster, conexiones, teclado y mezcla en tiempo real"
         />
       </button>
@@ -296,6 +315,23 @@ export function Greenhouse({
               ))}
             </select>
             <select
+              aria-label="Tamaño de imagen y vídeo"
+              title="El tamaño ligero usa menos memoria y conserva el mismo audio"
+              disabled={movie}
+              value={light ? "small" : "full"}
+              onChange={(e) => {
+                resize(e.target.value === "small");
+                e.currentTarget.blur();
+              }}
+            >
+              <option value="full">
+                {w} × {h}
+              </option>
+              <option value="small">
+                {(w * 2) / 3} × {(h * 2) / 3} · Ligero
+              </option>
+            </select>
+            <select
               aria-label="Paleta de pantalla"
               value={palette}
               onChange={(e) => {
@@ -303,6 +339,9 @@ export function Greenhouse({
                 e.currentTarget.blur();
               }}
             >
+              {(themeColors || palette === "Tema") && (
+                <option value="Tema">Tema</option>
+              )}
               {Object.keys(prints).map((s) => (
                 <option key={s}>{s}</option>
               ))}

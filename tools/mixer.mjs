@@ -78,6 +78,8 @@ try {
   await click("Sesión");
   const normalize = p.getByRole("checkbox", { name: /Pico WAV/ });
   assert.equal(await normalize.isChecked(), false);
+  const bounds = await normalize.boundingBox();
+  assert.equal(bounds.width, bounds.height);
   await normalize.check();
   const downloading = p.waitForEvent("download", { timeout: 30000 });
   await click("Mezcla WAV");

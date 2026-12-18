@@ -5,7 +5,7 @@ import type { ComponentProps } from "react";
 import { Switch as UiSwitch, SwitchThumb } from "@ui-sdk/react/switch";
 import { Checkbox as UiCheckbox, CheckboxGroup, CheckboxIndicator } from "@ui-sdk/react/checkbox";
 import { Radio as UiRadio, RadioGroup, RadioIndicator } from "@ui-sdk/react/radio";
-import { ICONS } from "../../core/icons";
+import { CHECK } from "../../core/icons";
 
 export type SwitchProps = Omit<ComponentProps<typeof UiSwitch>, "children"> & { size?: "sm" | "default" };
 
@@ -26,7 +26,7 @@ export function Checkbox(props: CheckboxProps) {
     <UiCheckbox {...props}>
       <CheckboxIndicator aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="currentColor">
-          <path d={ICONS.check} />
+          <path d={CHECK} />
         </svg>
       </CheckboxIndicator>
     </UiCheckbox>

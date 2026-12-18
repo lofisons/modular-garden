@@ -45,7 +45,10 @@ try {
   await root.locator("select").first().selectOption("16:9");
   await root.locator("select").last().selectOption("Papel");
   await click("Detener");
+  const resolution = root.getByLabel("Tamaño de imagen y vídeo");
+  await resolution.selectOption("small");
   await click("● Grabar vídeo");
+  assert.ok(await resolution.isDisabled());
   await p.waitForTimeout(4550);
   const download = p.waitForEvent("download");
   await click("■ Guardar vídeo");
@@ -55,6 +58,22 @@ try {
   const bytes = (await stat(file)).size;
   console.log(file, bytes, "bytes");
   assert.ok(bytes > 25000);
+  const infoSmall = JSON.parse(
+    execFileSync("ffprobe", [
+      "-v",
+      "error",
+      "-show_entries",
+      "stream=width,height,channels",
+      "-of",
+      "json",
+      file,
+    ]),
+  );
+  assert.ok(
+    infoSmall.streams.some((s) => s.width === 1280 && s.height === 720),
+  );
+  assert.ok(infoSmall.streams.some((s) => s.channels === 2));
+  if (!process.env.LIGHT) await resolution.selectOption("full");
   await click("Ocultar controles");
   await click("Mostrar controles");
   await click("Tocar canción");
@@ -84,7 +103,7 @@ try {
     ]);
     assert.equal(
       info.streams.find((s) => s.codec_type === "video").width,
-      1920,
+      process.env.LIGHT ? 1280 : 1920,
     );
     assert.ok(+info.format.duration > 27 && +info.format.duration < 30);
     console.log(path, info);

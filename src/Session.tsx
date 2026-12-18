@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef, type ChangeEvent } from "react";
+import { Checkbox } from "./components/lofisounds/react/ui/choices";
 import { Button } from "./components/lofisounds/react/ui/keys";
 import {
   release,
@@ -396,18 +397,28 @@ function Harvest({
   say,
 }: Pick<Props, "player" | "book" | "edit" | "say">) {
   const [length, set] = useState(8);
-  const [seconds, measure] = useState(0);
+  const [aligned, align] = useState(false);
+  const [, refresh] = useState(0);
   useEffect(() => {
-    const id = setInterval(
-      () => measure(Math.floor(player.memory.seconds)),
-      500,
-    );
+    const id = setInterval(() => refresh((tick) => tick + 1), 400);
     return () => clearInterval(id);
-  }, [player]);
+  }, []);
+  const seconds = Math.floor(player.memory.seconds);
+  const cut = aligned
+    ? player.memory.lastBars(length, player.ctx?.currentTime)
+    : undefined;
+  const audioReady = aligned
+    ? !!cut && player.memory.canHear(cut)
+    : player.memory.seconds > 0;
   const p = book.patch;
   function take() {
     try {
-      const print = player.memory.print(length, p.bpm, player.ctx?.currentTime);
+      const print = player.memory.print(
+        length,
+        p.bpm,
+        player.ctx?.currentTime,
+        cut,
+      );
       if (!print) {
         say("Todavía no hay notas para cosechar.");
         return;
@@ -437,12 +448,22 @@ function Harvest({
             ))}
           </select>
         </label>
+        <label>
+          Corte
+          <select
+            value={aligned ? "bars" : "free"}
+            onChange={(e) => align(e.target.value === "bars")}
+          >
+            <option value="free">Libre</option>
+            <option value="bars">A compás</option>
+          </select>
+        </label>
         <Button
-          disabled={!seconds}
+          disabled={!audioReady}
           onClick={() => {
             try {
               download(
-                player.memory.audio((length * 240) / p.bpm),
+                player.memory.audio((length * 240) / p.bpm, cut),
                 titleOf(book.title) + "-vivo.wav",
               );
             } catch (e) {
@@ -452,10 +473,27 @@ function Harvest({
         >
           Guardar audio en vivo
         </Button>
-        <Button onClick={take}>Recuperar notas</Button>
+        <Button onClick={take} disabled={aligned && !cut}>
+          Recuperar notas
+        </Button>
         <span className="aside">
-          Últimos segundos de salida al tempo actual. La memoria se renueva al
-          volver a tocar después de detener.
+          {aligned ? (
+            cut ? (
+              <>
+                Corte de {cut.bars}{" "}
+                {cut.bars === 1 ? "compás completo" : "compases completos"} ·{" "}
+                {(cut.to - cut.from).toFixed(2)} s.{" "}
+                {audioReady
+                  ? "El WAV conserva el tempo original. Las notas siguen el actual."
+                  : "Si falta audio, prueba menos compases o Libre."}
+              </>
+            ) : (
+              "Pulsa Tocar y deja que termine al menos un compás."
+            )
+          ) : (
+            "Últimos segundos de salida al tempo actual."
+          )}{" "}
+          La memoria se renueva al volver a tocar después de detener.
         </span>
       </div>
       {p.print && <PrintEditor p={p} edit={(patch) => edit({ patch })} />}
@@ -625,12 +663,14 @@ function Exports({ book, p, bars, setBars, say }: Props) {
             </select>
           </label>
         )}
-        <label title="Ajusta los dos canales de la mezcla juntos. No cambia las pistas ni la memoria.">
-          <input
-            type="checkbox"
+        <label
+          className="peakSwitch"
+          title="Ajusta los dos canales de la mezcla juntos. No cambia las pistas ni la memoria."
+        >
+          <Checkbox
             checked={normalize}
             disabled={!!busy}
-            onChange={(e) => setNormalize(e.target.checked)}
+            onCheckedChange={(value) => setNormalize(value === true)}
           />
           Pico WAV a −1 dB
         </label>

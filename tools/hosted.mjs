@@ -58,9 +58,12 @@ try {
   await click(p, "Manual");
   await click(p, "Cerrar");
   await click(p, "▶ Tocar");
-  await p.waitForTimeout(2200);
+  // Wait on captured audio. A browser can spend the first second or more
+  // opening its output device while the transport is already running.
+  const hasAudio = /0:(?:0[1-9]|[1-5][0-9]) EN MEMORIA/;
+  await p.getByText(hasAudio).waitFor({ timeout: 15000 });
   await click(p, "■ Detener");
-  await p.getByText(/0:0[1-4] EN MEMORIA/).waitFor();
+  await p.getByText(hasAudio).waitFor();
   console.log("Hosted / offline cache / local audio / library");
   await p.goto(url + "#garden=invalid");
   await p.getByText(/El enlace no se pudo leer/).waitFor();
@@ -96,9 +99,9 @@ try {
   await click(file, "Ir a Sesión");
   await click(file, "Marea baja");
   await click(file, "▶ Tocar");
-  await file.waitForTimeout(1750);
+  await file.getByText(hasAudio).waitFor({ timeout: 15000 });
   await click(file, "■ Detener");
-  await file.getByText(/0:0[1-4] EN MEMORIA/).waitFor();
+  await file.getByText(hasAudio).waitFor();
   if (!intercept) {
     assert.equal(
       await file.getByRole("button", { name: "Copiar enlace" }).count(),

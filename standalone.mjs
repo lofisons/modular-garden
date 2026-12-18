@@ -21,6 +21,10 @@ const html = read("index.html")
     (_, css) => "<style>" + read(css) + "</style>",
   );
 if (html.includes("./assets/")) throw Error("External asset in offline build");
+// The single-file edition also carries the fonts, styles and icon.
+const bytes = Buffer.byteLength(html);
+if (bytes > 1_250_000)
+  throw Error(`Offline instrument exceeds 1.25 MB (${bytes} bytes)`);
 writeFileSync("dist/Modular-Garden.html", html);
 
 writeNotices("dist");

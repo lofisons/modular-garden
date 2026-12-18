@@ -9,7 +9,7 @@ export function Monitor({ player, dark }: { player: Player; dark: boolean }) {
       g = canvas.getContext("2d")!;
     const style = getComputedStyle(document.documentElement);
     const color = (name: string) => style.getPropertyValue("--" + name);
-    const ink = "#fff4df",
+    let ink = color("glass-lit"),
       sky = color("sky"),
       orange = color("orange");
     const flora = new Flora();
@@ -18,6 +18,13 @@ export function Monitor({ player, dark }: { player: Player; dark: boolean }) {
       visible = true,
       prevWave = -1,
       wasActive = false;
+    const repaint = () => {
+      ink = color("glass-lit");
+      sky = color("sky");
+      orange = color("orange");
+      prevWave = -1;
+    };
+    window.addEventListener("garden:paint", repaint);
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
     });
@@ -47,6 +54,7 @@ export function Monitor({ player, dark }: { player: Player; dark: boolean }) {
     return () => {
       clearTimeout(id);
       observer.disconnect();
+      window.removeEventListener("garden:paint", repaint);
     };
   }, [player, dark]);
   return (

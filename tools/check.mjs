@@ -10,8 +10,10 @@ const scripts = [
   "touch",
   "hosted",
   "recovery",
+  "cut",
   "lessons",
   "mixer",
+  "ink",
   "watch",
 ];
 for (const name of scripts) {

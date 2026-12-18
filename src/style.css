@@ -1,5 +1,7 @@
 @import "./jp.css";
 :root {
+  --glass: #2119c4;
+  --glass-lit:#fff4df;
   --orange: oklch(0.72 0.18 50);
   --sky: oklch(0.71 0.14 248);
   --pink: oklch(0.8 0.1 322);
@@ -153,15 +155,15 @@ footer {
 .wave:hover,
 .orbit button:hover {
   background: var(--peach);
-  color: #2119c4;
+  color: var(--ultramarine);
 }
 .env {
   margin-top: 10px;
 }
 .display {
   position: relative;
-  background: #2119c4;
-  color: #fff4df;
+  background: var(--glass);
+  color: var(--glass-lit);
   border: 1px solid;
 }
 .display canvas {

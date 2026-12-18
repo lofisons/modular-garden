@@ -52,7 +52,7 @@ export const prints = {
     "#f6b682",
   ],
 };
-export type Palette = keyof typeof prints;
+export type Palette = keyof typeof prints | "Tema";
 type Box = [number, number, number];
 export type Layout = "16:9" | "1:1" | "9:16";
 type LayoutSpec = {
@@ -101,6 +101,8 @@ export type RoomState = {
   scene: number;
   player: Player;
   palette: Palette;
+  themeColors?: string[];
+  themeDark?: boolean;
   layout: Layout;
   still: boolean;
 };
@@ -676,8 +678,11 @@ export function createRoom(canvas: HTMLCanvasElement) {
     line(744, 92, 744, 374);
     drums(p, voices, tick);
     contour(p, player);
-    const lcd = state.palette === "Ultramar" ? paper : ink;
-    const lit = state.palette === "Ultramar" ? ink : paper;
+    const reversed =
+      state.palette === "Ultramar" ||
+      (state.palette === "Tema" && state.themeDark);
+    const lcd = reversed ? paper : ink;
+    const lit = reversed ? ink : paper;
     box(358, 92, 364, 281, lcd);
     lattice(g, 359, 93, 362, 279, lit, 28);
     label("FLORA  /  X-Y", 373, 119, 14, "left", pixel, lit);
@@ -763,8 +768,12 @@ export function createRoom(canvas: HTMLCanvasElement) {
       lastEngine = player.engine;
       meter = lastEngine?.meters();
     }
-    if (paper !== prints[palette][0]) {
-      [paper, ink, orange, blue, pink, green, peach] = prints[palette];
+    const colors =
+      palette === "Tema"
+        ? (state.themeColors ?? prints.Papel)
+        : prints[palette];
+    if (paper !== colors[0] || ink !== colors[1]) {
+      [paper, ink, orange, blue, pink, green, peach] = colors;
       texture = grain(g, ink, paper);
     }
     const spec = layouts[layout];

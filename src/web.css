@@ -115,8 +115,14 @@ summary:focus-visible {
 .session .line {
   overflow-wrap: anywhere;
 }
-.session .line input {
+.session .line input:not([type="checkbox"]) {
   width: 198px;
+}
+.session .line .peakSwitch {
+  min-height: 40px;
+  cursor: pointer;
+  padding-inline: 11px 4px;
+  gap: 9px;
 }
 .shareLink {
   width: 100%;
@@ -344,7 +350,7 @@ footer b {
   .line input {
     width: 160px;
   }
-  .session .line input {
+  .session .line input:not([type="checkbox"]) {
     width: min(183px, 52vw);
   }
   .drumFoot .dials {
@@ -399,7 +405,7 @@ footer b {
   .transportBar input,
   .line input,
   .line select,
-  .line button[data-slot],
+  .line button[data-slot]:not([data-slot="checkbox"]),
   .cvRow button[data-slot],
   .locks button[data-slot],
   .roots button,
@@ -1107,4 +1113,60 @@ main.onStage {
 }
 .center .lofi-stereo {
   margin: 9px 0 6px;
+}
+
+:root[data-palette] {
+  --orange: var(--band-orange);
+  --sky: var(--band-sky);
+  --green: var(--band-green);
+  --pink: var(--band-lilac);
+  --glass: var(--foreground);
+  --glass-lit: var(--background);
+}
+:root[data-palette].dark {
+  --glass: var(--background);
+  --glass-lit: var(--foreground);
+}
+.inkChoice {
+  margin-inline-start: auto;
+}
+.inkChoice [data-slot="scheme-summary"] {
+  min-height: 36px;
+  max-width: 100%;
+}
+.inkChoice [data-slot="scheme-summary"] b {
+  margin: 0;
+}
+.inkPicker[open] {
+  border: 2px solid;
+  width: min(94vw, 610px);
+  max-height: 90dvh;
+  background: var(--ground);
+  color: var(--ink);
+  padding: 18px;
+  font: 14px/1.46 var(--font-heading);
+  overflow: auto;
+}
+.inkPicker::backdrop {
+  background: color-mix(in oklab, var(--ink) 32%, transparent);
+}
+.inkPicker .caption {
+  font: 600 13px var(--mono);
+  text-transform: uppercase;
+}
+.inkPicker .line {
+  margin-top: 16px;
+  justify-content: space-between;
+  align-items: center;
+}
+.inkPicker p {
+  margin: 10px 0;
+}
+@media (max-width: 700px) {
+  .inkChoice {
+    margin-top: 10px;
+  }
+  .inkPicker[open] {
+    padding: 12px;
+  }
 }

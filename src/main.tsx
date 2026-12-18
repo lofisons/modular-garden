@@ -1,3 +1,4 @@
+import { useInk, Inks } from "./Ink";
 import { seedByName, examples } from "./examples";
 import { Manual, Exercise } from "./Manual";
 import { Greenhouse } from "./Greenhouse";
@@ -95,7 +96,8 @@ function App() {
   const [watch, screen] = useState(false);
   const [busy, wait] = useState("");
   const [incoming, preview] = useState<Book>();
-  const [dark, theme] = useState(() => saved("mg-theme") === "dark");
+  const ink = useInk();
+  const { dark } = ink;
   const [status, say] = useState(boot.warning ?? "");
   const [bars, setBars] = useState(Math.max(8, lengthOf(book.patch)));
   const [history, remember] = useState<Book[]>([]),
@@ -173,11 +175,6 @@ function App() {
       window.removeEventListener("pagehide", write);
     };
   }, [ready, book]);
-  useEffect(() => {
-    const name = dark ? "dark" : "light";
-    document.documentElement.className = name;
-    store("mg-theme", name);
-  }, [dark]);
   useEffect(() => {
     player.onAudioPause = pause;
     player.onOverload = () =>
@@ -460,8 +457,14 @@ function App() {
             Manual
           </Button>
           <Button onClick={() => screen(true)}>Invernadero</Button>
-          <Button onClick={() => theme(!dark)}>
-            {dark ? "Papel" : "Ultramar"}
+          <Button onClick={ink.flip}>
+            {ink.colors
+              ? dark
+                ? "Claro"
+                : "Oscuro"
+              : dark
+                ? "Papel"
+                : "Ultramar"}
           </Button>
           <select
             aria-label="Compases para exportar"
@@ -725,6 +728,7 @@ function App() {
         <Greenhouse
           {...props}
           paused={paused}
+          themeColors={ink.colors}
           close={() => screen(false)}
           book={book}
           scene={scene}
@@ -734,6 +738,7 @@ function App() {
       )}
       <footer>
         <span role="status">{status || guides[page]}</span>
+        <Inks ink={ink} />
         <b>WEB / {release}</b>
       </footer>
     </main>

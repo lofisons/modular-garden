@@ -171,7 +171,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   background: var(--peach);
-  color: #2119c4;
+  color: var(--ultramarine);
   font-size: 10px;
 }
 .sequenceCells button:disabled {

@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
 const policy =
-  "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
+  "default-src 'self'; script-src 'self' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
 const types = {
   ".js": "text/javascript",
   ".css": "text/css",
@@ -15,13 +15,18 @@ const types = {
   ".png": "image/png",
   ".webp": "image/webp",
   ".mp4": "video/mp4",
+  ".zip": "application/zip",
+  ".jpg": "image/jpeg",
   ".pdf": "application/pdf",
   ".txt": "text/plain",
 };
 export async function serve(
   dir = "web-dist",
   root = "/modular-garden/app/",
-  csp = policy,
+  headers = () => ({
+    "Content-Security-Policy": policy,
+    "Permissions-Policy": "camera=(), microphone=(), midi=(self)",
+  }),
 ) {
   const base = resolve(dir);
   let disconnected = false;
@@ -44,7 +49,9 @@ export async function serve(
         "Content-Type": types[extname(file)] || "application/octet-stream",
         "Content-Length": bytes.length,
         "X-Content-Type-Options": "nosniff",
-        "Content-Security-Policy": csp,
+        ...(typeof headers === "function"
+          ? headers(pathname)
+          : { "Content-Security-Policy": headers }),
         "Referrer-Policy": "no-referrer",
       });
       res.end(bytes);
