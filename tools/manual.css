@@ -1,0 +1,211 @@
+/* A5 booklet. The same text and SVG illustrations are printed in the instrument. */
+@page {
+  size: 148mm 210mm;
+  margin: 0;
+}
+html,
+body {
+  padding: 0;
+  margin: 0;
+  background: white;
+  color: var(--ink);
+  overflow: visible !important;
+}
+body::after {
+  display: none;
+}
+* {
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.leaf {
+  --ground: #fff8eb;
+  --ink: #2119c4;
+  --line: #bbb2d3;
+  width: 148mm;
+  height: 209.75mm;
+  padding: 9mm 10mm 8.5mm;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  break-after: page;
+  background: var(--ground);
+}
+.leaf:last-child {
+  break-after: auto;
+}
+.leaf .chapter,
+.folio,
+.cover-head {
+  font: 600 8pt var(--mono);
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+}
+.sheet-content,
+.leaf .lesson {
+  flex: 1;
+}
+.leaf .chapter {
+  border-bottom: 1.6px solid;
+  padding: 0 0 6px;
+  display: flex;
+  justify-content: space-between;
+}
+.leaf .chapter:after {
+  content: "モジュラーガーデン";
+  font: 400 7.6pt var(--display);
+}
+.leaf .lesson {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font: 10.1pt/1.31 var(--font-heading);
+}
+.leaf .lesson h2,
+.sheet-content h2 {
+  font: 400 21pt/1.2 var(--display);
+  letter-spacing: -0.04em;
+  margin: 8px 0;
+}
+.leaf .lesson .diagram {
+  width: 100%;
+  height: 24mm;
+  flex-shrink: 0;
+  margin: 6px auto;
+}
+.leaf .intro,
+.sheet-content > p {
+  font: 11.15pt/1.32 var(--font-heading);
+  margin: 0 0 5px;
+}
+.leaf .lesson dl {
+  margin: 0 0 5px;
+}
+.leaf .lesson dl > div {
+  display: grid;
+  grid-template-columns: 22% 1fr;
+  gap: 9px;
+  padding: 7px 0;
+}
+.leaf dt {
+  font-size: 9.6pt;
+  line-height: 1.25;
+}
+.leaf dd {
+  margin-top: 0;
+}
+.leaf .try {
+  padding: 7px 12px 9px;
+  border-width: 1.2px;
+}
+.leaf .try h3 {
+  font-size: 12.7pt;
+  margin: 0 0 3px;
+}
+.leaf .lesson li + li {
+  margin-top: 3px;
+}
+.leaf .lesson .advice {
+  font-size: 9.6pt;
+  margin: 9px 0 0;
+}
+.folio {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid;
+  margin-top: 13px;
+  padding-top: 7px;
+}
+.folio a,
+.toc a {
+  color: inherit;
+  text-decoration: none;
+}
+.folio span {
+  font: 600 9pt var(--mono);
+}
+.cover {
+  justify-content: space-between;
+  background: #f8ebd7;
+  padding-bottom: 10mm;
+}
+.cover-head {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 2px solid;
+  padding-bottom: 9px;
+  font-size: 9pt;
+}
+.cover h1 {
+  margin: 12px 0 10px;
+  font: 400 54pt/1 var(--display);
+  letter-spacing: -0.056em;
+}
+.kana {
+  font: 400 14pt var(--display);
+}
+.cover-art {
+  padding: 0;
+  margin: 0 -3.5mm;
+  overflow: hidden;
+  width: 135mm;
+  height: 60mm;
+  position: relative;
+}
+.cover-art img {
+  display: block;
+  width: 100%;
+  height: auto;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+}
+.cover h2 {
+  font: 400 17.5pt/1.2 var(--display);
+  margin: 0 0 12px;
+  letter-spacing: -0.04em;
+}
+.cover p {
+  font: 11.2pt/1.44 var(--font-heading);
+  max-width: 49ch;
+  margin: 0;
+}
+.toc {
+  margin: 20px 0 16px;
+  display: grid;
+}
+.toc a {
+  display: grid;
+  grid-template-columns: 34px 1fr auto 34px;
+  border-top: 1px solid var(--line);
+  align-items: center;
+  height: 32px;
+  font: 590 10.5pt var(--font-heading);
+}
+.toc a span {
+  font: 550 8.7pt var(--mono);
+  text-transform: uppercase;
+}
+.toc a span:last-child {
+  text-align: right;
+}
+.toc a:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.sheet-content h3 {
+  font: 400 13pt var(--display);
+  margin: 14px 0 6px;
+}
+.leaf.compact .lesson {
+  font-size: 9.65pt;
+}
+.leaf.compact .diagram {
+  height: 20.5mm;
+}
+.leaf.compact .lesson dl > div {
+  padding: 5px 0;
+}
+.leaf.compact h2 {
+  font-size: 19pt;
+}

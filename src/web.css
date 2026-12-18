@@ -844,3 +844,41 @@ dialog.greenhouse[open] {
     gap: 10px;
   }
 }
+@media (max-width: 1250px) {
+  .brand {
+    display: none;
+  }
+  header {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 550px) {
+  .actions {
+    gap: 5px;
+  }
+  .actions [data-slot="button"] {
+    padding-inline: 8px;
+  }
+  .actions select {
+    max-width: 100px;
+  }
+}
+@media (max-width: 452px) {
+  header .actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+  }
+  header .actions select {
+    grid-column: span 2;
+    width: 100%;
+    max-width: none;
+    height: 38px;
+  }
+  header .actions button {
+    min-width: 0;
+  }
+}
+.strokeGrid .lofi-xy,.strokeGrid>div{min-width:0}
+.strokeGrid .lofi-xy .pad{width:100%;min-width:0}
+@media(max-width:760px){.strokeGrid{grid-template-columns:minmax(0,1fr)}.strokeGrid .lofi-xy .pad{aspect-ratio:1.85}}

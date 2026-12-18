@@ -1,3 +1,4 @@
+import { Manual } from "./Manual";
 import { Greenhouse } from "./Greenhouse";
 import { Hands } from "./Hands";
 import { useEffect, useRef, useState, useMemo } from "react";
@@ -77,6 +78,7 @@ function App() {
   const [queued, queue] = useState(-1);
   const [index, tick] = useState(-1),
     [running, run] = useState(false);
+  const [guide, read] = useState(false);
   const [watch, screen] = useState(false);
   const [busy, wait] = useState("");
   const [incoming, preview] = useState<Book>();
@@ -291,6 +293,11 @@ function App() {
         )
       )
         return;
+      if (e.key === "?" && !watch && !guide) {
+        e.preventDefault();
+        read(true);
+        return;
+      }
       if (e.key === "Escape") {
         if (document.querySelector("dialog[open]")) return;
         stop();
@@ -384,6 +391,9 @@ function App() {
           モジュラーガーデン <b>lofisons</b>
         </div>
         <div className="actions">
+          <Button onClick={() => read(true)} title="Manual · ?">
+            Manual
+          </Button>
           <Button onClick={() => screen(true)}>Invernadero</Button>
           <Button onClick={() => theme(!dark)}>
             {dark ? "Papel" : "Ultramar"}
@@ -571,6 +581,21 @@ function App() {
           />
         )}
       </div>
+      {guide && (
+        <Manual
+          panel={page}
+          onClose={() => read(false)}
+          visit={(view) => {
+            read(false);
+            if (view === "Invernadero") screen(true);
+            else {
+              const target = views.find((x) => x === view);
+              if (target) go(target);
+              window.scrollTo(0, 0);
+            }
+          }}
+        />
+      )}
       {watch && (
         <Greenhouse
           {...props}

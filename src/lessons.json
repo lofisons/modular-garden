@@ -1,0 +1,366 @@
+[
+  {
+    "title": "Tu primera vuelta",
+    "panel": "Sesión",
+    "key": "start",
+    "intro": "Modular Garden es un instrumento para tocar una idea y decidir quién la acompaña. Para escucharlo solo necesitas un navegador y algo de volumen.",
+    "items": [
+      [
+        "La barra de arriba",
+        "**Tocar** pone en marcha el patrón. **Detener** lo para. **Patch** elige un sonido y un patrón de partida. Prueba **Piano de jardín**."
+      ],
+      [
+        "Raíz, escala y BPM",
+        "La raíz y la escala orientan las notas nuevas. Los BPM marcan la velocidad. Escribe **76** y pulsa Intro para cambiarla."
+      ],
+      [
+        "Si te pierdes",
+        "**Deshacer** vuelve un cambio atrás. La flecha a la derecha lo recupera. Con **Esc** puedes cortar el sonido. Papel y Ultramar cambian la tinta de la pantalla."
+      ]
+    ],
+    "steps": [
+      "Abre **Sesión** y elige **Café al sol**.",
+      "Pulsa **Tocar canción**. Escucha el colchón de acordes solo y espera dos compases a que entre el ritmo.",
+      "Entra en **Invernadero**. Mira cómo se encienden las teclas. Pulsa la ilustración para esconder los controles."
+    ],
+    "tip": "La canción dura unos 28 segundos. Si quieres improvisar sin que termine, usa Tocar en la barra superior."
+  },
+  {
+    "title": "Un acorde en la mano",
+    "panel": "Bloom en vivo",
+    "key": "bloom",
+    "intro": "Toca sin arrancar el reloj. Una tecla elige la nota de partida y la otra mano le da color al acorde. Flora te muestra las notas que suenan.",
+    "items": [
+      [
+        "Guía y Nota",
+        "**Guía** adapta la tecla a tu escala. Una nota fuera de ella baja al grado anterior. **Nota** toca una sola voz. En Pentatónica, Guía armoniza en menor."
+      ],
+      [
+        "Tipo y color",
+        "**Q W E R** eligen disminuido, menor, mayor y suspendido. **A S D F** añaden sexta, séptima mayor, séptima y novena. En Guía, la séptima de D depende del grado."
+      ],
+      [
+        "Con un dedo",
+        "En **Fijar**, toca los botones para dejarlos puestos. **Pulsar** los conserva mientras los presionas. **Hold** sostiene la última tecla. **Soltar** la libera."
+      ]
+    ],
+    "steps": [
+      "Mantén **E + 1** para oír do mayor. En pantalla puedes elegir **Maj** y tocar **C3**.",
+      "Sin soltar, suma **F**. Verás **Cadd9**. Añade **S** y escucha **Cmaj9**.",
+      "Prueba **[** o **]**. Voicing cambia la altura de una voz y conserva el acorde."
+    ],
+    "tip": "C D E F G A B son do, re, mi, fa, sol, la y si. Un número junto a la nota indica su octava."
+  },
+  {
+    "title": "Graba tus silencios",
+    "panel": "Bloom en vivo",
+    "key": "record",
+    "intro": "Hay dos formas de guardar armonía. Capturar añade un acorde por compás. Grabar acordes recuerda cuándo entraste y cuánto silencio dejaste.",
+    "items": [
+      [
+        "Voces fijas",
+        "Activa **Bajo** y cambia su octava con **Oct. bajo**. Con un acorde sostenido, **Fijar bajo** conserva la nota grave al cambiar de acorde. **Fijar agudo** conserva la más alta."
+      ],
+      [
+        "La toma",
+        "**Libre** respeta tu tiempo. En **Ajuste**, 1/4 acerca a pulsos y 1/16 a pasos más pequeños. **Ajustar toma** aplica la rejilla. Admite hasta 32 compases."
+      ],
+      [
+        "Volver a tocar",
+        "**Toma activa** alterna la grabación y la progresión del Jardín. Toca un bloque para escucharlo o silenciarlo. Con la toma sonando, **Sobregrabar** sustituye solo lo que vuelvas a tocar."
+      ]
+    ],
+    "steps": [
+      "Con el reloj detenido, quita **Hold** y pulsa **Grabar acordes**. La primera tecla inicia la cuenta.",
+      "Mantén **E**. Toca **1**, suelta, respira y toca **6**. Suelta las dos manos.",
+      "Pulsa **Guardar toma** y luego **Tocar**. Escucha el hueco entre do y fa."
+    ],
+    "tip": "Para escribir un solo compás con el ratón, activa Hold, toca el acorde, pulsa Capturar y después Soltar."
+  },
+  {
+    "title": "Que toquen juntos",
+    "panel": "Bloom en vivo",
+    "key": "ensemble",
+    "intro": "Conecta el ensamble y deja un acorde en manos de varias voces. Cada una decide qué hacer con esas notas.",
+    "items": [
+      [
+        "Quién toca",
+        "**Pad** sostiene el acorde. **Bajo** pone el suelo grave. **Lead** lleva la melodía y **Aire** suma una voz alta. **Drums** tiene su propio ritmo y entra con el reloj."
+      ],
+      [
+        "Cómo responde",
+        "**Follow** sigue la armonía. **Grow** propone variaciones. **Manual** espera a que tú toques esa pista. **Loop** repite las notas que le grabaste."
+      ],
+      [
+        "Arp",
+        "En **Lead**, **Arp** recorre el acorde hacia arriba, abajo o de ida y vuelta. Prueba 1/4, 1/8 y 1/16 para cambiar la velocidad."
+      ]
+    ],
+    "steps": [
+      "Detén el transporte y pulsa **Conectar ensamble**. Pon Pad y Bajo en **Follow**, Lead en **Arp**.",
+      "Activa **Hold** y toca una tecla. Cambia Lead a **1/8** de ida y vuelta. Agrega una novena.",
+      "Pon Bajo en **Manual** para quitarlo. Devuélvelo a **Follow** y cambia de acorde."
+    ],
+    "tip": "Durante la reproducción, Bloom toma la armonía mientras tocas. Al soltar vuelve la progresión. Los patrones grabados siguen por su cuenta."
+  },
+  {
+    "title": "Cuatro acordes",
+    "panel": "Jardín",
+    "key": "harmony",
+    "intro": "Aquí puedes componer sin tocar a tiempo. Cada cuadro de la progresión dura un compás de cuatro pulsos. Caben hasta 16 por progresión.",
+    "items": [
+      [
+        "Guiado y Libre",
+        "**Guiado** te ofrece siete grados que combinan con la escala y una pausa. **Libre** permite elegir cualquiera de las doce notas y el tipo de acorde."
+      ],
+      [
+        "De uno al siguiente",
+        "**Movimiento** alto busca las notas cercanas. **Apertura** separa voces por octavas. **Rasgueo** deja unos milisegundos entre notas. Ajusta estos controles antes de capturar."
+      ],
+      [
+        "Cambiar un compás",
+        "Pulsa su cuadro y elige otro acorde o una pausa. **Quitar** borra el seleccionado o, si nada está seleccionado, el último."
+      ]
+    ],
+    "steps": [
+      "Guarda tu idea y empieza con **Sesión → Nueva**. Elige raíz **C**, escala **Mayor**, y entra en **Jardín**.",
+      "Elige **Guiado** y **7**. Pulsa **Capturar** y toca los grados **6, 4, 1, 5**.",
+      "Pulsa **Terminar** y **Tocar**. Escucharás Am7, Fmaj7, Cmaj7 y G7."
+    ],
+    "tip": "Para escuchar otro final, pulsa el cuarto cuadro y elige Pausa. La batería puede seguir sonando entre acordes."
+  },
+  {
+    "title": "Pistas y piano roll",
+    "panel": "Jardín",
+    "key": "roll",
+    "intro": "Pulsa el nombre de una pista en la mezcla. El teclado de abajo y el piano roll pasan a controlarla. Las otras pistas siguen sonando.",
+    "items": [
+      [
+        "Mezcla",
+        "El deslizador cambia nivel y **Pan** mueve el sonido entre izquierda y derecha. **M** silencia una pista y **S** deja sonar solo las elegidas."
+      ],
+      [
+        "Patrón",
+        "Elige de 1 a 64 **Pasos** y su duración. **Giro** cambia la dirección, **Inicio** desplaza el primer paso y **Swing** retrasa los pasos alternos. **Grabar teclas** guarda tu interpretación en esa rejilla."
+      ],
+      [
+        "Piano roll",
+        "Toca un espacio para escribir. Arrastra una nota para moverla o su borde derecho para alargarla. La barra inferior ajusta la fuerza. Supr elimina la elegida."
+      ]
+    ],
+    "steps": [
+      "Elige **Bajo** y **Loop**, abre **Piano roll** y escribe dos notas separadas. Pon **Tocar**.",
+      "Prueba 15 pasos en Lead y 16 en Bajo. Escucha cómo cambian de lugar los acentos.",
+      "Pulsa **Fijar las cinco pistas**. Elige Pad y mueve una de sus notas. **Volver al patrón** recupera el original."
+    ],
+    "tip": "Con el foco en la rejilla, Intro añade una nota. Las flechas la mueven. Mayús con izquierda o derecha cambia su duración."
+  },
+  {
+    "title": "Un ritmo con aire",
+    "panel": "Ritmo",
+    "key": "drums",
+    "intro": "Cada fila es un sonido y cada columna una semicorchea. Un compás tiene 16. Al editar el ritmo inicial de ocho pasos se abre la versión de ocho filas.",
+    "items": [
+      [
+        "Tocar y escribir",
+        "Toca un cuadro para poner o quitar un golpe. Mantenlo presionado para editarlo. **Z X C V** y **A S D F** disparan los pads. **Grabar pads** coloca lo que tocas en la rejilla."
+      ],
+      [
+        "Un golpe distinto",
+        "**Acento** cambia fuerza. **Prob.** decide cuántas veces sonará. **Desfase** adelanta o atrasa. **Tono** afina y **Cola** acorta o alarga. Los controles de fila afectan toda la voz."
+      ],
+      [
+        "Usa tu audio",
+        "Elige un pad, pulsa **Cargar audio** y ajusta los extremos. Se toman los primeros cuatro segundos. **Usar síntesis** recupera el sonido del instrumento."
+      ]
+    ],
+    "steps": [
+      "Marca el bombo en **1 y 9** y la caja en **5 y 13**. Añade un golpe de caja en **16**.",
+      "En ese último golpe, pon **Redoble** en 2 y elige **4 comp.** en la condición. Escucha cuatro vueltas.",
+      "En Hat elige **5** golpes y **Repartir fila**. Gira el reparto y vuelve a aplicarlo."
+    ],
+    "tip": "Si falta el ritmo, revisa Drums en Jardín. Usa Grow, sube su nivel y apaga M y cualquier solo de otra pista."
+  },
+  {
+    "title": "Dale forma al sonido",
+    "panel": "Panel de sonido",
+    "key": "sound",
+    "intro": "Cambia el timbre y luego decide por dónde viaja cada voz. Arrastra una perilla hacia arriba o abajo para ajustarla.",
+    "items": [
+      [
+        "Elige una voz",
+        "**Junco** es un piano eléctrico. **Cristal** suena a campana. **Bruma** junta dos osciladores. **Madera** es una cuerda corta y **Cinta** oscila suavemente de afinación. Al cambiar la onda eliges **VCO**."
+      ],
+      [
+        "ADSR",
+        "Mueve los cuadrados. **A** da tiempo a la entrada. **D** baja desde el pico. **S** fija el nivel mientras sostienes. **R** deja una cola al soltar. Aire tiene su propia envolvente lenta."
+      ],
+      [
+        "Cables",
+        "VCO A es Lead, VCO B es Pad, SUB es Bajo y BEAT es Drums. Elige fuente y destino. Si el destino ya tiene cable, se intercambian. Repite la conexión para soltarla. Aire siempre pasa por Sala."
+      ]
+    ],
+    "steps": [
+      "Pulsa **Tocar**. Conecta **VCO B** a **Filtro**. Si ya están unidos, déjalos así.",
+      "Baja **Corte** y sube un poco **Res**. El acorde se oirá más oscuro y el borde del filtro resaltará.",
+      "Prueba **Eco**, **Sala** y **Directo**. En la rueda, pulsa una nota para subirla o Mayús y clic para bajarla."
+    ],
+    "tip": "Si una voz desaparece, busca un cable suelto. Conecta su salida a Directo y revisa el nivel en Jardín."
+  },
+  {
+    "title": "Deja crecer una idea",
+    "panel": "Cultivo",
+    "key": "growth",
+    "intro": "Una semilla numérica permite repetir las mismas decisiones musicales si mantienes los demás ajustes. La vista de cuatro compases anticipa las notas.",
+    "items": [
+      [
+        "Cuándo cambia",
+        "**Evolución** permite cambios al repetir. **Bucle** conserva el motivo base. **Ciclo** marca cada cuántos compases avanza la armonía automática. Tus acordes mantienen su propio tiempo."
+      ],
+      [
+        "Cuánto cambia",
+        "**Densidad** deja huecos. **Cambio** varía la melodía. **Memoria** recupera el motivo. **Tensión** levanta algunas notas. **Pulso** mueve tiempo y fuerza. **Deriva** abre y cierra el filtro."
+      ],
+      [
+        "Qué se queda",
+        "Pon una pista en **Fijo** para limitar sus variaciones. El modo **Grow** se elige en Jardín. Las notas que grabaste siguen en su sitio."
+      ]
+    ],
+    "steps": [
+      "En una sesión nueva, elige **Piano de jardín**, pulsa **Tocar** y entra a **Cultivo**.",
+      "Pon la semilla en **421**. Prueba Densidad **45%**, Memoria **80%** y Pulso **18%**. Deja pasar cuatro compases.",
+      "Pulsa **Variar motivo** y luego **Deshacer**. Fija Lead para conservar la melodía."
+    ],
+    "tip": "Si un cambio no se escucha, comprueba qué pista usa Grow. Una cosecha reproduce las notas que ya habías fijado."
+  },
+  {
+    "title": "Dibuja un movimiento",
+    "panel": "Cultivo",
+    "key": "motion",
+    "intro": "Con la modulación, una cosa mueve otra. Con el trazo X/Y puedes grabar ese movimiento tú mismo.",
+    "items": [
+      [
+        "Fuentes",
+        "**Orbit** dibuja una onda regular. **Wind** cambia suavemente al azar. **Kick** sigue al bombo, **Clock** al reloj y **Pitch** a la fundamental."
+      ],
+      [
+        "Destinos",
+        "Pulsa **Conectar**. Elige Corte, Eco, Afinación, Probabilidad o Velocidad. **Cantidad** decide cuánto y en qué sentido. **Periodo** marca cuánto dura el ciclo de las fuentes que usan reloj."
+      ],
+      [
+        "Trazo X/Y",
+        "El cuadro mueve el filtro a derecha e izquierda y el eco arriba y abajo. El centro conserva el ajuste original. Elige 1, 2, 4 u 8 compases."
+      ]
+    ],
+    "steps": [
+      "Con **Piano de jardín**, deja Lead en Filtro y Drums en Eco. En **Cultivo**, pulsa **Grabar trazo**.",
+      "Arrastra el cuadrado en diagonal y regrésalo al centro. Sigue en esta vista hasta que se llene la barra.",
+      "Escucha cómo se repite. Pulsa **Trazo activo** para pausarlo y **Usar trazo** para recuperarlo."
+    ],
+    "tip": "Prueba Andén 7. Ahí el bombo cierra un poco el filtro del pad. Quita la conexión Kick para oír la diferencia."
+  },
+  {
+    "title": "De semilla a canción",
+    "panel": "Sesión",
+    "key": "session",
+    "intro": "Una semilla .garden reúne tu instrumento, las notas, el ritmo, los cables, las muestras y las escenas. Una escena es una foto musical de ese momento.",
+    "items": [
+      [
+        "Guarda dos veces",
+        "El navegador recuerda la última sesión. **Guardar copia** conserva otra versión local. **↓ .garden** baja una copia que viaja contigo. Usa **Abrir archivo** para recuperarla."
+      ],
+      [
+        "Ordena",
+        "**Guardar escena** añade el estado actual a la canción. Cambia nombre, compases y repeticiones. Las flechas cambian el orden. **Actualizar** sustituye la foto por lo que tienes ahora."
+      ],
+      [
+        "En directo",
+        "Con el reloj parado, **Recuperar** trae una escena al panel. Con el reloj andando, **Lanzar** espera el siguiente pulso, compás o grupo de cuatro."
+      ]
+    ],
+    "steps": [
+      "En una sesión nueva guarda una escena con Drums silenciado y llámala **Entrada**.",
+      "Activa Drums y guarda otra escena. Dale cuatro compases y dos repeticiones.",
+      "Pulsa **Tocar canción**. **Repetir canción** vuelve al inicio después de la última escena."
+    ],
+    "tip": "Desde la web, Copiar enlace comparte semillas pequeñas sin muestras. Quien recibe el enlace decide si abre la copia. Comparte solo audio que puedas distribuir."
+  },
+  {
+    "title": "Rescata lo que sonó",
+    "panel": "Sesión",
+    "key": "harvest",
+    "intro": "Aunque hayas olvidado grabar, Cosecha guarda en memoria un tramo reciente del máster y las notas tocadas mientras el instrumento está abierto.",
+    "items": [
+      [
+        "El momento exacto",
+        "Elige entre 1 y 32 compases recientes. **Guardar audio en vivo** conserva el sonido real en WAV. Si llevas menos tiempo, obtienes lo que hay. El cálculo usa el tempo actual."
+      ],
+      [
+        "Otra oportunidad",
+        "**Recuperar notas** carga una copia editable con los sonidos actuales. Puedes corregir un evento o abrir el piano roll. **Volver al patrón** sale de esa copia. Guarda una escena antes si quieres conservarla."
+      ],
+      [
+        "Exportar",
+        "Elige patrón o canción y el tramo. **Mezcla WAV** da el resultado estéreo. **Pistas ZIP** incluye cinco WAV alineados. **Archivo MIDI** guarda notas y tempos para usar otros sonidos."
+      ]
+    ],
+    "steps": [
+      "Toca unos compases e improvisa encima. Detén el reloj y entra en **Sesión**.",
+      "Elige los últimos **2** compases. Guarda primero el audio en vivo.",
+      "Pulsa **Recuperar notas** y después **Tocar**. Prueba a mover una nota del bajo."
+    ],
+    "tip": "La memoria se renueva al volver a tocar tras detener. Exporta hasta ocho minutos por mezcla o cuatro por ZIP. Para piezas largas, divide por escenas."
+  },
+  {
+    "title": "Conecta tus manos",
+    "panel": "Bloom en vivo",
+    "key": "midi",
+    "intro": "Puedes usar un controlador que envíe notas o mensajes MIDI CC. El teclado de tu computadora y los controles en pantalla también funcionan por sí solos.",
+    "items": [
+      [
+        "Conexión",
+        "Conecta el dispositivo y pulsa **MIDI**. Acepta el permiso del navegador. El número indica las entradas disponibles. Si no aparece ninguna, revisa el cable y el puerto MIDI."
+      ],
+      [
+        "Mapear",
+        "Elige un destino, pulsa **Aprender** y mueve una perilla o pulsa un botón. La asignación se guarda en este navegador para ese dispositivo y canal. Usa la cruz para quitarla."
+      ],
+      [
+        "Qué controla",
+        "El pedal CC64 sostiene. En Bloom puedes asignar modificadores y Hold. En Jardín, **Pista** elige qué voz tocas. En Ritmo, las notas disparan pads."
+      ]
+    ],
+    "steps": [
+      "En **Mapear**, elige **Corte** y pulsa **Aprender**. Mueve una perilla que envíe CC.",
+      "Pon **Tocar**. Mueve la perilla hasta cruzar el valor que aparece en pantalla. Así evitas un salto al tomar el control.",
+      "Repite con **Transporte** y un botón. Pulsa y suelta para arrancar o parar."
+    ],
+    "tip": "Para Web MIDI, usa un navegador compatible como Chrome o Edge en HTTPS o localhost. Si una nota se queda sonando, pulsa Esc."
+  },
+  {
+    "title": "Tu jardín en pantalla",
+    "panel": "Invernadero",
+    "key": "watch",
+    "intro": "Invernadero convierte tu sesión en una ilustración en vivo. La aguja recorre la pieza, las teclas muestran lo que suena en su registro y el osciloscopio escucha el máster.",
+    "items": [
+      [
+        "Formato y tinta",
+        "Elige **16:9** para pantalla, **1:1** para portada o **9:16** para móvil. Prueba Papel, Ultramar, Ume o Pino. **PNG** guarda una imagen sin controles."
+      ],
+      [
+        "Grabar",
+        "**Grabar vídeo** captura desde ahora. **Guardar vídeo** termina el clip. Con escenas, **Vídeo de canción** empieza en la primera y termina al apagarse el eco. El sonido sale directamente del instrumento."
+      ],
+      [
+        "En la sala",
+        "Usa **Pantalla completa**. Pulsa la ilustración para mostrar u ocultar la barra. **Volver** te devuelve al instrumento. La música puede seguir sonando."
+      ]
+    ],
+    "steps": [
+      "Abre **Sesión → Café al sol** y entra a **Invernadero** con la canción detenida.",
+      "Elige **16:9** y **Ultramar**. Pulsa **Vídeo de canción**. Deja visible la pestaña.",
+      "Busca el archivo en tus descargas. Prueba después con una sesión tuya y otra paleta."
+    ],
+    "tip": "El navegador decide si puede grabar WebM o MP4. El clip se cierra al llegar a unos 240 MB. Para una sesión larga usa la pantalla con OBS."
+  }
+]
