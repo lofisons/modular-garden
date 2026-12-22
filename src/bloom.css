@@ -171,7 +171,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   background: var(--peach);
-  color: #2119c4;
+  color: var(--ultramarine);
   font-size: 10px;
 }
 .sequenceCells button:disabled {
@@ -264,7 +264,7 @@
   .sequenceCells button {
     min-width: 26px;
   }
-  .bar {
+  .transportBar {
     gap: 6px;
   }
 }
@@ -419,4 +419,158 @@
   .liveKeys button {
     font-size: 10px;
   }
+}
+.shared {
+  border-top: 1px solid;
+  padding-block: 9px;
+}
+.shared .caption button {
+  font: 600 11px var(--mono);
+  padding-inline: 10px;
+}
+.busName {
+  text-align: center;
+  font: 600 11px var(--mono);
+  margin: 5px auto 0;
+}
+.busName:after {
+  content: "";
+  display: block;
+  height: 10px;
+  border-left: 1px solid;
+  margin-left: 50%;
+}
+.routesLive {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 9px;
+  position: relative;
+}
+.routesLive:before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: calc(12.5% - 4px);
+  right: calc(12.5% - 4px);
+  border-top: 1px solid;
+}
+.routesLive > div {
+  position: relative;
+  padding: 6px 9px;
+  border: 1px solid;
+  margin-top: 14px;
+  min-width: 0;
+}
+.routesLive > div:before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  height: 14px;
+  border-left: 1px dashed;
+  opacity: 0.4;
+}
+.routesLive [data-linked="true"]:before {
+  border-left-style: solid;
+  opacity: 1;
+}
+.routesLive [data-playing="true"]:before {
+  border-left: 3px solid var(--orange);
+}
+.routeLabel {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+}
+.routeLabel select {
+  font-size: 12px;
+  max-width: 68%;
+}
+.routesLive output {
+  display: block;
+  min-height: 16px;
+  font: 11px var(--mono);
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+.arpBar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font: 12px var(--mono);
+}
+.arpBar button {
+  min-width: 38px;
+}
+@media (max-width: 760px) {
+  .routesLive {
+    grid-template-columns: 1fr 1fr;
+  }
+  .routesLive:before {
+    left: 24%;
+    right: 24%;
+  }
+  .routesLive > div {
+    padding: 5px;
+  }
+  .shared .caption {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+}
+.takeStrip {
+  border-block: 1px solid;
+  padding-block: 10px;
+}
+.takeControls {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  font-size: 11px;
+}
+.takeControls span {
+  margin-left: auto;
+}
+.tapeScroll {
+  overflow-x: auto;
+  margin-top: 9px;
+  margin-bottom: 4px;
+}
+.chordTape {
+  position: relative;
+  height: 54px;
+  border: 1px solid;
+}
+.chordTape i,
+.chordTape button,
+.chordTape em {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  font: 11px var(--mono);
+}
+.chordTape i {
+  padding-left: 4px;
+  border-left: 1px dotted;
+}
+.chordTape button {
+  top: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 1px;
+  background: color-mix(in oklab, var(--sky) 35%, var(--ground));
+}
+.chordTape button.sounding {
+  background: var(--orange);
+  color: var(--ink);
+}
+.chordTape em {
+  border-left: 2px solid var(--orange);
+  pointer-events: none;
 }

@@ -1,10 +1,30 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
-export default defineConfig({
+
+export default defineConfig(({ mode }) => ({
   plugins: [react()],
   base: "./",
   build: {
-    rolldownOptions: { output: { codeSplitting: false } },
-    assetsInlineLimit: 2000000,
+    outDir: mode === "web" ? "web-dist" : "dist",
+    // Portable HTML must inline a single script. On the web keep the runtime
+    // stable across patch releases so the browser can reuse it.
+    chunkSizeWarningLimit: mode === "web" ? 500 : 700,
+    rolldownOptions: {
+      output: {
+        codeSplitting:
+          mode === "web"
+            ? {
+                groups: [
+                  {
+                    name: "react",
+                    test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+                  },
+                ],
+              }
+            : false,
+      },
+    },
+    // The hosted site allows self-hosted fonts. The portable file has no network.
+    assetsInlineLimit: mode === "web" ? 0 : 2000000,
   },
-});
+}));

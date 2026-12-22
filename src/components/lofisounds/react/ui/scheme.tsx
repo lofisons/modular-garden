@@ -69,11 +69,11 @@ export function SchemeSummary({ value, onOpen }: SchemeSummaryProps) {
   const choice = readChoice(value);
   const dark = useSystemDark();
   return (
-    <button type="button" data-slot="scheme-summary" onClick={onOpen} aria-label={`Colour scheme: ${choiceLabel(choice)}, ${choice.mode}`}>
+    <button type="button" data-slot="scheme-summary" onClick={onOpen} aria-label={`Colour scheme ${choiceLabel(choice)} ${pickerMode(choice) === "system" ? "system" : choice.mode}`}>
       <span data-slot="scheme" data-scheme={choice.scheme} style={cardStyle(choice, dark)}>
         <Bands choice={choice} dark={dark} />
       </span>
-      <b>{choiceLabel(choice)}</b>
+      <b>{choiceLabel(choice)}</b>{" "}
       <span data-slot="scheme-light">{pickerMode(choice) === "system" ? "system" : choice.mode}</span>
       <span aria-hidden="true" data-slot="scheme-open">›</span>
     </button>

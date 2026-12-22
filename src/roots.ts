@@ -4,18 +4,33 @@ export type Chord = {
   root: number;
   notes: number[];
   strum: number;
+  bass?: number;
+  velocity?: number;
 };
 export type Hit = { n: number; v: number; len: number };
 export type Track = {
-  mode: "Manual" | "Loop" | "Follow" | "Grow";
+  mode: "Manual" | "Loop" | "Follow" | "Grow" | "Arp";
   size: number;
+  swing?: number;
+  direction?: "→" | "←" | "↔";
+  offset?: number;
   division: number;
   pan: number;
   mute: boolean;
   solo: boolean;
   cells: Record<number, Hit[]>;
 };
-export type Garden = { chords: Chord[]; tracks: Track[] };
+export type Change = { at: number; len: number; chord: Chord };
+export type Take = { bars: number; events: Change[] };
+export const rest: Chord = { root: 0, notes: [], name: "—", strum: 0 };
+export type Garden = {
+  take?: Take;
+  useTake?: boolean;
+  ensemble?: boolean;
+  arp?: "↑" | "↓" | "↕";
+  chords: Chord[];
+  tracks: Track[];
+};
 export const names = ["Lead", "Pad", "Bajo", "Drums", "Aire"];
 export const pitches = [
   "C",
@@ -153,7 +168,10 @@ export function write(t: Track, cell: number, hit: Hit): Track {
   return {
     ...t,
     mode: t.mode === "Manual" ? "Loop" : t.mode,
-    cells: { ...t.cells, [cell]: [...prior.filter((x) => x.n !== hit.n), hit] },
+    cells: {
+      ...t.cells,
+      [cell]: [...prior.filter((x) => x.n !== hit.n).slice(-31), hit],
+    },
   };
 }
 export function gainFor(g: Garden, id: number) {
@@ -161,16 +179,20 @@ export function gainFor(g: Garden, id: number) {
   return tr.mute || (!tr.solo && g.tracks.some((t) => t.solo)) ? 0 : 1;
 }
 export function chordAt(g: Garden, tick: number) {
+  if (g.useTake && g.take) {
+    const pos = tick % (16 * g.take.bars);
+    const event = g.take.events.findLast((e) => e.at <= pos);
+    return event && pos < event.at + event.len ? event.chord : rest;
+  }
   return g.chords[Math.floor(tick / 16) % g.chords.length];
 }
 
 export function capture(g: Garden, chord: Chord): Garden {
   if (g.chords.length >= 16) return g;
-  const tracks = g.tracks.map(
-    (t, i): Track =>
-      i === 0 && !g.chords.length && t.mode === "Grow"
-        ? { ...t, mode: "Follow" }
-        : t,
+  const tracks = g.tracks.map((t, i): Track =>
+    i === 0 && !g.ensemble && !g.chords.length && t.mode === "Grow"
+      ? { ...t, mode: "Follow" }
+      : t,
   );
-  return { ...g, tracks, chords: [...g.chords, chord] };
+  return { ...g, useTake: false, tracks, chords: [...g.chords, chord] };
 }

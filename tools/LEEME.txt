@@ -1,0 +1,24 @@
+MODULAR GARDEN  /  lofisons
+
+1. Extrae la carpeta completa y abre Modular-Garden.html en tu navegador.
+2. Entra en Sesión, elige Café al sol y pulsa Tocar canción.
+3. Abre Invernadero para verlo tocar. Vuelve y prueba tus propios acordes.
+4. Pulsa ? para abrir el manual. Ir a deja un ejercicio junto a los controles.
+
+En Bloom en vivo, mantén E + 1. Suma F y después S sin soltar.
+Escucharás do mayor, Cadd9 y Cmaj9. Esc corta el sonido.
+
+Guarda tu música en Sesión → ↓ .garden. Para volver a ella, elige
+Abrir archivo. En ejemplos tienes tres proyectos para tocar y modificar.
+El guardado local depende del navegador y puede cambiar si mueves el HTML.
+MIDI requiere un navegador compatible y permiso. El teclado funciona sin MIDI.
+
+El PDF se puede leer sin conexión.
+El código tiene licencia MIT. Consulta LICENSE.txt y NOTICES.txt.
+
+QUICK START
+
+Unzip and open Modular-Garden.html in a browser. Go to Sesión, choose
+Café al sol and press Tocar canción. Choose Invernadero to watch it play.
+Press Esc to stop. Save your project with Sesión → ↓ .garden. Select
+Abrir archivo to load it again. The interface and guide are in Spanish.

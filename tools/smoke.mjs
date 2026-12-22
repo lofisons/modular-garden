@@ -28,6 +28,7 @@ try {
   page.setDefaultTimeout(3500);
   const click = async (re) =>
     page.getByRole("button", { name: re }).first().click();
+  await click(/^Jardín$/);
   await click(/Capturar/);
   for (const key of "6415") await page.keyboard.press(key);
   await click(/Terminar/);

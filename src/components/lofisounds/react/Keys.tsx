@@ -171,7 +171,10 @@ export function Keys({
   const drawKey = (pitch: number, kind: "white" | "black", style?: React.CSSProperties) => {
     const mark = marks ? marks(pitch) : scaleMark(pitch, scale);
     const word = kind !== "white" ? null : names ? names(pitch) : isNamed(pitch, scale) ? noteName(pitch) : null;
-    const name = noteSpoken(pitch) + (names ? (word ? `, ${word}` : "") : mark === 2 ? ", root" : mark === 1 ? ", in key" : "");
+    // The visible name comes first for speech input (e.g. C3, without a space).
+    const name = names
+      ? (word ? `${word}, ` : "") + noteSpoken(pitch)
+      : (word?.toUpperCase() ?? noteSpoken(pitch)) + (mark === 2 ? ", raíz" : mark === 1 ? ", en la escala" : "");
     return (
       <button
         key={pitch}

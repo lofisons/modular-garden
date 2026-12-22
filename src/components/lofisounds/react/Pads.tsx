@@ -219,7 +219,7 @@ export function Pads({
           >
             <span data-slot="pad-number" aria-hidden="true">
               {number}
-              {pad.used ? " ·" : ""}
+              {pad.used ? " ·" : " "}
             </span>
             <span data-slot="pad-name" aria-hidden="true">{pad.label}</span>
             {pad.hue === undefined ? null : <span data-slot="pad-led" aria-hidden="true" />}

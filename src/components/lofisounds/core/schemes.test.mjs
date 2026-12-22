@@ -1,5 +1,5 @@
 import { test } from "node:test";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { CUSTOM, FIRST_PAINT, PICKER_MODES, cardOn, choiceLabel, customReads, pickerCards, pickerMode, withCustom, schemesIn, withMode, SCHEME_KEY, THEME_CHOICE, choiceModes, followScheme, keepChoice, loadChoice, paint, paintOf, readChoice, saveChoice, SCHEME_MODES, schemeModes, SCHEME_ORDER, SCHEMES, applyScheme, clearScheme, contrast, interfaceTokens, paletteOf, resolveScheme, schemeTokens } from "./schemes.ts";
 
@@ -100,9 +100,9 @@ test("soft paper is Chordination's light print, soft carbon its dark twin: grain
   assert.equal(resolveScheme("softcarbon", "light").paper, carbon.paper, "and soft carbon too");
 });
 
-// the theme sheet is lofisounds' own: in an app's copy of core/ it is not beside it, and this test is lofisounds'
-const themeSheet = new URL("../../templates/shared/theme-plain.css", import.meta.url);
-test("a scheme paints the interface: every colour token the theme sheet defines, and keys that read", { skip: !existsSync(themeSheet) && "the theme sheet is lofisounds' own" }, () => {
+// Check the same token contract against the theme bundled by Modular Garden.
+const themeSheet = new URL("../../../styles/theme-plain.css", import.meta.url);
+test("a scheme paints the interface: every colour token the theme sheet defines, and keys that read", () => {
   const sheet = readFileSync(themeSheet, "utf8");
   const light = sheet.slice(sheet.indexOf("/* tokens:light */"), sheet.indexOf("/* /tokens:light */"));
   const colours = [...light.matchAll(/--([\w-]+):\s*(oklch|\d)/g)].map((m) => m[1])

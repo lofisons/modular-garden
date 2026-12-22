@@ -1,11 +1,14 @@
+import { VoicePick } from "./kit";
+import { TakeStrip } from "./TakeStrip";
 import {
   useState,
-  useEffect,
   useRef,
+  useEffect,
   useLayoutEffect,
   type PointerEvent,
 } from "react";
 import { Knob } from "./components/lofisounds/react/Knob";
+import { HarmonyPanel } from "./HarmonyPanel";
 import { Monitor } from "./Monitor";
 import { note, scales, type Patch } from "./engine";
 import { capture, empty, pitches } from "./roots";
@@ -32,13 +35,23 @@ const codes = [
 ];
 type Press = { id: string; key: number; v: number };
 type Props = {
+  locked: boolean;
+  recordDock: HTMLDivElement | null;
   p: Patch;
   player: Player;
   dark: boolean;
   tick: number;
   change: (edit: Partial<Patch>) => void;
 };
-export function Instrument({ p, player, dark, tick, change }: Props) {
+export function Instrument({
+  recordDock,
+  locked,
+  p,
+  player,
+  dark,
+  tick,
+  change,
+}: Props) {
   const [shape, setShape] = useState<Shape>("Guía");
   const [colors, setColors] = useState<Color[]>([]);
   const [moment, setMoment] = useState<Record<string, string>>({});
@@ -49,11 +62,10 @@ export function Instrument({ p, player, dark, tick, change }: Props) {
     [last, setLast] = useState<Press>();
   const [hold, latch] = useState(false),
     [pedal, sustain] = useState(false);
-  const [midi, connect] = useState<MIDIAccess>(),
-    [message, status] = useState("MIDI");
+  const fingers = useRef(new Map<number, number>());
   const [fixed, fix] = useState(true);
   const [octave, shift] = useState(0);
-  const mounted = useRef(true);
+
   const pressed = Object.values(moment);
   const type =
     pressed.findLast((n): n is Shape => shapes.includes(n as Shape)) ?? shape;
@@ -66,10 +78,25 @@ export function Instrument({ p, player, dark, tick, change }: Props) {
   }, [hold, pedal, keys]);
   const current = keys.at(-1) ?? (hold || pedal ? last : undefined);
   const scale = scales[p.scale === "Pentatónica" ? "Menor" : p.scale];
+  const [top, lockTop] = useState<number>();
+  const [pedalBass, lockBass] = useState<number>();
   const chord =
     current && interpret(current.key, p.root, scale, type, extra, rotation);
-  const low = chord && bass ? 36 + chord.root + register * 12 : undefined;
+  if (chord && top !== undefined) {
+    const voices = chord.notes
+      .filter((n) => n !== top)
+      .map((n) => (n > top ? n - 12 * Math.ceil((n - top) / 12) : n));
+    chord.notes = [...new Set([...voices, top])].sort((a, b) => a - b);
+  }
+
   const garden = p.garden ?? empty();
+  const bassEnabled = garden.ensemble
+    ? garden.tracks[2].mode === "Follow"
+    : bass;
+  const low =
+    chord && bassEnabled
+      ? (pedalBass ?? 36 + chord.root + register * 12)
+      : undefined;
   const base = 48 + 12 * octave;
   function down(id: string, key: number, v = 0.88) {
     const next = { id, key, v };
@@ -86,12 +113,13 @@ export function Instrument({ p, player, dark, tick, change }: Props) {
     });
   }
   function reset() {
+    fingers.current.clear();
     setKeys([]);
     setMoment({});
     setLast(undefined);
     sustain(false);
     latch(false);
-    player.engine?.perform();
+    player.perform();
   }
   function modifier(id: string, name: string) {
     setMoment((old) => ({ ...old, [id]: name }));
@@ -110,26 +138,71 @@ export function Instrument({ p, player, dark, tick, change }: Props) {
     e.currentTarget.setPointerCapture(e.pointerId);
     return "ptr" + e.pointerId;
   }
+  function glide(e: PointerEvent<HTMLButtonElement>, first?: number) {
+    const key = e.pointerId;
+    if (first !== undefined) {
+      if (e.button !== 0) return;
+      e.currentTarget.setPointerCapture(key);
+    } else if (!fingers.current.has(key)) return;
+    const row = e.currentTarget.parentElement;
+    const hit =
+      first !== undefined
+        ? e.currentTarget
+        : document
+            .elementFromPoint(e.clientX, e.clientY)
+            ?.closest<HTMLButtonElement>("[data-live-key]");
+    if (!hit || hit.parentElement !== row) return;
+    const pitch = first ?? Number(hit.dataset.liveKey);
+    if (fingers.current.get(key) === pitch) return;
+    const bounds = hit.getBoundingClientRect();
+    const velocity = Math.max(
+      0.52,
+      Math.min(1, 0.52 + (0.48 * (e.clientY - bounds.top)) / bounds.height),
+    );
+    fingers.current.set(key, pitch);
+    down("ptr" + key, pitch, velocity);
+  }
+  function liftFinger(e: PointerEvent<HTMLButtonElement>) {
+    if (fingers.current.delete(e.pointerId)) up("ptr" + e.pointerId);
+  }
   useLayoutEffect(() => {
-    if (chord) player.start().perform(chord, low, current!.v);
-    else player.engine?.perform();
-  }, [player, current, low, type, rotation, extra.join(), p.scale, p.root]);
+    if (chord) player.perform(chord, low, current!.v, garden);
+    else player.perform();
+  }, [
+    player,
+    current,
+    low,
+    type,
+    rotation,
+    top,
+    extra.join(),
+    p.scale,
+    p.root,
+    p.timbres,
+    garden.ensemble,
+    garden.tracks.map((t) => t.mode).join(),
+  ]);
   const running = tick >= 0;
+  const listening = !!chord && !!garden.ensemble && !running;
+  useEffect(() => {
+    if (listening) return player.auditionClock();
+  }, [listening, player]);
   useEffect(() => {
     if (!running) reset();
   }, [running]);
   useEffect(() => {
-    mounted.current = true;
     window.addEventListener("blur", reset);
     return () => {
-      mounted.current = false;
       window.removeEventListener("blur", reset);
-      player.engine?.perform();
+      player.perform();
     };
   }, []);
   useEffect(() => {
     function press(e: KeyboardEvent) {
       if (
+        locked ||
+        !(e.target instanceof Element) ||
+        e.defaultPrevented ||
         e.ctrlKey ||
         e.metaKey ||
         e.altKey ||
@@ -160,62 +233,32 @@ export function Instrument({ p, player, dark, tick, change }: Props) {
       window.removeEventListener("keydown", press);
       window.removeEventListener("keyup", lift);
     };
-  }, [base]);
-  async function enable() {
-    if (midi) {
-      connect(undefined);
-      status("MIDI");
-      reset();
-      return;
-    }
-    if (!navigator.requestMIDIAccess) {
-      status("MIDI no disponible");
-      return;
-    }
-    player.start();
-    try {
-      const access = await navigator.requestMIDIAccess();
-      if (mounted.current) connect(access);
-    } catch {
-      status("Reintentar MIDI");
-    }
-  }
-  useEffect(() => {
-    if (!midi) return;
-    const attached = new Set<MIDIInput>();
-    function bind() {
-      reset();
-      for (const input of attached) input.onmidimessage = null;
-      attached.clear();
-      for (const input of midi!.inputs.values()) {
-        if (input.state === "disconnected") continue;
-        attached.add(input);
-        input.onmidimessage = (e) => {
-          const [cmd, n, v] = e.data ?? [];
-          const id = input.id + "/" + (cmd & 15) + "/" + n;
-          const op = cmd & 240;
-          if (op === 144 && v > 0)
-            down(id, Math.min(95, Math.max(24, n)), v / 127);
-          else if (op === 128 || op === 144) up(id);
-          else if (op === 176 && n === 64) sustain(v >= 64);
-          else if (op === 176 && (n === 120 || n === 123)) reset();
-        };
-      }
-      status(attached.size ? "MIDI · " + attached.size : "MIDI · esperando");
-    }
-    bind();
-    midi.onstatechange = (e) => {
-      if (
-        e.port?.type === "input" &&
-        (e.port.state === "disconnected" || !attached.has(e.port as MIDIInput))
-      )
-        bind();
+  }, [base, locked]);
+  const [click, metronome] = useState(player.metronome);
+  useLayoutEffect(() => {
+    player.input = {
+      down: (id, n, v) => down(id, Math.min(95, Math.max(24, n)), v),
+      up,
+      reset,
+      modifier: (id, name, on) => (on ? modifier(id, name) : up(id)),
+      pedal: sustain,
+      knob: (name, v) => {
+        if (name === "Voicing") {
+          if (v !== undefined) rotate(Math.round(v * 8) - 4);
+          return (rotation + 4) / 8;
+        }
+        if (v !== undefined) tune(Math.round(v * 2) - 1);
+        return (register + 1) / 2;
+      },
+      action: (name) => {
+        if (name === "Soltar") reset();
+        else latch((old) => !old);
+      },
     };
     return () => {
-      midi.onstatechange = null;
-      for (const input of attached) input.onmidimessage = null;
+      player.input = undefined;
     };
-  }, [midi]);
+  });
   return (
     <article className="roots instrument">
       <section className="livePanel">
@@ -285,7 +328,7 @@ export function Instrument({ p, player, dark, tick, change }: Props) {
         <div>
           <div className="caption">
             <b>03 / VOCES</b>
-            <span>ボイス</span>
+            <VoicePick id={1} p={p} change={change} />
           </div>
           <div className="mix">
             <Knob
@@ -312,7 +355,23 @@ export function Instrument({ p, player, dark, tick, change }: Props) {
             />
           </div>
           <div className="choices">
-            <button aria-pressed={bass} onClick={() => setBass(!bass)}>
+            <button
+              aria-pressed={bassEnabled}
+              onClick={() =>
+                garden.ensemble
+                  ? change({
+                      garden: {
+                        ...garden,
+                        tracks: garden.tracks.map((t, i) =>
+                          i === 2
+                            ? { ...t, mode: bassEnabled ? "Manual" : "Follow" }
+                            : t,
+                        ),
+                      },
+                    })
+                  : setBass(!bass)
+              }
+            >
               Bajo
             </button>
             <button
@@ -327,13 +386,43 @@ export function Instrument({ p, player, dark, tick, change }: Props) {
             <button onClick={reset}>Soltar</button>
           </div>
           <div className="choices">
-            <button aria-pressed={!!midi} onClick={enable}>
-              {message}
+            <button
+              disabled={!chord && top === undefined}
+              aria-pressed={top !== undefined}
+              onClick={() =>
+                lockTop(top === undefined ? chord?.notes.at(-1) : undefined)
+              }
+            >
+              {top === undefined ? "Fijar agudo" : "Agudo " + note(top)}
+            </button>
+            <button
+              disabled={low === undefined && pedalBass === undefined}
+              aria-pressed={pedalBass !== undefined}
+              onClick={() =>
+                lockBass(pedalBass === undefined ? low : undefined)
+              }
+            >
+              {pedalBass === undefined
+                ? "Fijar bajo"
+                : "Bajo " + note(pedalBass)}
+            </button>
+          </div>
+          <div className="choices">
+            <button
+              title="Pulso de referencia durante la reproducción"
+              aria-pressed={click}
+              onClick={() => {
+                player.metronome = !click;
+                metronome(!click);
+              }}
+            >
+              Click
             </button>
             <button
               disabled={!chord || garden.chords.length >= 16}
               onClick={() =>
-                chord && change({ garden: capture(garden, chord) })
+                chord &&
+                change({ garden: capture(garden, { ...chord, bass: low }) })
               }
             >
               Capturar {garden.chords.length}/16
@@ -341,7 +430,7 @@ export function Instrument({ p, player, dark, tick, change }: Props) {
           </div>
         </div>
       </section>
-      <section>
+      <section className="playBed">
         <div className="caption">
           <b>04 / KEYS</b>
           <span>
@@ -364,8 +453,29 @@ export function Instrument({ p, player, dark, tick, change }: Props) {
                 className={black ? "black" : ""}
                 style={{ left: left * 12.5 + "%" }}
                 aria-pressed={current?.key === base + i}
-                onPointerDown={(e) => down(pointer(e), base + i)}
-                onLostPointerCapture={(e) => up("ptr" + e.pointerId)}
+                data-live-key={base + i}
+                onPointerDown={(e) => glide(e, base + i)}
+                onPointerMove={(e) => glide(e)}
+                onPointerUp={liftFinger}
+                onPointerCancel={liftFinger}
+                onLostPointerCapture={liftFinger}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    if (!e.repeat) down("focus", base + i);
+                  } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+                    e.preventDefault();
+                    const next =
+                      e.key === "ArrowLeft"
+                        ? e.currentTarget.previousElementSibling
+                        : e.currentTarget.nextElementSibling;
+                    if (next instanceof HTMLElement) next.focus();
+                  }
+                }}
+                onKeyUp={(e) => {
+                  if (e.key === "Enter" || e.key === " ") up("focus");
+                }}
+                onBlur={() => up("focus")}
                 onClick={(e) => {
                   if (!e.detail) {
                     down("assist", base + i);
@@ -380,10 +490,25 @@ export function Instrument({ p, player, dark, tick, change }: Props) {
           })}
         </div>
         <p>
-          Mantén una tecla · [ ] invierten el acorde · Esc suelta todo · Hold
-          permite capturar con el ratón
+          Desliza entre teclas · [ ] invierten el acorde · Esc suelta todo ·
+          Hold sostiene la última nota
         </p>
       </section>
+      <TakeStrip
+        recordDock={recordDock}
+        player={player}
+        garden={garden}
+        tick={tick}
+        change={change}
+        reset={reset}
+      />
+      <HarmonyPanel
+        garden={garden}
+        player={player}
+        tick={tick}
+        chord={chord}
+        save={(garden) => change({ garden })}
+      />
     </article>
   );
 }

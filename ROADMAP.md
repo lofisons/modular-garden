@@ -12,9 +12,38 @@ Antes de añadir una función, probémosla tocando. Si no mejora ninguna de las 
 
 **Compose** permite tocar una idea antes de configurar el instrumento. **Grow** deja que la música evolucione sin perder aquello que decidiste conservar. **Watch** convierte la interpretación en una escena de Lowkey que puedes vivir o grabar.
 
-## Estado de Roots 0.2
+## Estado de la edición web 0.9.0
 
-[La primera sesión de Bloom](README.md#primera-sesión-con-roots-y-bloom) ya permite capturar una progresión por pasos, alternar cinco pistas, grabar al vuelo sobre el patrón, mezclar y exportar. La captura retrospectiva sigue prevista para Harvest. Las inversiones manuales, la fijación de voces y el enrutamiento modular completo quedan pendientes. Las pruebas musicales guían el desarrollo.
+[El instrumento](README.md) y el [manual](MANUAL.md) reúnen Roots, Bloom en vivo, armonía compartida, Ritmo, Cultivo, escenas, Cosecha, MIDI Learn e Invernadero. Las entregas y la compatibilidad están en el [historial](CHANGELOG.md). Los hitos que siguen conservan la visión original y sus pruebas musicales. Las propuestas de investigación y los formatos nativos permanecen fuera del paquete web.
+
+La prueba de entrada sigue siendo tocar antes de configurar. Abrir Café al sol, escuchar la entrada de Mesas, cambiar el bajo y recuperar la última vuelta. Probar también [un acorde con una mano](MANUAL.md#bloom).
+
+## First Harvest · Rumbo a la 1.0
+
+La edición web 0.9.0 es el punto de partida. Lo que sigue es una propuesta de trabajo, sin fechas comprometidas. Queremos que incluso en un día pesado baste tocar un acorde para que den ganas de quedarse dos horas haciendo música.
+
+### La prueba de fuego · Un EP con cinco semillas
+
+Antes de ampliar el instrumento, terminar cinco canciones en Modular Garden. Publicar cada pieza junto con su semilla editable para que cualquiera pueda abrirla, estudiar el arreglo y transformarla. El EP también sería la presentación de la 1.0.
+
+1. **Café al sol** · Lo-fi hip hop. Partir del ejemplo existente y trabajar la entrada del ritmo después de dos compases de acordes.
+2. **Invernadero** · Ambient generativo. Dejar crecer una textura conservando una voz reconocible.
+3. **Último tren** · Post-punk. Probar cuánto puede sostener el tema un bajo insistente bajo acordes cambiantes.
+4. **Fotosíntesis** · House orgánico. Hacer entrar y salir capas sin romper el pulso.
+5. **Después de la lluvia** · Neo soul. Explorar inversiones, articulación y dinámica en una misma progresión.
+
+### Qué pulir al tocar
+
+Durante varios días, anotar cada interrupción del proceso creativo. Guardar la semilla, el gesto que queríamos hacer, qué ocurrió y qué habría permitido seguir tocando. Volver a la misma toma después de cada ajuste.
+
+- Dar a cada sintetizador un carácter propio y afinar la respuesta a la velocidad y la articulación.
+- Revisar Follow y Grow en canciones completas. Escuchar si el acompañamiento sigue la armonía y si las variaciones conservan la identidad del motivo.
+- Probar semillas de distintos géneros y tocar con controladores MIDI. Preparar el lanzamiento de la 1.0 en GitHub y lofisons.com tras estas pruebas.
+
+### Desktop y escenario
+
+Primero explorar una aplicación independiente y los formatos VST3 y CLAP. En el DAW, probar entrada MIDI, sincronización de tempo y transporte, salidas de audio separadas y exportación MIDI. Con MIDI Out, usar la armonía del jardín para tocar un sintetizador de Arturia o un bajo externo.
+Después, diseñar un modo de interpretación para M-VAVE FM1. Elegir acordes e inversiones, cultivar patrones, abrir filtros, tocar melodías y cambiar de escena sin mirar la computadora. Probar una plantilla física imprimible con la identidad de lofisons.
 
 ## Punto de partida
 

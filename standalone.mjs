@@ -1,6 +1,14 @@
+import { writeNotices } from "./tools/notices.mjs";
 import { readFileSync, writeFileSync } from "node:fs";
 const read = (path) => readFileSync("dist/" + path, "utf8");
 const html = read("index.html")
+  .replace(
+    /href="(\.\/assets\/garden-[^"]+\.svg)"/,
+    (_, src) =>
+      'href="data:image/svg+xml;base64,' +
+      Buffer.from(read(src)).toString("base64") +
+      '"',
+  )
   .replace(
     /<script [^>]*src="([^"]+)"[^>]*><\/script>/,
     (_, src) =>
@@ -13,4 +21,10 @@ const html = read("index.html")
     (_, css) => "<style>" + read(css) + "</style>",
   );
 if (html.includes("./assets/")) throw Error("External asset in offline build");
+// The single-file edition also carries the fonts, styles and icon.
+const bytes = Buffer.byteLength(html);
+if (bytes > 1_250_000)
+  throw Error(`Offline instrument exceeds 1.25 MB (${bytes} bytes)`);
 writeFileSync("dist/Modular-Garden.html", html);
+
+writeNotices("dist");
