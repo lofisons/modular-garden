@@ -421,7 +421,7 @@
 .kps-step[data-playing="true"] .kps-well {
   box-shadow:
     inset 0 2px 4px #000,
-    0 0 0 2px var(--hot, var(--amber));
+    0 0 0 2px var(--amber);
 }
 .kps-step[aria-pressed="true"] .kps-keytop i {
   opacity: calc(0.35 + 0.65 * var(--level, 1));
@@ -457,7 +457,7 @@
   margin-right: clamp(1px, 0.31vw, 6px);
 }
 .accents [data-playing="true"] {
-  outline: 1.5px solid var(--hot, var(--amber));
+  outline: 1.5px solid var(--amber);
 }
 .drumFoot {
   display: grid;

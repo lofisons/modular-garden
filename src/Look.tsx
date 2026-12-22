@@ -2,10 +2,8 @@ import { useLayoutEffect, useState } from "react";
 import { theme } from "@lofisons/kinu";
 import { Segment } from "./kinu/parts";
 
-/** The garden's own palette, drawn in niwa.css, and Kinu's three.
- * They dress the instrument that a person plays. See Prints.tsx for films. */
+/** Kinu's three palettes, by the names it gives them. They dress the instrument that a person plays. See Prints.tsx for films. */
 const looks = [
-  ["niwa", "Niwa"],
   ["neutral", "Plata"],
   ["warm", "Orchid"],
   ["cool", "Frosted"],
@@ -15,23 +13,19 @@ const key = "mg-kinu";
 function saved(): Look {
   try {
     const name = localStorage.getItem(key);
-    return looks.find(([id]) => id === name)?.[0] ?? "niwa";
+    return looks.find(([id]) => id === name)?.[0] ?? "neutral";
   } catch {
-    return "niwa";
+    return "neutral";
   }
 }
 const root = document.documentElement;
-function dress(look: Look) {
-  theme(root, look === "niwa" ? "neutral" : look);
-  root.dataset.theme = look;
-}
 // Painted before the first frame, so no screen starts in another palette.
-dress(saved());
+theme(root, saved());
 
 export function useLook() {
   const [look, choose] = useState(saved);
   useLayoutEffect(() => {
-    dress(look);
+    theme(root, look);
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute("content", getComputedStyle(root).backgroundColor);

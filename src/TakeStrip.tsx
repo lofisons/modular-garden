@@ -157,7 +157,6 @@ export function TakeStrip({
             {t.events.map(({ at, len, chord }, i) => (
               <button
                 key={i}
-                data-root={chord.name[0]}
                 title={chord.name + " · " + (len / 4).toFixed(2) + " pulsos"}
                 aria-label={"Acorde " + (i + 1) + " " + chord.name}
                 aria-pressed={selected === i}

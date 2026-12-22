@@ -22,13 +22,13 @@ try {
   const pressed = (name) =>
     p.getByRole("button", { name, exact: true }).getAttribute("aria-pressed");
   const seen = new Set();
-  for (const name of ["Orchid", "Frosted", "Plata", "Niwa"]) {
+  for (const name of ["Orchid", "Frosted", "Plata"]) {
     await click(name);
     assert.equal(await pressed(name), "true");
     seen.add(await paper());
     await p.screenshot({ path: "dist/" + name + ".png", fullPage: true });
   }
-  assert.equal(seen.size, 4);
+  assert.equal(seen.size, 3);
   await click("Orchid");
   const orchid = await paper();
   await click("Invernadero");
@@ -75,7 +75,7 @@ try {
   assert.equal(await paper(), orchid);
   assert.equal(await pressed("Orchid"), "true");
   assert.equal(await p.evaluate(() => localStorage["mg-ink"]), "earlier");
-  await click("Niwa");
+  await click("Plata");
   await click("Invernadero");
   assert.equal((await film()).around, ultramar.around);
   await click("← Volver");

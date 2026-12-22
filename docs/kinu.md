@@ -6,7 +6,7 @@ El instrumento usa Kinu 0.3.1, el sistema de diseño de lofisons. El paquete est
 
 | Quién está delante | Diseño | Dónde |
 | --- | --- | --- |
-| Una persona que toca, en la web y en el futuro plugin | Kinu, con el acabado Niwa de entrada | Todo el panel y los botones de Invernadero |
+| Una persona que toca, en la web y en el futuro plugin | Kinu, con el acabado Plata de entrada | Todo el panel y los botones de Invernadero |
 | Un público: vídeos, imágenes y sesiones dirigidas por agentes | lofisounds, con todas sus paletas | El lienzo de Invernadero, `src/printRoom.ts` |
 
 Cada cara guarda su elección, `mg-kinu` y `mg-print`. Un acabado de Kinu nunca cambia una grabación.
@@ -17,7 +17,8 @@ Cada cara guarda su elección, `mg-kinu` y `mg-print`. Un acabado de Kinu nunca 
 | --- | --- |
 | `src/kinu/parts.tsx` | Une los controles de Kinu al estado de React. Botón, segmento, perilla, fader, medidor, teclas, pads, envolvente, plano y recorte. |
 | `src/kinu/Steps.tsx`, `Roll.tsx`, `PatchLead.tsx` | Pasos y acentos, piano roll, cables con sus tomas. |
-| `src/Look.tsx` | Selector de acabados. `src/niwa.css` dibuja Niwa, el único claro, sobre los tokens de Kinu. Kinu pone la textura y la operación de cada pieza y Niwa decide el color con libertad. Los pasteles salen del matiz de `--tone`, con `oklch(from …)`. Reserva el naranja intenso para el botón principal, lo que suena y lo que se toca. |
+| `src/Look.tsx` | Selector de acabados Plata, Orchid y Frosted. |
+| `src/pads.css` | Pads de `tacto`, con asiento, luz engastada y resplandor interior. Niebla en Plata y Frosted, Arcilla en Orchid. |
 | `src/garden.css`, `screens.css`, `stage.css`, `manual.css` | Marco de la app, pantallas, modo Enfocar y manual. |
 | `src/Prints.tsx`, `src/print.css` | Paletas de Invernadero. |
 | `src/drawing/` | Copia de lofisounds: `schemes.ts` con sus paletas, sin cambios, y la geometría de la tornamesa, el osciloscopio y las teclas. |

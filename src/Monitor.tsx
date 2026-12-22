@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { Player } from "./player";
-import { Flora, lattice, sandGarden } from "./flora";
+import { Flora, lattice } from "./flora";
 
 export function Monitor({ player }: { player: Player }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -10,10 +10,8 @@ export function Monitor({ player }: { player: Player }) {
     const style = getComputedStyle(document.documentElement);
     const color = (name: string) => style.getPropertyValue("--" + name);
     let ink = color("ink"),
-      petal = color("petal") || color("ice"),
+      petal = color("ice"),
       scope = color("peach");
-    const niwa = () => document.documentElement.dataset.theme === "niwa";
-    let raked = niwa();
     const flora = new Flora();
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
     let id = 0,
@@ -22,9 +20,8 @@ export function Monitor({ player }: { player: Player }) {
       wasActive = false;
     const repaint = () => {
       ink = color("ink");
-      petal = color("petal") || color("ice");
+      petal = color("ice");
       scope = color("peach");
-      raked = niwa();
       prevWave = -1;
     };
     window.addEventListener("garden:paint", repaint);
@@ -44,9 +41,7 @@ export function Monitor({ player }: { player: Player }) {
         wasActive = active;
         flora.read(player, reduce.matches);
         g.clearRect(0, 0, 900, 540);
-        if (raked)
-          sandGarden(g, 900, 540, ink, petal, flora.energy, reduce.matches);
-        else lattice(g, 0, 0, 900, 540, ink, 45);
+        lattice(g, 0, 0, 900, 540, ink, 45);
         flora.flower(g, 85, 10, 730, 478, 5 + prevWave, ink, petal);
         flora.scope(g, 0, 481, 900, 54, scope, petal, 3);
       }

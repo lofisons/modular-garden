@@ -8,7 +8,8 @@ Toda la interfaz pasa a Kinu, el sistema de diseño de lofisons. El motor de son
 - Los cuatro cables del panel de sonido son objetos con clavijas. Al cruzarlos se siguen intercambiando.
 - El piano roll suma vista general, selección múltiple, cuantización con intensidad, duplicado y un carril de velocidad.
 - La envolvente se edita arrastrando sus puntos sobre un eje de tiempo real.
-- El instrumento es oscuro y ofrece cuatro acabados. **Niwa** es el propio del jardín y el que ves al entrar. Es claro, sobre verde matcha, con arena rastrillada, cedro y pasteles limpios de durazno, cielo, lila, menta y mantequilla. Cada acorde conserva su color en el pad y en la progresión. El naranja intenso queda para el botón principal, lo que suena y lo que tocas. **Plata**, **Orchid** y **Frosted** vienen de Kinu.
+- El instrumento es oscuro y ofrece tres acabados de Kinu, **Plata**, **Orchid** y **Frosted**.
+- Los pads son los táctiles de Kinu. Se asientan en su hueco, llevan una luz engastada y brillan por dentro al tocar. Son de Niebla, y de Arcilla en Orchid.
 - Invernadero, las imágenes y los vídeos son de lofisounds. Ofrecen todas sus paletas, claras y oscuras, además de Ume, Pino y tu mezcla de papel, tinta y acento. La primera vez usan los colores que ya habías guardado. El acabado del instrumento no los cambia.
 - El título queda sin la flor. El icono de la app es ahora una piedra en arena rastrillada.
 - En el móvil, los conectores ya no se mueven mientras llevas un cable en el dedo.

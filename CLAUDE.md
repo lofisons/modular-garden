@@ -19,7 +19,7 @@ El instrumento público debe poder tocarse sin cuenta, conexión, controlador, a
 | Acordes y acompañamiento | src/Bloom.tsx, roots.ts, harmony.ts, score.ts | Cambiar acorde en directo, alternar Manual, Follow y Grow y respetar las pistas bloqueadas. |
 | Ritmos y arreglos | rhythm.ts, Drums.tsx, RollEditor.tsx, Session.tsx, motion.ts | Hacer un arreglo de más de ocho compases y cambiar de escena sin notas colgadas. |
 | Sonido y grabación | engine.ts, player.ts, instruments.ts, harvest.ts, exports.ts | Comparar la interpretación con el WAV, incluidos silencios y colas. Comprobar que el máster se graba sin micrófono. |
-| Piezas y acabados | kinu/, Look.tsx, niwa.css, garden.css, screens.css, stage.css | Tocar con dedo, teclado y ratón en los cuatro acabados y a 320 px. Un gesto deja un solo paso en Deshacer. |
+| Piezas y acabados | kinu/, Look.tsx, pads.css, garden.css, screens.css, stage.css | Tocar con dedo, teclado y ratón en los tres acabados y a 320 px. Un gesto deja un solo paso en Deshacer. |
 | Semillas y documentación | project.ts, files.ts, examples.ts, lessons.json | Abrir un .garden anterior, exportarlo y volverlo a abrir. Conservar enlaces existentes y regenerar la guía si cambian los pasos. |
 | MIDI e imagen | midi.ts, Hands.tsx, Greenhouse.tsx, Prints.tsx, printRoom.ts, webm.ts | Desconectar el controlador durante una nota. Comprobar la sincronía de imagen y audio al final de la toma. |
 

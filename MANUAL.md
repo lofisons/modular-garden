@@ -37,7 +37,7 @@ La raíz y la escala orientan las notas nuevas. Los BPM marcan la velocidad. Esc
 
 **Si te pierdes**
 
-**Deshacer** vuelve un cambio atrás. La flecha a la derecha lo recupera. Con **Esc** puedes cortar el sonido. Al pie eliges el acabado del instrumento, **Niwa**, **Plata**, **Orchid** o **Frosted**.
+**Deshacer** vuelve un cambio atrás. La flecha a la derecha lo recupera. Con **Esc** puedes cortar el sonido. Al pie eliges el acabado del instrumento, **Plata**, **Orchid** o **Frosted**.
 
 ### Pruébalo
 

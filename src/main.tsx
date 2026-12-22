@@ -32,7 +32,7 @@ import "./jp.css";
 import "./garden.css";
 import "./screens.css";
 import "./stage.css";
-import "./niwa.css";
+import "./pads.css";
 import "./print.css";
 
 const views = [
