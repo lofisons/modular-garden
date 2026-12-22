@@ -79,7 +79,10 @@ export function Leads({
           g,
           a,
           b,
-          style.getPropertyValue("--" + leads[i].tone).trim(),
+          (
+            style.getPropertyValue("--pastel-" + leads[i].tone) ||
+            style.getPropertyValue("--" + leads[i].tone)
+          ).trim(),
           {
             width: 6,
             slack: sag - length * 0.146,

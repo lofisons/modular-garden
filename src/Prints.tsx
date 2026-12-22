@@ -1,0 +1,191 @@
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { Button, Segment } from "./kinu/parts";
+import {
+  customReads,
+  cardOn,
+  loadChoice,
+  pickerCards,
+  readChoice,
+  resolveScheme,
+  withCustom,
+  withMode,
+  type SchemeChoice,
+  type SchemeMode,
+} from "./drawing/schemes";
+
+/* Invernadero is what an audience sees: films, stills, and a performance that
+   nobody is holding. It is always printed by lofisounds, in lofisounds'
+   schemes. The palette of the instrument (Look.tsx) never reaches it. */
+
+/** Paper, ink, orange, sky, lilac, green and the register, as printRoom reads them. */
+export type Print = { colors: string[]; dark: boolean; name: string };
+
+/** Two prints that were born in the garden. Both are light. */
+const own: Record<string, string[]> = {
+  Ume: [
+    "#fbe5e3",
+    "#6b174c",
+    "#f4683f",
+    "#6f9ee7",
+    "#e792bd",
+    "#34927a",
+    "#ffa67e",
+  ],
+  Pino: [
+    "#e9f2dc",
+    "#104b44",
+    "#f17136",
+    "#57b6ae",
+    "#d58bb3",
+    "#87be52",
+    "#f6b682",
+  ],
+};
+type Choice = SchemeChoice & { own?: string };
+type Card = { id: string; label: string; choice: Choice };
+const key = "mg-print";
+
+/** A film cannot change halfway because the system went dark. */
+function still(choice: SchemeChoice): SchemeChoice {
+  if (choice.mode !== "system") return choice;
+  const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+  return withMode(choice, dark ? "dark" : "light");
+}
+function saved(): Choice {
+  try {
+    const kept = JSON.parse(localStorage.getItem(key) ?? "null");
+    if (kept)
+      return {
+        ...still(readChoice(kept)),
+        ...(own[kept.own] && { own: kept.own }),
+      };
+    // Up to 0.9.0 the garden had one ink for the panel and its films.
+    const before = JSON.parse(localStorage.getItem("mg-ink") ?? "null");
+    if (before) return still(readChoice(before));
+  } catch {
+    /* A portable HTML can have no origin storage. */
+  }
+  return still(loadChoice());
+}
+function print(choice: Choice): Print {
+  if (choice.own)
+    return { colors: own[choice.own], dark: false, name: choice.own };
+  const { paper, ink, bands, reg, dark } = resolveScheme(
+    choice.scheme,
+    choice.mode as SchemeMode,
+    choice,
+  );
+  const [orange, lilac, green, sky] = bands;
+  return {
+    colors: [paper, ink, orange, sky, lilac, green, reg],
+    dark,
+    name: choice.scheme,
+  };
+}
+export function usePrint() {
+  const [state, set] = useState(() => {
+    const choice = saved();
+    return { choice, print: print(choice) };
+  });
+  function choose(choice: Choice) {
+    set({ choice, print: print(choice) });
+    try {
+      localStorage.setItem(key, JSON.stringify(choice));
+    } catch {
+      /* A preference can also last just this visit. */
+    }
+  }
+  return { ...state, choose };
+}
+
+const mixed = [
+  ["paper", "Papel"],
+  ["ink", "Tinta"],
+  ["accent", "Acento"],
+] as const;
+export function Prints({ choice, choose }: ReturnType<typeof usePrint>) {
+  const [mode, light] = useState<"light" | "dark">(
+    choice.mode === "light" ? "light" : "dark",
+  );
+  const cards: Card[] = pickerCards(choice, mode).map((card) =>
+    card.id === "custom" ? { ...card, label: "Tu mezcla" } : card,
+  );
+  if (mode === "light")
+    for (const name of Object.keys(own))
+      cards.push({
+        id: name,
+        label: name,
+        choice: { ...withMode(choice, "light"), own: name },
+      });
+  const on = (card: Card) =>
+    choice.own || card.choice.own
+      ? choice.own === card.choice.own
+      : cardOn({ ...card, choice: card.choice }, choice);
+  // On a phone the shelf scrolls, so it opens on the chosen card.
+  const shelf = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    shelf.current
+      ?.querySelector("[aria-pressed=true]")
+      ?.scrollIntoView({ block: "nearest" });
+  }, [mode]);
+  const mine = !choice.own && choice.scheme === "custom" && choice.custom;
+  return (
+    <section className="prints" aria-label="Paletas de lofisounds">
+      <div className="line">
+        <div className="lf-row ka-segments" role="group" aria-label="Luz">
+          <Segment
+            aria-pressed={mode === "light"}
+            onClick={() => light("light")}
+          >
+            Claras
+          </Segment>
+          <Segment aria-pressed={mode === "dark"} onClick={() => light("dark")}>
+            Oscuras
+          </Segment>
+        </div>
+        {!mine && (
+          <Button onClick={() => choose(withCustom(choice, {}))}>
+            {choice.custom ? "Volver a tu mezcla" : "Mezclar la tuya"}
+          </Button>
+        )}
+        {mine &&
+          mixed.map(([part, label]) => (
+            <label key={part}>
+              {label}
+              <input
+                type="color"
+                value={mine[part]}
+                onChange={(e) =>
+                  choose(withCustom(choice, { [part]: e.target.value }))
+                }
+              />
+            </label>
+          ))}
+        {mine && !customReads(mine).reads && (
+          <span role="alert">Separa más el papel y la tinta para leer.</span>
+        )}
+      </div>
+      <div className="printCards" ref={shelf} role="group" aria-label="Paleta">
+        {cards.map((card) => {
+          const [paper, ink, ...bands] = print(card.choice).colors;
+          return (
+            <button
+              key={card.id}
+              type="button"
+              aria-pressed={on(card)}
+              style={{ "--p": paper, "--k": ink } as CSSProperties}
+              onClick={() => choose(card.choice)}
+            >
+              <b>{card.label}</b>
+              <span aria-hidden="true">
+                {bands.map((color, i) => (
+                  <i key={i} style={{ background: color }} />
+                ))}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

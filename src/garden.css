@@ -181,10 +181,6 @@ main > header {
   align-items: center;
   gap: 11px;
 }
-.title svg {
-  width: 42px;
-  flex: none;
-}
 h1 {
   font: 400 21px/1.15 var(--display);
   letter-spacing: -0.035em;

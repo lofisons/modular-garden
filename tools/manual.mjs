@@ -118,7 +118,7 @@ try {
   const print = await browser.newPage();
   await print.emulateMedia({ media: "print" });
   await print.setContent(
-    '<!doctype html><html lang="es" class="lf" data-theme="neutral"><head><meta charset="utf-8"><title>Modular Garden · Manual para tocar</title><style>' +
+    '<!doctype html><html lang="es" class="lf" data-theme="niwa"><head><meta charset="utf-8"><title>Modular Garden · Manual para tocar</title><style>' +
       styles.join("\n") +
       read("tools/manual.css") +
       "</style></head><body>" +

@@ -1,6 +1,15 @@
 # Kinu en Modular Garden
 
-Toda la interfaz usa Kinu 0.3.1, el sistema de diseño de lofisons. El paquete está en `vendor/` y se instala desde ahí. El motor, el formato `.garden`, el recorrido y la ilustración de Invernadero son de Garden.
+El instrumento usa Kinu 0.3.1, el sistema de diseño de lofisons. El paquete está en `vendor/` y se instala desde ahí. El motor, el formato `.garden` y el recorrido son de Garden.
+
+## Dos caras
+
+| Quién está delante | Diseño | Dónde |
+| --- | --- | --- |
+| Una persona que toca, en la web y en el futuro plugin | Kinu, con el acabado Niwa de entrada | Todo el panel y los botones de Invernadero |
+| Un público: vídeos, imágenes y sesiones dirigidas por agentes | lofisounds, con todas sus paletas | El lienzo de Invernadero, `src/printRoom.ts` |
+
+Cada cara guarda su elección, `mg-kinu` y `mg-print`. Un acabado de Kinu nunca cambia una grabación.
 
 ## Dónde está cada cosa
 
@@ -8,9 +17,10 @@ Toda la interfaz usa Kinu 0.3.1, el sistema de diseño de lofisons. El paquete e
 | --- | --- |
 | `src/kinu/parts.tsx` | Une los controles de Kinu al estado de React. Botón, segmento, perilla, fader, medidor, teclas, pads, envolvente, plano y recorte. |
 | `src/kinu/Steps.tsx`, `Roll.tsx`, `PatchLead.tsx` | Pasos y acentos, piano roll, cables con sus tomas. |
-| `src/Look.tsx` | Acabados Plata, Orchid y Frosted. También da los colores a Invernadero. |
+| `src/Look.tsx` | Selector de acabados. `src/niwa.css` dibuja Niwa, el único claro, sobre los tokens de Kinu. Kinu pone la textura y la operación de cada pieza y Niwa decide el color con libertad. Los pasteles salen del matiz de `--tone`, con `oklch(from …)`. Reserva el naranja intenso para el botón principal, lo que suena y lo que se toca. |
 | `src/garden.css`, `screens.css`, `stage.css`, `manual.css` | Marco de la app, pantallas, modo Enfocar y manual. |
-| `src/drawing/` | Geometría de la tornamesa, el osciloscopio y las teclas que dibuja Invernadero. |
+| `src/Prints.tsx`, `src/print.css` | Paletas de Invernadero. |
+| `src/drawing/` | Copia de lofisounds: `schemes.ts` con sus paletas, sin cambios, y la geometría de la tornamesa, el osciloscopio y las teclas. |
 
 ## Qué pieza se usa
 

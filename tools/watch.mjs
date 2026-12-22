@@ -34,16 +34,18 @@ try {
   };
   await image("print");
   await p.screenshot({ path: "dist/greenhouse.png" });
+  await click("Paletas");
   for (const [format, theme, name] of [
-    ["1:1", "Ultramar", "print-square"],
-    ["9:16", "Pino", "print-tall"],
+    ["1:1", ["Oscuras", "lofisons"], "print-square"],
+    ["9:16", ["Claras", "Pino"], "print-tall"],
   ]) {
     await root.locator("select").first().selectOption(format);
-    await root.locator("select").last().selectOption(theme);
+    for (const name of theme) await click(name);
     await image(name);
   }
   await root.locator("select").first().selectOption("16:9");
-  await root.locator("select").last().selectOption("Papel");
+  await click("lofisons");
+  await click("Paletas");
   await click("Detener");
   const resolution = root.getByLabel("Tamaño de imagen y vídeo");
   await resolution.selectOption("small");

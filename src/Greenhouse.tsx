@@ -1,14 +1,8 @@
 import { finishWebM } from "./webm";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "./kinu/parts";
-import {
-  createRoom,
-  layouts,
-  prints,
-  type Layout,
-  type Palette,
-  type RoomState,
-} from "./printRoom";
+import { createRoom, layouts, type Layout, type RoomState } from "./printRoom";
+import { Prints, usePrint } from "./Prints";
 import { titleOf, type Book } from "./project";
 import { download } from "./files";
 import type { Player } from "./player";
@@ -116,7 +110,6 @@ type Props = {
   player: Player;
   toggle: () => void;
   arrange: (once?: boolean) => void;
-  themeColors: string[];
 };
 export function Greenhouse({
   paused,
@@ -129,7 +122,6 @@ export function Greenhouse({
   player,
   toggle,
   arrange,
-  themeColors,
 }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const surface = useRef<HTMLCanvasElement>(null);
@@ -140,7 +132,8 @@ export function Greenhouse({
         ? "1:1"
         : "16:9",
   );
-  const [palette, tint] = useState<Palette>("Tema");
+  const ink = usePrint();
+  const [palettes, mix] = useState(false);
   const [movie, record] = useState(false);
   const [clean, hide] = useState(false);
   const [message, say] = useState("");
@@ -155,9 +148,7 @@ export function Greenhouse({
     book,
     tick,
     scene,
-    palette,
-    themeColors,
-    themeDark: true,
+    print: ink.print,
     layout,
     still: matchMedia("(prefers-reduced-motion: reduce)").matches,
   };
@@ -206,7 +197,7 @@ export function Greenhouse({
       clearTimeout(timer);
       room.close();
     };
-  }, [player, layout, palette, light, themeColors]);
+  }, [player, layout, ink.print, light]);
   function video(song = false) {
     if (movie) {
       recorder.current?.stop();
@@ -260,8 +251,7 @@ export function Greenhouse({
         else close();
       }}
       style={{
-        backgroundColor:
-          palette === "Tema" ? themeColors[0] : prints[palette][0],
+        backgroundColor: ink.print.colors[0],
       }}
     >
       <button
@@ -278,6 +268,7 @@ export function Greenhouse({
       </button>
       {!clean && (
         <div className="watchBar">
+          {palettes && <Prints {...ink} />}
           <div className="line">
             <Button onClick={close}>← Volver</Button>
             {paused && (
@@ -327,20 +318,9 @@ export function Greenhouse({
                 {(w * 2) / 3} × {(h * 2) / 3} · Ligero
               </option>
             </select>
-            <select
-              className="ka-select"
-              aria-label="Paleta de pantalla"
-              value={palette}
-              onChange={(e) => {
-                tint(e.currentTarget.value as Palette);
-                e.currentTarget.blur();
-              }}
-            >
-              <option value="Tema">Tema</option>
-              {Object.keys(prints).map((s) => (
-                <option key={s}>{s}</option>
-              ))}
-            </select>
+            <Button aria-expanded={palettes} onClick={() => mix(!palettes)}>
+              Paletas
+            </Button>
             <Button onClick={shot}>↓ PNG</Button>
             {mime && (
               <Button aria-pressed={movie} onClick={() => video()}>

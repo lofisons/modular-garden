@@ -34,7 +34,7 @@ Los tres ejemplos vienen dentro del instrumento y en la carpeta `ejemplos` del Z
 | [Panel de sonido](MANUAL.md#sound) | Elegir timbres, mover el contorno de volumen y conectar las fuentes al filtro, el eco, la sala o la salida directa. |
 | [Cultivo](MANUAL.md#growth) | Guardar la parte que te gusta y variar las demás. Conectar una modulación o grabar con el dedo un recorrido de filtro y eco. |
 | [Sesión](MANUAL.md#session) | Guardar semillas, combinar escenas, lanzar cambios a tiempo y recuperar el audio o las notas recientes. |
-| [Invernadero](MANUAL.md#watch) | Ver la interpretación en tres formatos, con cuatro tintas o los colores de tu acabado, guardar una imagen o grabar un vídeo con el sonido del máster. |
+| [Invernadero](MANUAL.md#watch) | Ver la interpretación en tres formatos, con las paletas de lofisounds o tu propia mezcla, guardar una imagen o grabar un vídeo con el sonido del máster. |
 
 **Manual** deja una pista en tus manos. **Loop** repite lo que grabaste. **Follow** escucha la armonía compartida. **Grow** varía la frase según la semilla y tus límites. **Arp** en Lead recorre las notas del acorde. Una pista con tu propio patrón mantiene las notas que escribiste.
 
@@ -45,7 +45,8 @@ Los tres ejemplos vienen dentro del instrumento y en la carpeta `ejemplos` del Z
 - **Cosecha** conserva hasta 160 segundos del máster en memoria. Para rescatar una vuelta aunque hayas parado tarde, elige **A compás**. Se toman hasta 32 compases completos del reloj. El WAV respeta los cambios de tempo y las notas se ajustan al tempo del jardín. **Libre** recorta hacia atrás desde el último instante y funciona sin reloj. Guarda el audio antes de volver a tocar después de detener. La copia editable recupera las notas con los sonidos actuales. El WAV en vivo conserva el audio capturado. Si el navegador pierde fragmentos bajo carga, Cosecha avisa cuántos milisegundos faltaron y conserva el pulso con silencio. Para una mezcla del patrón o la canción sin depender del tiempo real, elige **Mezcla WAV**.
 - **Mezcla WAV** vuelve a tocar el patrón o una selección de escenas. Admite ocho minutos, estéreo a 44.1 kHz y 16 bits, con 2.5 segundos extra para las colas. El ajuste de pico a −1 dB es opcional. **Pistas ZIP** da cinco WAV alineados hasta cuatro minutos. El compresor de la mezcla puede hacer que su suma difiera del máster. **Archivo MIDI** exporta notas, velocidades, tempos y marcas de escena.
 - **Web MIDI** requiere permiso y un navegador compatible. Prueba Chrome o Edge por HTTPS o localhost. Puedes tocar con pantalla, ratón o teclado sin controlador.
-- Al pie eliges el acabado del instrumento, **Plata**, **Orchid** o **Frosted**. El cambio se guarda solo en este instrumento. **Tema** lo lleva a la grabación en Invernadero.
+- Al pie eliges el acabado del instrumento, **Niwa**, **Plata**, **Orchid** o **Frosted**. El cambio viste solo el instrumento.
+- **Invernadero** es impresión de lofisounds. En **Paletas** eliges entre todas las suyas, claras y oscuras, o mezclas papel, tinta y acento. Esa elección se guarda aparte y es la que sale en imágenes y vídeos.
 - En **Invernadero** deja visible la pestaña mientras grabas. **Ligero** reduce la imagen y conserva el mismo audio. En horizontal puedes elegir 1920 × 1080 o 1280 × 720. El navegador determina si ofrece WebM o MP4. Para tomas largas usa la pantalla completa con una capturadora. Los clips se cierran alrededor de 240 MB.
 
 ## Quick start in English

@@ -266,6 +266,7 @@ export function GardenPanel({
               <button
                 key={i}
                 aria-pressed={current?.name === c.name}
+                data-root={c.name[0]}
                 className="ka-pad"
                 onClick={() => hit(c)}
               >
@@ -434,6 +435,7 @@ export function GardenPanel({
                     return (
                       <button
                         key={i}
+                        data-root={c?.name[0]}
                         disabled={!c}
                         aria-pressed={replace === i}
                         className={

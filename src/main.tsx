@@ -32,6 +32,8 @@ import "./jp.css";
 import "./garden.css";
 import "./screens.css";
 import "./stage.css";
+import "./niwa.css";
+import "./print.css";
 
 const views = [
   "Bloom en vivo",
@@ -423,26 +425,6 @@ function App() {
     <main className={stage ? "onStage" : undefined}>
       <header>
         <div className="title">
-          <svg viewBox="-35 -35 70 70" aria-hidden="true">
-            {Array.from({ length: 8 }, (_, i) => (
-              <ellipse
-                key={i}
-                rx="10"
-                ry="16"
-                cy="-16"
-                transform={"rotate(" + 45 * i + ")"}
-                stroke="currentColor"
-                strokeWidth="2.3"
-                fill="none"
-              />
-            ))}
-            <circle
-              r="6"
-              fill="var(--peach)"
-              stroke="currentColor"
-              strokeWidth="2"
-            />
-          </svg>
           <div>
             <h1>Modular Garden</h1>
             <small lang="ja">モジュラーガーデン</small>
@@ -720,7 +702,6 @@ function App() {
         <Greenhouse
           {...props}
           paused={paused}
-          themeColors={look.colors}
           close={() => screen(false)}
           book={book}
           scene={scene}

@@ -8,46 +8,8 @@ import { cellAt } from "./score";
 import { empty, chordAt, gainFor, names } from "./roots";
 import { duration, lengthOf, type Book } from "./project";
 import type { Player } from "./player";
+import type { Print } from "./Prints";
 
-export const prints = {
-  Papel: [
-    "#f8ebd7",
-    "#2119c4",
-    "#f47e32",
-    "#5caef2",
-    "#e2a0d8",
-    "#12ad70",
-    "#efa68d",
-  ],
-  Ultramar: [
-    "#2119c4",
-    "#fff4df",
-    "#ff933d",
-    "#7ecbff",
-    "#e2a0d8",
-    "#59e5a6",
-    "#efa68d",
-  ],
-  Ume: [
-    "#fbe5e3",
-    "#6b174c",
-    "#f4683f",
-    "#6f9ee7",
-    "#e792bd",
-    "#34927a",
-    "#ffa67e",
-  ],
-  Pino: [
-    "#e9f2dc",
-    "#104b44",
-    "#f17136",
-    "#57b6ae",
-    "#d58bb3",
-    "#87be52",
-    "#f6b682",
-  ],
-};
-export type Palette = keyof typeof prints | "Tema";
 type Box = [number, number, number];
 export type Layout = "16:9" | "1:1" | "9:16";
 type LayoutSpec = {
@@ -95,9 +57,7 @@ export type RoomState = {
   tick: number;
   scene: number;
   player: Player;
-  palette: Palette;
-  themeColors?: string[];
-  themeDark?: boolean;
+  print: Print;
   layout: Layout;
   still: boolean;
 };
@@ -135,6 +95,7 @@ function grain(g: CanvasRenderingContext2D, ink: string, paper: string) {
 export function createRoom(canvas: HTMLCanvasElement) {
   const g = canvas.getContext("2d", { alpha: false })!;
   const flora = new Flora();
+  let colors: string[] | undefined;
   let paper = "",
     ink = "",
     orange = "",
@@ -673,9 +634,7 @@ export function createRoom(canvas: HTMLCanvasElement) {
     line(744, 92, 744, 374);
     drums(p, voices, tick);
     contour(p, player);
-    const reversed =
-      state.palette === "Ultramar" ||
-      (state.palette === "Tema" && state.themeDark);
+    const reversed = state.print.dark;
     const lcd = reversed ? paper : ink;
     const lit = reversed ? ink : paper;
     box(358, 92, 364, 281, lcd);
@@ -757,17 +716,14 @@ export function createRoom(canvas: HTMLCanvasElement) {
     }
   }
   function draw(state: RoomState) {
-    const { palette, layout, player } = state;
+    const { print, layout, player } = state;
     if (lastEngine !== player.engine) {
       meter?.close();
       lastEngine = player.engine;
       meter = lastEngine?.meters();
     }
-    const colors =
-      palette === "Tema"
-        ? (state.themeColors ?? prints.Papel)
-        : prints[palette];
-    if (paper !== colors[0] || ink !== colors[1]) {
+    if (colors !== print.colors) {
+      colors = print.colors;
       [paper, ink, orange, blue, pink, green, peach] = colors;
       texture = grain(g, ink, paper);
     }

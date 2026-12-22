@@ -37,7 +37,7 @@ La raíz y la escala orientan las notas nuevas. Los BPM marcan la velocidad. Esc
 
 **Si te pierdes**
 
-**Deshacer** vuelve un cambio atrás. La flecha a la derecha lo recupera. Con **Esc** puedes cortar el sonido. Al pie eliges el acabado del instrumento, **Plata**, **Orchid** o **Frosted**.
+**Deshacer** vuelve un cambio atrás. La flecha a la derecha lo recupera. Con **Esc** puedes cortar el sonido. Al pie eliges el acabado del instrumento, **Niwa**, **Plata**, **Orchid** o **Frosted**.
 
 ### Pruébalo
 
@@ -367,7 +367,7 @@ El pedal CC64 sostiene. En Bloom puedes asignar modificadores y Hold. En Jardín
 
 **Formato y tinta**
 
-Elige **16:9**, **1:1** o **9:16** y una tinta. **Tema** trae los colores del acabado que elegiste en el instrumento. **Ligero** reduce el tamaño del video y conserva el audio. **PNG** guarda la imagen sin controles.
+Elige **16:9**, **1:1** o **9:16** y abre **Paletas** para cambiar la tinta o mezclar la tuya. **Ligero** reduce el tamaño del video y conserva el audio. **PNG** guarda la imagen sin controles.
 
 **Grabar**
 
@@ -380,7 +380,7 @@ Usa **Pantalla completa**. Pulsa la ilustración para mostrar u ocultar la barra
 ### Pruébalo
 
 1. Abre **Sesión → Café al sol** y entra a **Invernadero** con la canción detenida.
-2. Elige **16:9** y **Ultramar**. Pulsa **Vídeo de canción**. Deja visible la pestaña.
+2. Elige **16:9**. En **Paletas** abre **Oscuras** y toca **lofisons**. Pulsa **Vídeo de canción**. Deja visible la pestaña.
 3. Busca el archivo en tus descargas. Prueba después con una sesión tuya y otra paleta.
 
 > El navegador decide si puede grabar WebM o MP4. El clip se cierra al llegar a unos 240 MB. Para una sesión larga usa la pantalla con OBS.

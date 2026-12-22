@@ -12,7 +12,7 @@ writeNotices(target);
 const template = readFileSync("tools/worker.js", "utf8");
 const home = readFileSync(target + "index.html", "utf8").replace(
   "</head>",
-  '<link rel="manifest" href="./manifest.webmanifest"/>\n    <link rel="apple-touch-icon" href="./flower-192.png"/>\n  </head>',
+  '<link rel="manifest" href="./manifest.webmanifest"/>\n    <link rel="apple-touch-icon" href="./garden-192.png"/>\n  </head>',
 );
 writeFileSync(target + "index.html", home);
 const files = readdirSync("tools/web");

@@ -1,0 +1,81 @@
+/* The film is lofisounds': its schemes and its pixel face for the screens. */
+@font-face {
+  font-family: "Geist Pixel";
+  src: url("../node_modules/@lofisons/kinu/tipografia/geist-pixel.woff2")
+    format("woff2");
+}
+.prints {
+  display: grid;
+  gap: 10px;
+  max-width: 1060px;
+  margin: 0 auto 12px;
+  text-align: left;
+}
+.prints .line {
+  min-height: 36px;
+}
+.prints input[type="color"] {
+  width: 44px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.prints [role="alert"] {
+  color: var(--alert);
+}
+.printCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 8px;
+  max-height: 34vh;
+  padding: 4px;
+  overflow-y: auto;
+}
+.printCards button {
+  display: grid;
+  gap: 8px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 0;
+  background: var(--p);
+  color: var(--k);
+  box-shadow: inset 0 0 0 2px var(--k);
+  text-align: left;
+  cursor: pointer;
+}
+.printCards button[aria-pressed="true"] {
+  outline: 3px solid var(--ink);
+  outline-offset: 1px;
+}
+.printCards button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+.printCards b {
+  overflow: hidden;
+  font: 600 12px/1.2 var(--font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.printCards span {
+  display: flex;
+}
+.printCards i {
+  flex: 1;
+  height: 9px;
+}
+@media (max-width: 760px) {
+  .printCards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    max-height: 26vh;
+  }
+}
+@media (max-height: 530px) {
+  .printCards {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 108px;
+    overflow: auto hidden;
+  }
+}
