@@ -1,0 +1,52 @@
+# Claude Code · Modular Garden
+
+Empieza por [la brújula y la hoja de ruta](ROADMAP.md), el [manual](MANUAL.md) y el [historial](CHANGELOG.md). La edición web 0.9.0 ya funciona en [lofisons.com](https://lofisons.com/modular-garden/app/). Algunas secciones del roadmap describen versiones anteriores o propuestas. Verifica el código antes de implementar una función desde cero.
+
+## Antes de editar
+
+Abre Sesión → Café al sol → Tocar canción. Espera la entrada del ritmo y cambia el bajo. Vuelve a Bloom en vivo y toca E + 1, añade F y luego S. Guarda una semilla, ábrela de nuevo y recupera una vuelta desde Cosecha. Registra qué interrumpió la interpretación. Cada cambio debería mejorar al menos una de estas experiencias.
+
+- ¿Hace más placentero tocar?
+- ¿Hace más interesante escuchar?
+- ¿Hace más hermoso observar?
+
+El instrumento público debe poder tocarse sin cuenta, conexión, controlador, agente ni modelo. Mantén la geometría y las paletas de lofisounds, controles táctiles, atajos y navegación por teclado. Conserva los proyectos de usuarios y su biblioteca local.
+
+## Mapa de trabajo
+
+| Área | Dónde empezar | Prueba de salida |
+| --- | --- | --- |
+| Acordes y acompañamiento | src/Bloom.tsx, roots.ts, harmony.ts, score.ts | Cambiar acorde en directo, alternar Manual, Follow y Grow y respetar las pistas bloqueadas. |
+| Ritmos y arreglos | rhythm.ts, Drums.tsx, RollEditor.tsx, Session.tsx, motion.ts | Hacer un arreglo de más de ocho compases y cambiar de escena sin notas colgadas. |
+| Sonido y grabación | engine.ts, player.ts, instruments.ts, harvest.ts, exports.ts | Comparar la interpretación con el WAV, incluidos silencios y colas. Comprobar que el máster se graba sin micrófono. |
+| Semillas y documentación | project.ts, files.ts, examples.ts, lessons.json | Abrir un .garden anterior, exportarlo y volverlo a abrir. Conservar enlaces existentes y regenerar la guía si cambian los pasos. |
+| MIDI e imagen | midi.ts, Hands.tsx, Greenhouse.tsx, webm.ts | Desconectar el controlador durante una nota. Comprobar la sincronía de imagen y audio al final de la toma. |
+
+Los archivos de la tabla están en src/. Añade pruebas de regresión en tests/ y usa tools/ para flujos del navegador.
+
+## Trabajo propuesto, en orden
+
+1. **First Harvest, 1.0.** Terminar las cinco piezas del EP de ROADMAP.md. Guardar una semilla editable por tema. Usar los problemas encontrados al tocar para priorizar timbres, dinámica, articulación, armonía y MIDI. Una segunda persona debería poder abrir cada semilla y modificar una parte sin perder las demás.
+2. **Escritorio y plugins.** Separar el plan musical del reloj y la salida Web Audio. Crear pruebas con las mismas semillas, tempos y eventos antes de elegir un motor nativo. Probar primero una aplicación independiente y luego VST3 y CLAP. Integrar transporte del anfitrión, restauración de estado, MIDI de entrada y salida y buses por pista. Verificar el exportador MIDI existente. Probar un sintetizador externo y reabrir el proyecto del DAW.
+3. **M-VAVE FM1.** Empezar por MIDI Learn y los mensajes documentados del equipo. Probar acordes, inversiones, cambios de pista, filtros, crecimiento y escenas sin mirar la pantalla. Guardar un mapa y dibujar una plantilla imprimible. Validar con hardware antes de prometer compatibilidad. Mantener el firmware fuera de esta etapa.
+4. **Lowkey.** Capturar eventos ejecutados y sus posiciones de muestra junto al máster y la semilla. Empezar con una toma y un cambio de tempo. Comparar primer y último ataque en Lowkey, añadir controles, cables y escenas y conservar la reproducción determinista. Reutilizar el renderizador y el diseño de Invernadero.
+5. **Laboratorio privado.** Mantener The Gardener, la integración de agentes, Radio y los experimentos opcionales en un entorno independiente. Usar la nota interna de Notion. La prueba de integración es poder retirar todo el laboratorio sin alterar la reproducción, los archivos ni las descargas públicas. No publicar credenciales, prompts ni servicios internos.
+
+## Entregar y comprobar
+
+Usa Node 24 actualizado y la versión de pnpm indicada en cada repo. Requisitos de navegador y empaquetado en README.md. Trabaja con clones hermanos de modular-garden y lofisons.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm audit
+pnpm test
+pnpm test:ui
+# Si cambian lecciones, instrucciones o versión, ejecuta pnpm guide antes de empaquetar.
+pnpm package
+sha256sum -c SHA256SUMS
+pnpm test:browser
+```
+
+Revisa los ZIP, las licencias, las semillas y los cambios de versión. Sigue [la guía de integración de lofisons](https://github.com/lofisons/lofisons/blob/main/CLAUDE.md) para copiar la distribución, compilar Astro y comprobar Cloudflare Pages. El Site de ChatGPT es una copia privada separada. Actualizar GitHub no lo modifica.
+
+Después de verificar el despliegue y desde este repo, ejecuta `GARDEN_URL=https://lofisons.com/modular-garden/app/ node tools/hosted.mjs`. Si el navegador administrado restringe file://, usa ISOLATE_HTML=1 para probar el HTML en un origen aislado y deja constancia de esa diferencia. Prueba también el acceso directo a #seed=cafe y #manual. Documenta lo observado y distingue las pruebas automatizadas de las sesiones musicales con personas.
