@@ -34,6 +34,7 @@ import "./components/lofisounds/lofisounds.css";
 import "./components/lofisounds/ui.css";
 import "./style.css";
 import "./web.css";
+import "./kinu.css";
 
 const views = [
   "Bloom en vivo",

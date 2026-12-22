@@ -3,6 +3,7 @@ const scripts = [
   "live",
   "ensemble",
   "smoke",
+  "patchbay",
   "garden",
   "motion",
   "roll",

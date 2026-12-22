@@ -10,6 +10,7 @@ import { Knob } from "./components/lofisounds/react/Knob";
 import { Keys } from "./components/lofisounds/react/Keys";
 import { Envelope } from "./components/lofisounds/react/Envelope";
 import { Monitor } from "./Monitor";
+import { Jack, Lead } from "./PatchLead";
 import { inputs, sources, note, phrase, route } from "./music";
 const hues = ["orange", "sky", "pink", "green"];
 const tone = (i: number) =>
@@ -108,12 +109,26 @@ function Patchbay({
           choose(null);
         }}
       >
+        <div className="kinuLead" style={tone(0)}>
+          <Lead
+            from={6.25}
+            to={
+              drag !== null && chosen === 0
+                ? drag
+                : routes[0] < 0
+                  ? null
+                  : (4 + routes[0] + 0.5) * 12.5
+            }
+            held={drag !== null && chosen === 0}
+          />
+        </div>
         <svg
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
           aria-hidden="true"
         >
           {routes.map((d, i) => {
+            if (i === 0) return null;
             const moving = drag !== null && chosen === i;
             if (d < 0 && !moving) return null;
             const x = (i + 0.5) * 12.5,
@@ -164,7 +179,11 @@ function Patchbay({
               }}
             >
               {name}
-              <i className={attached ? "plug" : ""} />
+              {c === 0 ? (
+                <Jack direction={i < 4 ? "out" : "in"} connected={attached} />
+              ) : (
+                <i className={attached ? "plug" : ""} />
+              )}
             </button>
           );
         })}

@@ -259,7 +259,7 @@ footer {
   line-height: 14px;
   touch-action: none;
 }
-.jacks i {
+.jacks button > i {
   width: 24px;
   height: 24px;
   border-radius: 100%;
@@ -268,17 +268,18 @@ footer {
   display: grid;
   place-items: center;
 }
-.jacks i:after {
+.jacks button > i:after {
   content: "";
   width: 9px;
   height: 9px;
   background: currentColor;
   border-radius: 100%;
 }
-.jacks i.plug {
+.jacks button > i.plug {
   background: var(--tone);
 }
-.jacks :is(button:hover, [aria-pressed="true"]) i {
+.jacks :is(button:hover, [aria-pressed="true"]) > i,
+.jacks :is(button:hover, [aria-pressed="true"]) .kh-socket {
   outline: 2px solid;
   outline-offset: 2px;
 }

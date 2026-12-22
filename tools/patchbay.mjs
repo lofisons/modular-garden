@@ -1,0 +1,272 @@
+// The Kinu pilot in the patch bay. HTML=<file> compares another build,
+// SHOTS=<dir> keeps the screenshots and OLD=1 skips the checks of the new parts.
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+import { mkdirSync } from "node:fs";
+
+const html = process.env.HTML ?? "dist/Modular-Garden.html";
+const shots = process.env.SHOTS ?? "dist/patchbay";
+const kinu = !process.env.OLD;
+mkdirSync(shots, { recursive: true });
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM,
+  args: ["--no-sandbox", "--autoplay-policy=no-user-gesture-required"],
+});
+
+async function open(options) {
+  const context = await browser.newContext(options);
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  // Everything but the document itself is refused, like opening it offline.
+  await page.route("**/*", (r) =>
+    r.request().url() === "http://localhost/"
+      ? r.fulfill({ path: html, contentType: "text/html" })
+      : /^(data|blob):/.test(r.request().url())
+        ? r.continue()
+        : r.abort(),
+  );
+  await page.goto("http://localhost/");
+  await page.evaluate(() => document.fonts.ready);
+  page.setDefaultTimeout(4000);
+  await page
+    .locator(".bar select")
+    .first()
+    .selectOption({ label: "Jardín de lluvia" });
+  await page.getByRole("button", { name: /Panel de sonido/ }).first().click();
+  const jack = (i) => page.locator(`[data-jack="${i}"]`);
+  await jack(0).scrollIntoViewIfNeeded();
+  const labels = () =>
+    page
+      .locator("[data-jack]")
+      .evaluateAll((all) => all.map((n) => n.getAttribute("aria-label")));
+  // Every lead is drawn once, by the canvas or by the SVG.
+  const leads = async () => {
+    const routed = (await labels()).slice(0, 4).filter((s) => !/libre/.test(s));
+    const svg = await page.locator(".jacks svg g").count();
+    const painted = await page
+      .locator(".jacks canvas")
+      .evaluateAll((all) =>
+        all.map((c) =>
+          c
+            .getContext("2d")
+            .getImageData(0, 0, c.width, c.height)
+            .data.some((v) => v),
+        ),
+      );
+    assert.equal(svg + painted.filter(Boolean).length, routed.length);
+    if (kinu) assert.equal(painted.length, 1);
+    if (kinu)
+      assert.equal(
+        await page.locator('.jacks .kh-socket[data-connected="true"]').count(),
+        /libre/.test((await labels())[0]) ? 0 : 2,
+      );
+  };
+  const shot = (name) =>
+    page.locator(".bay").screenshot({ path: `${shots}/${name}.png` });
+  return { page, jack, labels, leads, shot, errors, context };
+}
+const centre = async (jack) => {
+  const b = await jack.boundingBox();
+  return [b.x + b.width / 2, b.y + 31];
+};
+
+async function desktop() {
+  const t = await open({
+    viewport: { width: 1320, height: 960 },
+    deviceScaleFactor: 2,
+  });
+  const { page, jack, labels, leads, shot } = t;
+  const start = await labels();
+  assert.match(start[0], /FILTRO|VCF/);
+  await leads();
+  await shot("reposo");
+
+  // Pick a destination first, then the source. Occupied jacks trade leads.
+  await jack(6).click();
+  assert.equal(await jack(6).getAttribute("aria-pressed"), "true");
+  await shot("eleccion");
+  await jack(0).click();
+  assert.match((await labels())[0], /SALA/);
+  assert.match((await labels())[1], /conectado/);
+  assert.equal(new Set((await labels()).slice(0, 4)).size, 4);
+  await leads();
+  await shot("intercambio");
+  const undo = page.getByRole("button", { name: /Deshacer/ }).first();
+  await undo.click();
+  assert.deepEqual(await labels(), start);
+  await leads();
+
+  // Keyboard only.
+  await jack(0).focus();
+  await page.keyboard.press("Enter");
+  assert.match(await page.locator(".bay [aria-live]").innerText(), /elige/);
+  await jack(5).focus();
+  await shot("foco");
+  await page.keyboard.press("Space");
+  assert.match((await labels())[0], /ECO/);
+  await leads();
+  await undo.click();
+  assert.deepEqual(await labels(), start);
+
+  // A canceled drag and a drop outside leave the lead where it was.
+  const [x, y] = await centre(jack(0));
+  const [u, v] = await centre(jack(5));
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(u, v + 20, { steps: 6 });
+  await leads();
+  await shot("arrastre");
+  await jack(0).dispatchEvent("pointercancel", { pointerId: 1, bubbles: true });
+  await page.mouse.up();
+  assert.deepEqual(await labels(), start);
+  assert.equal(await page.locator('.jacks [aria-pressed="true"]').count(), 0);
+  await leads();
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(u, v + 260, { steps: 6 });
+  await page.mouse.up();
+  assert.deepEqual(await labels(), start);
+  await leads();
+
+  // Unplugged, then back.
+  await jack(0).click();
+  await jack(4).click();
+  assert.match((await labels())[0], /libre/);
+  await leads();
+  await shot("libre");
+  await undo.click();
+  assert.deepEqual(await labels(), start);
+
+  if (kinu) {
+    // The painted lead reaches the centre of both sockets.
+    const ends = await page.evaluate(() => {
+      const c = document.querySelector(".jacks canvas");
+      const r = c.getBoundingClientRect();
+      const g = c.getContext("2d");
+      return [...document.querySelectorAll(".jacks .kh-socket")]
+        .filter((n) => n.dataset.connected === "true")
+        .map((n) => {
+          const b = n.getBoundingClientRect();
+          const k = c.width / r.width;
+          return g.getImageData(
+            (b.x + b.width / 2 - r.x) * k,
+            (b.y + b.height / 2 - r.y) * k + 2,
+            1,
+            1,
+          ).data[3];
+        });
+    });
+    assert.equal(ends.length, 2);
+    assert(ends.every((a) => a > 0), "lead misses a socket: " + ends);
+    // Kinu's art is inside the document.
+    assert.match(
+      await page
+        .locator(".jacks .kh-socket")
+        .first()
+        .evaluate((n) => getComputedStyle(n).backgroundImage),
+      /^url\("data:image\/webp/,
+    );
+  }
+
+  // Replug in the middle of the performance.
+  await page.getByText(/Tocar/).first().click();
+  await page.waitForTimeout(700);
+  const flower = page.locator(".display canvas");
+  const picture = () =>
+    flower.evaluate((c) => {
+      const d = c.getContext("2d").getImageData(0, 0, 900, 540).data;
+      let h = 0;
+      for (let i = 0; i < d.length; i += 4) h = (h * 31 + d[i + 3]) | 0;
+      return h;
+    });
+  const frames = page.evaluate(
+    () =>
+      new Promise((done) => {
+        const times = [];
+        const end = performance.now() + 6000;
+        let last = performance.now();
+        requestAnimationFrame(function tick(now) {
+          times.push(now - last);
+          last = now;
+          if (now < end) return requestAnimationFrame(tick);
+          times.sort((a, b) => a - b);
+          const at = (q) => +times[Math.floor(q * (times.length - 1))].toFixed(1);
+          done({ n: times.length, p50: at(0.5), p95: at(0.95), max: at(1) });
+        });
+      }),
+  );
+  const seen = new Set([await picture()]);
+  for (let i = 0; i < 8; i++) {
+    const a = await centre(jack(0));
+    const b = await centre(jack(4 + ((i + 1) % 4)));
+    await page.mouse.move(...a);
+    await page.mouse.down();
+    await page.mouse.move(b[0], b[1] + 15, { steps: 12 });
+    await page.mouse.move(...b);
+    await page.mouse.up();
+    seen.add(await picture());
+    await leads();
+  }
+  console.log("frames", JSON.stringify(await frames));
+  assert(seen.size > 4, "the flower stopped");
+  assert.match(await page.locator(".display").innerText(), /PLAY/);
+  await page.getByText(/Detener/).first().click();
+  assert.deepEqual(t.errors, []);
+}
+
+async function phone() {
+  for (const width of [390, 360, 340, 320]) {
+    const t = await open({
+      viewport: { width, height: 800 },
+      hasTouch: true,
+      isMobile: true,
+      deviceScaleFactor: 2,
+    });
+    const { page, jack, labels, leads, shot } = t;
+    await shot("movil-" + width);
+    const rest = await centre(jack(0));
+    await jack(0).tap();
+    await jack(5).tap();
+    assert.match((await labels())[0], /ECO/);
+    await leads();
+    // One finger.
+    const cdp = await t.context.newCDPSession(page);
+    const touch = (type, points) =>
+      cdp.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: points.map(([x, y]) => ({ x, y })),
+      });
+    const a = await centre(jack(0));
+    const b = await centre(jack(6));
+    const drag = async () => {
+      await touch("touchStart", [a]);
+      for (let i = 1; i <= 6; i++)
+        await touch("touchMove", [[a[0] + ((b[0] - a[0]) * i) / 6, b[1]]]);
+    };
+    await drag();
+    // The hint gets shorter during the gesture. The target must stay put.
+    // In 0.9.0 it moved up and one finger missed it.
+    if (kinu) assert.deepEqual(await centre(jack(0)), rest);
+    await touch("touchCancel", []);
+    assert.match((await labels())[0], /ECO/);
+    await leads();
+    await drag();
+    await touch("touchEnd", []);
+    if (kinu) assert.match((await labels())[0], /SALA/);
+    await leads();
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+      width,
+    );
+    assert.deepEqual(t.errors, []);
+  }
+}
+
+try {
+  await Promise.all([desktop(), phone()]);
+  console.log("patch bay ok", shots);
+} finally {
+  await browser.close();
+}

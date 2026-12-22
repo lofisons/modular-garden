@@ -17,6 +17,9 @@ importers:
       '@fontsource/dela-gothic-one':
         specifier: 5.3.1
         version: 5.3.1
+      '@lofisons/kinu':
+        specifier: file:vendor/lofisons-kinu-0.3.0.tgz
+        version: file:vendor/lofisons-kinu-0.3.0.tgz
       '@ui-sdk/core':
         specifier: 0.1.0-beta.17
         version: 0.1.0-beta.17
@@ -84,6 +87,10 @@ packages:
 
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
+
+  '@lofisons/kinu@file:vendor/lofisons-kinu-0.3.0.tgz':
+    resolution: {integrity: sha512-Sk1LWiftzihMPAlvhsAgFbSwYuALLq9NRt3CYooeiDuCt15E6UrX7pvWyZ9s4z/zQV7Ekoi2rotZTjzUR+2gig==, tarball: file:vendor/lofisons-kinu-0.3.0.tgz}
+    version: 0.3.0
 
   '@napi-rs/wasm-runtime@1.2.6':
     resolution: {integrity: sha512-mRyDmEw9/fCDXCGfL1sbgIw/GUK0PVxRW4YwgPN61F3LQ+fSyoBFarJVzgGyhF6kRzEQZ0FejDqm4WLXSeqQmw==}
@@ -690,6 +697,8 @@ snapshots:
     dependencies:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
+
+  '@lofisons/kinu@file:vendor/lofisons-kinu-0.3.0.tgz': {}
 
   '@napi-rs/wasm-runtime@1.2.6(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)':
     dependencies:
