@@ -95,7 +95,7 @@ function allow(path) {
       const next = path + "/" + child;
       if (
         lstatSync(next).isDirectory() ||
-        /\.(?:ts|tsx|css|json|js|mjs|svg|woff2|png|md|txt|sh|webmanifest)$/.test(
+        /\.(?:ts|tsx|css|json|js|mjs|svg|woff2|png|md|txt|sh|webmanifest|tgz|webp)$/.test(
           next,
         )
       )
@@ -126,6 +126,8 @@ for (const f of [
   "src",
   "tests",
   "tools",
+  "vendor",
+  "docs/kinu.md",
 ])
   allow(f);
 zip(src, name + "-source.zip");

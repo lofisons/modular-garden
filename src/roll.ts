@@ -1,9 +1,16 @@
-import type { RollNote } from "./components/lofisounds/core/grid";
 import type { Patch, Printed } from "./music";
 import { empty, type Hit, type Track } from "./roots";
 import { finishPrint } from "./project";
 import { plan } from "./score";
 
+/** Start and length in beats, pitch in MIDI, velocity from 0 to 1. */
+export type RollNote = {
+  id: string;
+  pitch: number;
+  start: number;
+  length: number;
+  velocity: number;
+};
 let serial = 0;
 const keys = new WeakMap<object, string>();
 function token(event: object) {

@@ -1,6 +1,6 @@
 # Modular Garden
 
-**Sintetizador web de lofisons · 0.9.0**
+**Sintetizador web de lofisons · 0.10.0**
 
 Toca un acorde y escucha cómo lo siguen el bajo y el arpegio. Graba dos compases, cambia el ritmo o deja que una pista invente pequeñas variaciones. Si sonó algo que te gustó, puedes rescatarlo aunque se te haya olvidado pulsar Grabar.
 
@@ -34,7 +34,7 @@ Los tres ejemplos vienen dentro del instrumento y en la carpeta `ejemplos` del Z
 | [Panel de sonido](MANUAL.md#sound) | Elegir timbres, mover el contorno de volumen y conectar las fuentes al filtro, el eco, la sala o la salida directa. |
 | [Cultivo](MANUAL.md#growth) | Guardar la parte que te gusta y variar las demás. Conectar una modulación o grabar con el dedo un recorrido de filtro y eco. |
 | [Sesión](MANUAL.md#session) | Guardar semillas, combinar escenas, lanzar cambios a tiempo y recuperar el audio o las notas recientes. |
-| [Invernadero](MANUAL.md#watch) | Ver la interpretación en tres formatos, con cuatro tintas o tu paleta, guardar una imagen o grabar un vídeo con el sonido del máster. |
+| [Invernadero](MANUAL.md#watch) | Ver la interpretación en tres formatos, con cuatro tintas o los colores de tu acabado, guardar una imagen o grabar un vídeo con el sonido del máster. |
 
 **Manual** deja una pista en tus manos. **Loop** repite lo que grabaste. **Follow** escucha la armonía compartida. **Grow** varía la frase según la semilla y tus límites. **Arp** en Lead recorre las notas del acorde. Una pista con tu propio patrón mantiene las notas que escribiste.
 
@@ -45,7 +45,7 @@ Los tres ejemplos vienen dentro del instrumento y en la carpeta `ejemplos` del Z
 - **Cosecha** conserva hasta 160 segundos del máster en memoria. Para rescatar una vuelta aunque hayas parado tarde, elige **A compás**. Se toman hasta 32 compases completos del reloj. El WAV respeta los cambios de tempo y las notas se ajustan al tempo del jardín. **Libre** recorta hacia atrás desde el último instante y funciona sin reloj. Guarda el audio antes de volver a tocar después de detener. La copia editable recupera las notas con los sonidos actuales. El WAV en vivo conserva el audio capturado. Si el navegador pierde fragmentos bajo carga, Cosecha avisa cuántos milisegundos faltaron y conserva el pulso con silencio. Para una mezcla del patrón o la canción sin depender del tiempo real, elige **Mezcla WAV**.
 - **Mezcla WAV** vuelve a tocar el patrón o una selección de escenas. Admite ocho minutos, estéreo a 44.1 kHz y 16 bits, con 2.5 segundos extra para las colas. El ajuste de pico a −1 dB es opcional. **Pistas ZIP** da cinco WAV alineados hasta cuatro minutos. El compresor de la mezcla puede hacer que su suma difiera del máster. **Archivo MIDI** exporta notas, velocidades, tempos y marcas de escena.
 - **Web MIDI** requiere permiso y un navegador compatible. Prueba Chrome o Edge por HTTPS o localhost. Puedes tocar con pantalla, ratón o teclado sin controlador.
-- Pulsa la muestra de color al pie para elegir una paleta o inventar la tuya en **make your own**. Ajusta el papel (*paper*), la tinta (*ink*) y el acento (*accent*). El cambio se guarda solo en este instrumento. **Seguir a lofisons** recupera la paleta del sitio. Si eliges una tinta distinta de lofisons puedes llevarla a la grabación con **Tema**.
+- Al pie eliges el acabado del instrumento, **Plata**, **Orchid** o **Frosted**. El cambio se guarda solo en este instrumento. **Tema** lo lleva a la grabación en Invernadero.
 - En **Invernadero** deja visible la pestaña mientras grabas. **Ligero** reduce la imagen y conserva el mismo audio. En horizontal puedes elegir 1920 × 1080 o 1280 × 720. El navegador determina si ofrece WebM o MP4. Para tomas largas usa la pantalla completa con una capturadora. Los clips se cierran alrededor de 240 MB.
 
 ## Quick start in English
@@ -64,7 +64,7 @@ pnpm dev
 | Comando | Resultado |
 | --- | --- |
 | `pnpm test` | Pruebas de música, proyectos, MIDI, reloj, mezcla y límites de reproducción. |
-| `pnpm test:ui` | Geometría y comportamiento de los componentes de lofisounds. |
+| `pnpm test:ui` | Geometría de los dibujos propios, la tornamesa, el osciloscopio y el teclado de Invernadero. |
 | `pnpm build` | Compila TypeScript y crea `dist/Modular-Garden.html` con sus fuentes integradas. |
 | `pnpm build:web` | Genera `web-dist/` con rutas relativas, licencias, manifiesto y caché para volver sin conexión. Sirve esa carpeta completa por HTTPS, con barra final en la ruta. |
 | `pnpm test:browser` | Con ambos builds presentes, prueba el instrumento en Chromium. Instala Chromium con `pnpm exec playwright install chromium` o define `CHROMIUM`. Requiere `unzip` y `ffprobe`. |
@@ -87,4 +87,4 @@ Antes de añadir una función, probémosla tocando. Si no mejora ninguna de las 
 
 [Historial de la edición web](CHANGELOG.md) · [Licencia MIT](LICENSE) · lofisons
 
-Los componentes de lofisounds incluyen primitivas de Audio UI bajo su [licencia MIT](src/components/lofisounds/primitives/LICENSE-audio-ui.txt). Los trazos de [Remix Icon 4.8.0](https://www.npmjs.com/package/remixicon/v/4.8.0) se incluyen con [Apache 2.0](src/components/lofisounds/core/LICENSE-remixicon.txt). Las fuentes y demás dependencias mantienen sus propias licencias, incluidas en `NOTICES.txt` en las dos distribuciones.
+La interfaz usa [Kinu](docs/kinu.md), el sistema de diseño de lofisons. El paquete va incluido en `vendor/` con [su aviso](vendor/LICENSE-kinu.txt) y no forma parte de la licencia MIT. Las fuentes y demás dependencias mantienen sus propias licencias, incluidas en `NOTICES.txt` en las dos distribuciones.

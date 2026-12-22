@@ -106,7 +106,7 @@ try {
     .locator(".bar select")
     .first()
     .selectOption({ label: "Nubes de papel" });
-  await page.getByText(/Ultramar/).click();
+  await page.getByRole("button", { name: "Orchid", exact: true }).click();
   await page.setViewportSize({ width: 390, height: 800 });
   await page.screenshot({ path: "dist/mobile.png", fullPage: true });
   assert.equal(

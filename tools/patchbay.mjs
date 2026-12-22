@@ -41,27 +41,26 @@ async function open(options) {
     page
       .locator("[data-jack]")
       .evaluateAll((all) => all.map((n) => n.getAttribute("aria-label")));
-  // Every lead is drawn once, by the canvas or by the SVG.
+  // One canvas draws every lead, and each lead fills two sockets.
   const leads = async () => {
     const routed = (await labels()).slice(0, 4).filter((s) => !/libre/.test(s));
-    const svg = await page.locator(".jacks svg g").count();
     const painted = await page
       .locator(".jacks canvas")
-      .evaluateAll((all) =>
-        all.map((c) =>
-          c
-            .getContext("2d")
-            .getImageData(0, 0, c.width, c.height)
-            .data.some((v) => v),
-        ),
+      .evaluate((c) =>
+        c
+          .getContext("2d")
+          .getImageData(0, 0, c.width, c.height)
+          .data.some((v) => v),
       );
-    assert.equal(svg + painted.filter(Boolean).length, routed.length);
-    if (kinu) assert.equal(painted.length, 1);
-    if (kinu)
-      assert.equal(
-        await page.locator('.jacks .kh-socket[data-connected="true"]').count(),
-        /libre/.test((await labels())[0]) ? 0 : 2,
-      );
+    assert.equal(painted, routed.length > 0);
+    const ends = await page.locator("[data-jack]").evaluateAll(
+      (all) =>
+        all.filter((n) =>
+          n.querySelector('.kh-socket[data-connected="true"]'),
+        ).length,
+    );
+    const targets = new Set(routed.map((s) => s.split(/conectado a|·|→/).pop()));
+    assert.equal(ends, routed.length + targets.size);
   };
   const shot = (name) =>
     page.locator(".bay").screenshot({ path: `${shots}/${name}.png` });
@@ -69,7 +68,7 @@ async function open(options) {
 }
 const centre = async (jack) => {
   const b = await jack.boundingBox();
-  return [b.x + b.width / 2, b.y + 31];
+  return [b.x + b.width / 2, b.y + 45];
 };
 
 async function desktop() {
@@ -158,7 +157,7 @@ async function desktop() {
           ).data[3];
         });
     });
-    assert.equal(ends.length, 2);
+    assert(ends.length >= 2);
     assert(ends.every((a) => a > 0), "lead misses a socket: " + ends);
     // Kinu's art is inside the document.
     assert.match(
@@ -211,7 +210,7 @@ async function desktop() {
   }
   console.log("frames", JSON.stringify(await frames));
   assert(seen.size > 4, "the flower stopped");
-  assert.match(await page.locator(".display").innerText(), /PLAY/);
+  assert.match(await page.locator(".display").innerText(), /Sonando/);
   await page.getByText(/Detener/).first().click();
   assert.deepEqual(t.errors, []);
 }

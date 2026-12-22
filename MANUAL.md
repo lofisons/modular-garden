@@ -37,7 +37,7 @@ La raíz y la escala orientan las notas nuevas. Los BPM marcan la velocidad. Esc
 
 **Si te pierdes**
 
-**Deshacer** vuelve un cambio atrás. La flecha a la derecha lo recupera. Con **Esc** puedes cortar el sonido. Para cambiar la tinta pulsa la muestra de color al pie. **Seguir a lofisons** recupera el tema del sitio.
+**Deshacer** vuelve un cambio atrás. La flecha a la derecha lo recupera. Con **Esc** puedes cortar el sonido. Al pie eliges el acabado del instrumento, **Plata**, **Orchid** o **Frosted**.
 
 ### Pruébalo
 
@@ -159,7 +159,7 @@ Pulsa su cuadro y elige otro acorde o una pausa. **Quitar** borra el seleccionad
 
 **Mezcla**
 
-El deslizador cambia el nivel. La columna a su lado mide la señal. **Pan** la mueve entre izquierda y derecha. **M** silencia una pista y **S** deja sonar solo las elegidas.
+El fader cambia el nivel. La columna a su lado mide la señal. La perilla de arriba la mueve entre izquierda y derecha. **M** silencia una pista y **S** deja sonar solo las elegidas.
 
 **Patrón**
 
@@ -167,7 +167,7 @@ Elige de 1 a 64 **Pasos** y su duración. **Giro** cambia la dirección, **Inici
 
 **Piano roll**
 
-Toca un espacio para escribir. Arrastra una nota para moverla o su borde derecho para alargarla. La barra inferior ajusta la fuerza. Supr elimina la elegida.
+Con **Escribir**, toca un espacio y arrastra para darle duración a la nota. Muévela con el dedo o alarga su borde derecho. En **VEL** ajustas la fuerza. **Borrar** o Supr elimina la elegida.
 
 ### Pruébalo
 
@@ -367,7 +367,7 @@ El pedal CC64 sostiene. En Bloom puedes asignar modificadores y Hold. En Jardín
 
 **Formato y tinta**
 
-Elige **16:9**, **1:1** o **9:16** y una tinta. Si usas otra paleta en el instrumento, **Tema** trae esos colores. **Ligero** reduce el tamaño del video y conserva el audio. **PNG** guarda la imagen sin controles.
+Elige **16:9**, **1:1** o **9:16** y una tinta. **Tema** trae los colores del acabado que elegiste en el instrumento. **Ligero** reduce el tamaño del video y conserva el audio. **PNG** guarda la imagen sin controles.
 
 **Grabar**
 
@@ -389,4 +389,4 @@ Usa **Pantalla completa**. Pulsa la ilustración para mostrar u ocultar la barra
 
 Toca la pantalla para activar el audio. Revisa el volumen del dispositivo y el Máster. Si falta una sola pista, mira su nivel, M, S, el modo y su cable. Si las letras no disparan notas, sal de los campos de texto y selectores. Elige una pista y vuelve a tocar. Guarda una copia .garden antes de cambiar de equipo o borrar datos del navegador.
 
-lofisons · Modular Garden web 0.9.0
+lofisons · Modular Garden web 0.10.0

@@ -130,9 +130,9 @@ try {
     .setInputFiles("dist/harvest.wav");
   await page.getByLabel("Recortar muestra", { exact: true }).first().waitFor();
   await page
-    .locator("[data-slot=step-lane]")
+    .locator(".beatGrid .kps-steps")
     .last()
-    .locator('[data-slot="step"]')
+    .locator(".kps-step")
     .first()
     .click();
   await page.getByLabel("Condición del golpe").selectOption("4");

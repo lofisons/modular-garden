@@ -1,9 +1,7 @@
 import { useEffect, useState, useRef } from "react";
-import { XYPad } from "./components/lofisounds/react/XYPad";
-import { Button } from "./components/lofisounds/react/ui/keys";
+import { Button, Plane } from "./kinu/parts";
 import { Trace, center, locate, type Point } from "./motion";
 import type { PanelProps } from "./kit";
-const display = (v: number, unit: string) => (v > 0 ? "+" : "") + v + unit;
 export function TracePad({ p, player, change, toggle, tick }: PanelProps) {
   const m = p.motion;
   const [bars, span] = useState(m?.bars ?? 2);
@@ -82,24 +80,15 @@ export function TracePad({ p, player, change, toggle, tick }: PanelProps) {
   const at =
     m?.enabled && clock ? (position % (16 * m.bars)) / (16 * m.bars) : 0;
   return (
-    <section className="trace">
-      <div className="caption">
-        <b>04 / TRAZO X · Y</b>
-        <span>VCF × ECHO</span>
-      </div>
+    <section className="ka-rack trace">
+      <header className="ka-strip">
+        <h2>Trazo X · Y</h2>
+      </header>
       <div className="strokeGrid">
-        <XYPad
+        <Plane
           value={visible}
-          label="Movimiento de corte y eco"
-          xLabel="Corte"
-          yLabel="Eco"
-          format={(axis, value) =>
-            axis === "x"
-              ? display(Math.round((value - 0.5) * 60) / 10, " oct.")
-              : display(Math.round((value - 0.5) * 100), "%")
-          }
-          onValueChange={touch}
-          onValueCommitted={() => {
+          onMove={touch}
+          onDone={() => {
             if (!session.current) {
               player.engine?.touch();
               set(undefined);
@@ -111,6 +100,7 @@ export function TracePad({ p, player, change, toggle, tick }: PanelProps) {
             <label>
               Compases
               <select
+                className="ka-select"
                 value={bars}
                 aria-label="Duración del trazo"
                 disabled={recording}
@@ -142,8 +132,8 @@ export function TracePad({ p, player, change, toggle, tick }: PanelProps) {
           </div>
           <p>
             {recording
-              ? "Mueve el cuadro hasta que se llene la barra. Mantén esta vista abierta."
-              : "Arrastra el cuadro hacia la derecha para abrir el filtro y hacia arriba para sumar eco. Graba el recorrido para repetirlo al tempo de tu sesión."}
+              ? "Mueve el punto hasta que se llene la barra. Mantén esta vista abierta."
+              : "Arrastra el punto hacia la derecha para abrir el filtro y hacia arriba para sumar eco. Graba el recorrido para repetirlo al tempo de tu sesión."}
           </p>
           <svg
             viewBox="0 0 480 46"
@@ -158,7 +148,7 @@ export function TracePad({ p, player, change, toggle, tick }: PanelProps) {
                   key={key}
                   strokeWidth="1.8"
                   fill="none"
-                  stroke={key === "x" ? "currentColor" : "var(--orange)"}
+                  stroke={key === "x" ? "var(--ice)" : "var(--peach)"}
                   opacity={m.enabled ? 1 : 0.55}
                   points={m.path
                     .map(
@@ -169,7 +159,7 @@ export function TracePad({ p, player, change, toggle, tick }: PanelProps) {
                 />
               ))}
             {recording ? (
-              <rect fill="var(--orange)" width={elapsed * 480} height="46" />
+              <rect fill="var(--peach)" width={elapsed * 480} height="46" />
             ) : (
               m?.enabled && (
                 <path

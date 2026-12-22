@@ -69,8 +69,8 @@ try {
     await page.waitForTimeout(80);
   };
   const modifier = await finger(page.locator(".modifiers button").nth(2), 1),
-    c = await finger(page.locator('[data-live-key="48"]'), 2),
-    f = await finger(page.locator('[data-live-key="53"]'), 2),
+    c = await finger(page.locator('[data-note="48"]'), 2),
+    f = await finger(page.locator('[data-note="53"]'), 2),
     ninth = await finger(page.locator(".modifiers button").last(), 3);
   await touch("touchStart", modifier);
   await touch("touchStart", modifier, c);
@@ -96,7 +96,7 @@ try {
   assert.equal(await read(), "—");
   await page.keyboard.press("ArrowRight");
   assert.equal(
-    await page.evaluate(() => document.activeElement.dataset.liveKey),
+    await page.evaluate(() => document.activeElement.dataset.note),
     "49",
   );
   await click("Sesión");

@@ -1,6 +1,6 @@
 {
   "name": "modular-garden",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.28.0",
@@ -15,15 +15,11 @@
     "guide": "pnpm build && node tools/manual.mjs",
     "package": "sh tools/package.sh",
     "test:browser": "node tools/check.mjs",
-    "test:ui": "node --test src/components/lofisounds/core/*.test.mjs"
+    "test:ui": "node --test src/drawing/*.test.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/geist": "5.3.0",
-    "@fontsource-variable/geist-mono": "5.3.0",
     "@fontsource/dela-gothic-one": "5.3.1",
-    "@lofisons/kinu": "file:vendor/lofisons-kinu-0.3.0.tgz",
-    "@ui-sdk/core": "0.1.0-beta.17",
-    "@ui-sdk/react": "0.1.0-beta.17",
+    "@lofisons/kinu": "file:vendor/lofisons-kinu-0.3.1.tgz",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

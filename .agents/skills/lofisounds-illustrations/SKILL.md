@@ -5,7 +5,7 @@ description: Draw and animate original lofisons hardware illustrations in the Lo
 
 # Instrument illustrations
 
-Build the image around one recognizable machine doing a specific job. The same drawing should work as a still, a paused player and a long-running background. For playable controls also follow the lofisounds skill, including its access and gesture rules.
+Build the image around one recognizable machine doing a specific job. The same drawing should work as a still, a paused player and a long-running background. Playable controls are Kinu parts and follow docs/kinu.md.
 
 ## Choose a reference before drawing
 
@@ -25,7 +25,7 @@ Name the source, the measured signal and the main instrument. In Lowkey the sour
 2. Make an outline study first. On the 1920 × 1080 board reserve 70 units on each side and 220 above the devices. Deck 536 × 480 at (70,220), player 536 × 250 at (70,750), instrument 1100 × 780 at (750,220). Keep a clear cable channel. Place jacks on the edge of each case, then connect their tips with smooth cubic curves.
 3. Give each device a single transform. In square and portrait stack the instrument below the source and meter. Use the same scale on both axes. In a narrow host remove a whole secondary unit before shrinking keys, pads or labels. See [portable geometry](scripts/board.mjs).
 4. Draw square chassis, fine seams, mounting screws, sockets, then controls and legends. At reference size use 3 units for chassis, 2 for boundaries, 1 for ticks. Reserve saturated ink for active states. Keep the master trace in its own display.
-5. Reuse lofisounds geometry from the host copy or the lofisounds repo. Use core/geometry.ts for knob, keyboard and envelopePoints, core/disc.ts for disc proportions and core/scope.ts for triggering and the ink trace. Keep eleven ticks, the single hard cap shadow, narrow fader thread, outlined ADSR handles and full-width keys. A 25-note C-to-C keyboard has 15 white and 10 black keys.
+5. Reuse the geometry in src/drawing. Use geometry.ts for knob, keyboard and envelopePoints, disc.ts for disc proportions and scope.ts for triggering and the ink trace. Keep eleven ticks, the single hard cap shadow, narrow fader thread, outlined ADSR handles and full-width keys. A 25-note C-to-C keyboard has 15 white and 10 black keys.
 6. Clip the cover inside the disc annulus, expose the hub and curve the inscription inside the rim. Rotate cover and type together. For an ASCII print, sample luminance in glyph cells and map density to ink coverage. Keep output in the active palette. Leave the record legible with no image.
 7. Finish with a stationary, seeded paper texture. Use two grain masks in ink and paper with different offsets. Start at 0.16 and 0.22 opacity for sparse masks. Inspect at delivery resolution. Never regenerate grain per video frame. Keep contrast high enough to read the smallest unit. Render thumbnails from the same geometry, reserving the header for editable type.
 

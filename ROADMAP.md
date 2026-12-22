@@ -12,7 +12,7 @@ Antes de añadir una función, probémosla tocando. Si no mejora ninguna de las 
 
 **Compose** permite tocar una idea antes de configurar el instrumento. **Grow** deja que la música evolucione sin perder aquello que decidiste conservar. **Watch** convierte la interpretación en una escena de Lowkey que puedes vivir o grabar.
 
-## Estado de la edición web 0.9.0
+## Estado de la edición web 0.10.0
 
 [El instrumento](README.md) y el [manual](MANUAL.md) reúnen Roots, Bloom en vivo, armonía compartida, Ritmo, Cultivo, escenas, Cosecha, MIDI Learn e Invernadero. Las entregas y la compatibilidad están en el [historial](CHANGELOG.md). Los hitos que siguen conservan la visión original y sus pruebas musicales. Las propuestas de investigación y los formatos nativos permanecen fuera del paquete web.
 
@@ -20,7 +20,7 @@ La prueba de entrada sigue siendo tocar antes de configurar. Abrir Café al sol,
 
 ## First Harvest · Rumbo a la 1.0
 
-La edición web 0.9.0 es el punto de partida. Lo que sigue es una propuesta de trabajo, sin fechas comprometidas. Queremos que incluso en un día pesado baste tocar un acorde para que den ganas de quedarse dos horas haciendo música.
+La edición web 0.10.0 es el punto de partida. Lo que sigue es una propuesta de trabajo, sin fechas comprometidas. Queremos que incluso en un día pesado baste tocar un acorde para que den ganas de quedarse dos horas haciendo música.
 
 ### La prueba de fuego · Un EP con cinco semillas
 
@@ -49,7 +49,7 @@ Después, diseñar un modo de interpretación para M-VAVE FM1. Elegir acordes e 
 
 La versión 0.1 genera audio en el navegador. El patrón circular tiene ocho pasos. VCO A toca la melodía, VCO B construye acordes, SUB sigue la armonía y BEAT toca tres máscaras rítmicas. El teclado dispara A y B juntos. Los cables reparten cuatro fuentes entre filtro, eco, sala y salida directa. La reproducción sigue indefinidamente. El WAV reconstruye ocho compases desde el inicio y añade la cola de efectos. La opción Evolución combina una secuencia armónica fija y variaciones de melodía. Variar todavía usa azar sin guardar todas las decisiones del proceso.
 
-Todo lo siguiente es una propuesta de producto. Las versiones indican orden y dependencias, sin fechas comprometidas. Mantener el instrumento local, utilizable sin cuenta, red, modelos ni controlador externo. Mantener la impresión japonesa de lofisounds, papel con grano, tinta ultramarina, paletas y geometría natural de cada instrumento. Una vista general para tocar y un panel dedicado al instrumento seleccionado.
+Todo lo siguiente es una propuesta de producto. Las versiones indican orden y dependencias, sin fechas comprometidas. Mantener el instrumento local, utilizable sin cuenta, red, modelos ni controlador externo. Usar las piezas de Kinu en el instrumento, con sus acabados y la forma natural de cada control. La impresión japonesa con grano y tinta se conserva en Invernadero. Una vista general para tocar y un panel dedicado al instrumento seleccionado.
 
 ## Hitos y pruebas musicales
 
@@ -178,5 +178,5 @@ Mantener React y TypeScript para el panel. Separar estado musical, planificació
 
 - [Hermes Agent y MCP](https://hermes-agent.nousresearch.com/docs/user-guide/features/mcp/)
 - [ACE Music v1 Flash](https://github.com/ACE-Music/ACE-Music-V1-Flash) y [licencia de pesos](https://huggingface.co/ACE-Music/ACE-Music-V1-Flash/blob/main/LICENSE)
-- [Lowkey](https://github.com/lofisons/lowkey) y [lofisounds](https://github.com/lofisons/lofisounds)
+- [Lowkey](https://github.com/lofisons/lowkey) y [Kinu](https://github.com/lofisons/ui)
 - Referencias para estudiar por separado. Digitakt para secuenciación, OP-Z para actuación audiovisual, Marbles y Labyrinth para azar musical, Bloom de Brian Eno y Peter Chilvers para evolución ambiental y VCV Rack para conexiones.

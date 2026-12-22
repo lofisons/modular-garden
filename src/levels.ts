@@ -1,7 +1,12 @@
 import { useEffect, useMemo } from "react";
 import type { Player } from "./player";
 import type { Rack } from "./engine";
-import type { LevelSource } from "./components/lofisounds/core/level";
+
+/** A live level outside React, in dB. −120 is silence. */
+export type LevelSource = {
+  getSnapshot: () => { levels: readonly number[] };
+  subscribe: (listener: () => void) => () => void;
+};
 
 function channel(stereo: boolean) {
   const current = { levels: stereo ? [-120, -120] : [-120] };

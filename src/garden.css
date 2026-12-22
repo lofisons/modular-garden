@@ -1,0 +1,434 @@
+/* The shell of the instrument and the pieces that every screen shares.
+   Colour, type, relief and controls come from Kinu. This file only places them. */
+:root {
+  /* The drawings and the films keep the names they were born with. */
+  --orange: var(--peach);
+  --sky: var(--ice);
+  --pink: var(--lilac);
+  --green: var(--mint);
+  --ground: var(--face);
+  --glass: #0b0b0c;
+  --display: "Dela Gothic One", sans-serif;
+  --gap: 12px;
+  --lf-gap: 12px;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--base);
+  color: var(--ink);
+  font: 13px/1.45 var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+}
+main {
+  width: min(1280px, calc(100% - 32px));
+  margin: 16px auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap);
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+button,
+input,
+select,
+summary {
+  touch-action: manipulation;
+}
+select {
+  cursor: pointer;
+}
+summary:focus-visible,
+select:focus-visible,
+input:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--focus, var(--signal));
+  outline-offset: 2px;
+}
+article,
+.playSurface {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap);
+}
+.ka-rack {
+  --ka-pad: 14px;
+}
+.ka-select,
+.ka-input {
+  min-height: 34px;
+  padding: 4px 9px;
+  font-size: 13px;
+}
+.ka-select:disabled,
+.ka-input:disabled {
+  opacity: 0.45;
+}
+label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--mute);
+  min-width: 0;
+}
+.lf-button {
+  --btn-height: 34px;
+  --btn-text: 13px;
+  white-space: nowrap;
+}
+.lf-button[data-size="sm"] {
+  --btn-height: 28px;
+  --btn-pad: 9px;
+  --btn-text: 12px;
+  --btn-radius: 8px;
+}
+.lf-button[data-size="lg"] {
+  --btn-height: 40px;
+  --btn-pad: 18px;
+  --btn-text: 15px;
+}
+.ka-segments {
+  display: flex;
+}
+.ka-strip > span,
+.ka-strip > label,
+.ka-strip > .lf-button {
+  order: 1;
+  margin-left: auto;
+}
+.ka-strip::after {
+  order: 2;
+  margin-left: 0;
+}
+.ka-strip > h2:only-child {
+  margin-right: auto;
+}
+.ka-strip > span {
+  color: var(--mute);
+  font: 12px var(--font-mono);
+}
+.lamp::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: #ffffff26;
+  box-shadow: inset 0 1px 1px #0008;
+}
+.lamp[data-lit="true"]::before {
+  background: var(--mint);
+  box-shadow: 0 0 7px var(--mint);
+}
+.mgDial {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+.mgDial .ka-control {
+  --dial: var(--size, 60px);
+  width: 100%;
+}
+.mix {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: end;
+}
+.line,
+.dials {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.dials {
+  justify-content: space-around;
+  gap: 12px;
+}
+.dials > * {
+  flex: 1 1 88px;
+}
+.line .aside {
+  margin-left: auto;
+}
+.aside,
+.footnote,
+.ka-rack > p,
+.line [role="status"] {
+  color: var(--mute);
+  font-size: 12px;
+}
+.aside {
+  text-wrap: pretty;
+}
+
+/* Top bar */
+main > header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px 20px;
+}
+.title {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.title svg {
+  width: 42px;
+  flex: none;
+}
+h1 {
+  font: 400 21px/1.15 var(--display);
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+}
+.title small {
+  font: 11px/1.4 var(--display);
+  color: var(--mute);
+}
+.pages {
+  justify-self: center;
+}
+.pages .lf-button {
+  --btn-pad: 12px;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.transportBar {
+  position: relative;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 8px 12px;
+  --ka-pad: 10px 14px;
+}
+.transportBar label .ka-select {
+  max-width: 150px;
+}
+.bpm input[type="number"] {
+  width: 62px;
+  font-family: var(--font-mono);
+}
+.count {
+  margin-left: auto;
+  padding: 5px 12px;
+  border-radius: 8px;
+  background: var(--ka-screen);
+  box-shadow: var(--ka-shadow);
+  color: var(--peach);
+  font: 500 17px/1.4 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.banner {
+  padding: 9px 14px;
+}
+.hands {
+  flex: 0 0 100%;
+}
+.hands p {
+  color: var(--mute);
+}
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  color: var(--mute);
+  font-size: 12px;
+}
+footer > span {
+  flex: 1;
+}
+footer b {
+  font: 11px var(--font-mono);
+  white-space: nowrap;
+}
+.looks .lf-button {
+  --btn-height: 28px;
+  --btn-text: 12px;
+}
+
+/* The flower is a screen set into its panel. */
+.display {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--ka-screen);
+  box-shadow: var(--ka-shadow);
+}
+.display canvas {
+  display: block;
+  width: 100%;
+}
+.display span {
+  position: absolute;
+  top: 9px;
+  left: 12px;
+  color: var(--mute);
+  font: 11px var(--font-mono);
+}
+
+/* Films */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+dialog.greenhouse[open] {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  color: var(--ink);
+}
+.printScreen {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+.printScreen:focus-visible {
+  outline-offset: -2px;
+}
+.printScreen canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.watchBar {
+  padding: 12px 10px max(12px, env(safe-area-inset-bottom));
+  background: var(--face);
+  box-shadow: 0 -1px #ffffff1f;
+  text-align: center;
+}
+.watchBar .line {
+  justify-content: center;
+}
+.watchBar [role="status"] {
+  display: block;
+  max-width: 74ch;
+  margin: 8px auto 0;
+  color: var(--mute);
+}
+@media (max-height: 530px) {
+  .watchBar {
+    padding: 5px;
+  }
+  .watchBar .line {
+    gap: 4px;
+  }
+  .watchBar [role="status"] {
+    display: none;
+  }
+}
+
+@media (max-width: 1180px) {
+  main > header {
+    grid-template-columns: 1fr auto;
+  }
+  .pages {
+    grid-column: 1/-1;
+    grid-row: 2;
+    justify-self: stretch;
+  }
+}
+@media (max-width: 1140px) {
+  .transportBar .count {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  :root {
+    --gap: 9px;
+  }
+  main {
+    width: calc(100% - 16px);
+    margin-block: 9px;
+  }
+  .ka-rack {
+    --ka-pad: 11px;
+  }
+  main > header {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+  .pages {
+    grid-row: auto;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .pages .lf-button {
+    --btn-pad: 3px;
+    --btn-text: 12px;
+  }
+  .actions > * {
+    flex: 1 1 auto;
+    min-width: 0;
+    --btn-pad: 9px;
+  }
+  .transportBar {
+    gap: 8px;
+    --ka-pad: 9px;
+  }
+  .line .aside {
+    width: 100%;
+    margin: 0;
+  }
+  footer {
+    flex-wrap: wrap;
+  }
+  footer > span {
+    flex: 1 0 100%;
+  }
+}
+@media (max-width: 520px) {
+  .transportBar label .ka-select {
+    max-width: 118px;
+  }
+  .ka-strip > span {
+    text-align: right;
+    letter-spacing: -0.03em;
+  }
+}
+/* Fingers get room, and iOS does not zoom into a field of 16 px. */
+@media (pointer: coarse) {
+  .lf-button,
+  .lf-button[data-size="sm"] {
+    --btn-height: 41px;
+  }
+  .ka-segments .lf-button {
+    min-height: 38px;
+  }
+  .ka-select,
+  .ka-input {
+    min-height: 41px;
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

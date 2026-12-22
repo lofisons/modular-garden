@@ -1,16 +1,12 @@
-import {
-  keyboard,
-  knob,
-  envelopePoints,
-} from "./components/lofisounds/core/geometry";
+import { keyboard, knob, envelopePoints } from "./drawing/geometry";
 import { note } from "./music";
 const ink = "currentColor",
-  paper = "var(--ground)",
-  accent = "var(--orange)",
-  blue = "var(--sky)",
-  pink = "var(--pink)",
-  green = "var(--green)",
-  peach = "var(--peach)";
+  paper = "var(--face)",
+  accent = "var(--peach)",
+  blue = "var(--ice)",
+  pink = "var(--lilac)",
+  green = "var(--mint)",
+  peach = "var(--amber)";
 function tag(x: number, y: number, value: string, sz = 15, color = ink) {
   return (
     <text
@@ -19,7 +15,7 @@ function tag(x: number, y: number, value: string, sz = 15, color = ink) {
       fill={color}
       stroke="none"
       textAnchor="middle"
-      style={{ fontSize: sz, fontFamily: "var(--mono)", fontWeight: 600 }}
+      style={{ fontSize: sz, fontFamily: "var(--font-mono)", fontWeight: 600 }}
     >
       {value}
     </text>
@@ -306,7 +302,7 @@ function figure(id: string) {
               69,
               w,
               23,
-              "#2119c4",
+              "var(--diagram-label, #17171a)",
             )}
           </g>
         ))}
@@ -329,7 +325,13 @@ function figure(id: string) {
             height="32"
             fill={[blue, pink, peach][i]}
           />
-          {tag([72, 288, 504][i], 28, name, 15, "#2119c4")}
+          {tag(
+            [72, 288, 504][i],
+            28,
+            name,
+            15,
+            "var(--diagram-label, #17171a)",
+          )}
         </g>
       ))}
       {times(8, (i) => (

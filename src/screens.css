@@ -1,0 +1,1156 @@
+/* Bloom en vivo */
+.livePanel {
+  display: grid;
+  grid-template-columns: 30fr 40fr 30fr;
+  gap: var(--gap);
+}
+.livePanel > .ka-rack {
+  justify-content: space-between;
+}
+.livePanel .display {
+  width: min(100%, clamp(280px, 44vh, 425px));
+  margin: auto;
+}
+.livePanel p {
+  text-align: center;
+}
+.shapeRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.shapeRow .ka-segments {
+  flex: 1;
+}
+.shapeRow > .lf-button {
+  min-width: 74px;
+}
+.modifiers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+  --tone: var(--peach);
+}
+.modifiers [data-kind="color"] {
+  --tone: var(--ice);
+}
+.modifiers .ka-pad,
+.modifiers .ka-pad span {
+  background-size: 100% 100%;
+}
+.modifiers .ka-pad {
+  border-radius: 12px;
+}
+.modifiers b {
+  font-size: 14px;
+}
+.choices .lf-button {
+  flex: 1;
+  --btn-pad: 6px;
+}
+.livePanel .ka-group.choices {
+  --tone: var(--mint);
+}
+.readout {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 42px;
+}
+.readout strong {
+  font: 560 28px/1.3 var(--font-ui);
+  letter-spacing: -0.03em;
+}
+.readout span {
+  color: var(--mute);
+  font: 13px var(--font-mono);
+  text-align: right;
+}
+.octaves {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.piano {
+  min-width: 0;
+  --tone: var(--peach);
+}
+.liveKeys {
+  --key-height: clamp(150px, 21vh, 212px);
+}
+.liveKeys .ka-key-cap {
+  font-size: 13px;
+}
+.playBed > p {
+  text-align: center;
+}
+.voicePick .ka-select {
+  max-width: 124px;
+}
+@media (min-width: 901px) and (max-height: 860px) {
+  main {
+    margin-block: 10px;
+    --gap: 9px;
+  }
+  .livePanel .display {
+    width: min(100%, 38vh);
+  }
+  .livePanel .ka-rack {
+    gap: 8px;
+  }
+  .modifiers .ka-pad {
+    aspect-ratio: 1.25;
+  }
+  .liveKeys {
+    --key-height: clamp(126px, 19vh, 168px);
+  }
+}
+
+/* Shared harmony */
+.busName {
+  align-self: center;
+  color: var(--peach);
+  font: 12px var(--font-mono);
+}
+.routesLive {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+}
+.routesLive > div {
+  min-width: 0;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: var(--ka-screen);
+  box-shadow: var(--ka-shadow);
+}
+.routesLive > div[data-playing="true"] {
+  box-shadow:
+    var(--ka-shadow),
+    inset 0 2px var(--tone);
+}
+.routeLabel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.routeLabel b {
+  font-weight: 560;
+  color: var(--tone);
+}
+.routeLabel .ka-select {
+  max-width: 66%;
+}
+.routesLive output {
+  display: block;
+  min-height: 17px;
+  margin-top: 6px;
+  color: var(--mute);
+  font: 12px var(--font-mono);
+  overflow-wrap: anywhere;
+}
+.arpBar {
+  align-self: center;
+  align-items: center;
+}
+.arpBar b {
+  padding-inline: 9px;
+  color: var(--mute);
+  font: 11px var(--font-mono);
+}
+.shared > p {
+  text-align: center;
+}
+
+/* Takes */
+.takeControls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.takeControls b {
+  font-weight: 560;
+}
+.takeControls span {
+  margin-left: auto;
+  color: var(--mute);
+  font-size: 12px;
+}
+.tapeScroll,
+.beatScroll,
+.forecast {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.chordTape {
+  position: relative;
+  height: 74px;
+  border-radius: 10px;
+  background: var(--ka-screen);
+  box-shadow: var(--ka-shadow);
+}
+.chordTape i,
+.chordTape em,
+.chordTape .ka-block {
+  position: absolute;
+  bottom: 0;
+}
+.chordTape i {
+  top: 0;
+  padding: 5px 6px;
+  border-left: 1px solid #ffffff1f;
+  color: var(--mute);
+  font: 11px var(--font-mono);
+}
+.chordTape i:first-child {
+  border: 0;
+}
+.chordTape .ka-block {
+  --tone: var(--peach);
+  bottom: 5px;
+  height: 43px;
+  padding: 0 6px;
+  min-width: 1px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: 540 13px var(--font-ui);
+}
+.chordTape .is-current::after {
+  display: none;
+}
+.chordTape .is-current {
+  background: color-mix(in srgb, var(--tone) 38%, var(--inset));
+}
+.chordTape em {
+  top: 0;
+  width: 2px;
+  background: var(--ink);
+  pointer-events: none;
+}
+
+/* Jardín */
+.topgrid {
+  display: grid;
+  grid-template-columns: 27fr 30fr 43fr;
+  gap: var(--gap);
+}
+.harmony {
+  justify-content: space-between;
+}
+.harmony > p {
+  text-align: center;
+}
+.chordPads {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+  --tone: var(--peach);
+}
+.chordPads[data-free="true"] {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.chordPads .rest {
+  --tone: var(--mute);
+}
+.flower .display {
+  margin: auto;
+  width: 100%;
+}
+.mixer {
+  align-self: stretch;
+  min-width: 0;
+}
+.mixer > .ka-strip {
+  padding: 12px 20px 8px;
+}
+.mixer .km-bank-frame {
+  display: block;
+  padding: 0;
+}
+.mixer .km-bank {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.mixer .km-unit {
+  --km-size: 44px;
+  --rail: 188px;
+  min-width: 0;
+}
+.mixer .km-rotary .mgDial {
+  width: 100%;
+}
+.mixer .km-rotary .ka-control {
+  --dial: 52px;
+}
+.mixer .km-key {
+  width: 32px;
+  height: 32px;
+}
+.mixer .km-scale {
+  width: 20px;
+}
+.mixer .km-lever {
+  grid-template-columns: var(--km-size) 20px auto;
+  justify-content: center;
+}
+.sequence {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.slots {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  gap: 6px;
+  --tone: var(--peach);
+}
+.slots .ka-block {
+  height: 48px;
+  cursor: pointer;
+}
+.slots .ka-block b {
+  display: block;
+  font: 560 15px/1.2 var(--font-ui);
+  white-space: nowrap;
+}
+.slots .ka-block small {
+  opacity: 0.65;
+}
+.slots .ka-block:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sequenceCells {
+  grid-template-columns: repeat(auto-fit, minmax(46px, 1fr));
+  overflow-x: auto;
+  gap: 5px 4px;
+  padding: 1px;
+}
+.sequenceCells button {
+  align-items: center;
+  min-height: 42px;
+  padding: 6px 0;
+  overflow: hidden;
+  cursor: pointer;
+}
+.sequenceCells button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.keyboard02 {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+}
+
+/* Piano roll. Its form is Kinu's. */
+.roll {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.roll > p {
+  color: var(--mute);
+  font-size: 12px;
+}
+.rollFrame {
+  min-width: 0;
+}
+
+/* Ritmo */
+.beatGrid {
+  display: grid;
+  gap: 5px;
+  min-width: calc(152px + var(--count) * 34px);
+  padding: 3px 4px 6px;
+}
+.beatLane {
+  display: grid;
+  grid-template-columns: 142px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+.laneHead {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.laneHead .lf-button {
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-start;
+  overflow: hidden;
+  box-shadow: inset 3px 0 var(--tone);
+}
+.laneHead small {
+  color: var(--tone);
+  font: 11px/1.3 var(--font-mono);
+}
+.km-key {
+  --key: 28px;
+}
+.laneHead .km-key {
+  width: 28px;
+  height: 28px;
+  flex: none;
+}
+.beatLane .kps-steps,
+.accents {
+  grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+  column-gap: 5px;
+}
+.kps-step {
+  gap: 4px;
+  padding: 0;
+}
+/* These keys carry no number above the cap. The well is the first child. */
+.kps-step > .kps-well:first-child::after {
+  display: none;
+}
+.kps-step[data-playing="true"] .kps-well {
+  box-shadow:
+    inset 0 2px 4px #000,
+    0 0 0 2px var(--amber);
+}
+.kps-step[aria-pressed="true"] .kps-keytop i {
+  opacity: calc(0.35 + 0.65 * var(--level, 1));
+}
+.kps-step .kps-lamps i:last-child {
+  display: block;
+}
+.kps-step[data-accepted="false"][aria-pressed="true"] .kps-lamps i {
+  width: 6px;
+}
+.accents {
+  display: grid;
+  height: 54px;
+  touch-action: none;
+  cursor: ns-resize;
+}
+.accents span {
+  position: relative;
+  border-radius: 4px;
+  background:
+    linear-gradient(
+      to top,
+      var(--tone) calc(var(--level) * 100%),
+      transparent 0
+    ),
+    var(--ka-screen);
+  box-shadow: var(--ka-shadow);
+}
+.accents span:nth-child(4n + 1) {
+  margin-left: clamp(1px, 0.31vw, 6px);
+}
+.accents span:nth-child(4n) {
+  margin-right: clamp(1px, 0.31vw, 6px);
+}
+.accents [data-playing="true"] {
+  outline: 1.5px solid var(--amber);
+}
+.drumFoot {
+  display: grid;
+  grid-template-columns: 34fr 66fr;
+  gap: var(--gap);
+}
+.drumFoot > * {
+  min-width: 0;
+}
+.pads {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.drumFoot .dials {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 8px;
+}
+.trimmer {
+  position: relative;
+  padding-bottom: 22px;
+  touch-action: none;
+  cursor: ew-resize;
+  --wave-height: 84px;
+}
+.trimmer .ka-wave {
+  background: var(--ka-screen);
+  box-shadow: var(--ka-shadow);
+}
+.trimmer .cut {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 84px;
+  border-radius: 6px 0 0 6px;
+  background: #0b0b0cc4;
+  pointer-events: none;
+}
+.trimmer .cut.end {
+  right: 0;
+  border-radius: 0 6px 6px 0;
+}
+.trimmer button {
+  position: absolute;
+  top: 0;
+  width: 14px;
+  height: 84px;
+  padding: 0;
+  border: 0;
+  background: linear-gradient(var(--ink), var(--ink)) center/2px 100% no-repeat;
+  transform: translateX(-50%);
+  cursor: ew-resize;
+}
+.trimmer button::after {
+  content: "";
+  position: absolute;
+  inset: 32px 2px;
+  border-radius: 4px;
+  background: var(--ink);
+  box-shadow: 0 1px 3px #000a;
+}
+.trimmer small {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  color: var(--mute);
+  font: 11px var(--font-mono);
+}
+.trimmer small:last-child {
+  left: auto;
+  right: 0;
+}
+
+/* Panel de sonido */
+.rack {
+  display: grid;
+  grid-template-columns: 29fr 43fr 28fr;
+  gap: var(--gap);
+}
+.lower {
+  display: grid;
+  grid-template-columns: 29fr 71fr;
+  gap: var(--gap);
+}
+.voicingBank {
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 8px 16px;
+  --ka-pad: 9px 14px;
+}
+.voicingBank > span {
+  margin-left: auto;
+  color: var(--mute);
+  font-size: 12px;
+}
+.voice,
+.center,
+.seq {
+  justify-content: space-between;
+}
+.osc {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+}
+.wave {
+  display: grid;
+  gap: 5px;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 10px;
+  text-align: left;
+  color: var(--tone);
+  background: var(--ka-screen);
+  box-shadow: var(--ka-shadow);
+  font: 540 12px var(--font-ui);
+  cursor: pointer;
+}
+.wave svg {
+  width: 100%;
+  height: 30px;
+}
+.wave:hover {
+  background: var(--raised);
+}
+.env {
+  display: grid;
+  gap: 8px;
+  --tone: var(--peach);
+}
+.envFields {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.envFields label {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+.envFields small {
+  font-size: 11px;
+}
+.envFields .ka-value {
+  width: 100%;
+}
+.scope {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: stretch;
+  gap: 10px;
+}
+.stereo {
+  display: flex;
+  gap: 4px;
+}
+.stereo > *,
+.stereo .ka-meter-body {
+  height: 100%;
+}
+.seq .orbit {
+  --dot: 46px;
+  width: min(100%, 300px);
+}
+.orbit > button[aria-pressed="false"] {
+  color: var(--ink);
+}
+.orbit > button[data-rest="true"] {
+  color: var(--mute);
+}
+.orbit > button b {
+  font: 560 14px/1 var(--font-ui);
+}
+.orbit > button small {
+  font: 10px/1 var(--font-mono);
+  opacity: 0.6;
+}
+.orbit > button {
+  align-content: center;
+  gap: 3px;
+}
+.seqButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.seqButtons > * {
+  flex: 1 1 auto;
+  --btn-pad: 8px;
+}
+.jacks {
+  --jack-y: 45px;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  align-items: start;
+  height: 146px;
+  border-radius: 12px;
+  background: var(--ka-screen);
+  box-shadow: var(--ka-shadow);
+}
+.jacks canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.jacks > button {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  padding: 7px 0 14px;
+  border: 0;
+  background: none;
+  color: var(--mute);
+  font: 540 12px/14px var(--font-ui);
+  touch-action: none;
+  cursor: pointer;
+}
+.jacks .jack {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+}
+.jacks > :is(button:hover, [aria-pressed="true"]) .jack {
+  outline: 2px solid var(--tone, var(--ink));
+  outline-offset: 1px;
+}
+.jacks > [aria-pressed="true"] {
+  color: var(--ink);
+}
+.lane {
+  grid-template-columns: 26px repeat(8, minmax(0, 1fr));
+  column-gap: 6px;
+}
+.lane + .lane {
+  margin-top: 2px;
+}
+.lane b {
+  color: var(--tone);
+  font: 560 12px var(--font-mono);
+}
+.lane .kps-step {
+  margin-inline: 0;
+}
+.manual {
+  display: grid;
+  grid-template-columns: 74px 74px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+
+/* Cultivo */
+.cultGrid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 16px;
+}
+.forecast {
+  display: flex;
+  align-items: center;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--ka-screen);
+  box-shadow: var(--ka-shadow);
+}
+.forecast svg {
+  width: 100%;
+}
+.forecast text {
+  font-family: var(--font-ui);
+}
+.locks {
+  display: grid;
+  gap: 5px;
+}
+.locks > div {
+  display: grid;
+  grid-template-columns: 74px 1fr auto;
+  align-items: center;
+  gap: 10px;
+}
+.locks b {
+  padding-left: 9px;
+  font-weight: 560;
+  box-shadow: inset 3px 0 var(--tone);
+}
+.locks span {
+  color: var(--mute);
+  font: 12px var(--font-mono);
+}
+.locks .lf-button {
+  min-width: 66px;
+}
+.locks .lf-button[aria-pressed="true"] {
+  --fill: color-mix(in srgb, var(--tone) 19%, var(--face));
+  --fg: var(--tone);
+}
+.cvRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--inset);
+  box-shadow: var(--ka-shadow);
+}
+.cvRow > svg {
+  width: 200px;
+}
+.strokeGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 22px;
+  align-items: center;
+  --tone: var(--ice);
+}
+.strokeGrid > div {
+  min-width: 0;
+}
+.strokeGrid p {
+  max-width: 58ch;
+  margin-block: 12px;
+  font-size: 14px;
+  text-wrap: pretty;
+}
+.strokeGrid > div > svg {
+  display: block;
+  width: 100%;
+  max-width: 580px;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  background: var(--ka-screen);
+  box-shadow: var(--ka-shadow);
+}
+.strokeGrid [role="status"] {
+  color: var(--mute);
+  font: 12px var(--font-mono);
+}
+
+/* Sesión */
+.session .line .ka-input {
+  width: 198px;
+}
+.shareLink {
+  width: 100%;
+}
+.session summary {
+  cursor: pointer;
+  font-weight: 560;
+}
+.session details {
+  max-height: 260px;
+  overflow: auto;
+}
+.session details .line {
+  margin-top: 8px;
+}
+.session .line {
+  overflow-wrap: anywhere;
+}
+.sceneLine {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--inset);
+  box-shadow: var(--ka-shadow);
+}
+.sceneLine > b,
+.sceneLine > span {
+  color: var(--mute);
+  font: 12px var(--font-mono);
+}
+.sceneLine .ka-input,
+.sceneLine .ka-select {
+  background: var(--face);
+}
+.sceneLine[data-current="true"] {
+  box-shadow:
+    var(--ka-shadow),
+    inset 3px 0 var(--peach);
+}
+.songRail {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding: 2px;
+}
+.songRail .ka-block {
+  --tone: var(--ice);
+  height: 50px;
+  min-width: 42px;
+  cursor: pointer;
+}
+.songRail .ka-block:nth-child(3n + 2) {
+  --tone: var(--peach);
+}
+.songRail .ka-block:nth-child(3n) {
+  --tone: var(--mint);
+}
+.songRail .ka-block > * {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font: 540 12px/1.35 var(--font-ui);
+}
+.songRail b {
+  opacity: 0.7;
+  font-family: var(--font-mono) !important;
+}
+.peakSwitch {
+  cursor: pointer;
+}
+
+/* Every screen on smaller panels */
+@media (max-width: 1080px) {
+  .topgrid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .mixer {
+    grid-column: 1/-1;
+  }
+  .drumFoot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .drumFoot .pads {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+  .rack,
+  .lower {
+    grid-template-columns: 1fr 1fr;
+  }
+  .center,
+  .hand,
+  .beats {
+    grid-column: 1/-1;
+  }
+  .center {
+    grid-row: 1;
+  }
+}
+@media (max-width: 800px) {
+  .livePanel {
+    grid-template-columns: 1fr 1fr;
+  }
+  .livePanel > :nth-child(2) {
+    grid-column: 1/-1;
+    grid-row: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+  }
+  .livePanel > :nth-child(2) .ka-strip {
+    grid-column: 1/-1;
+  }
+  .livePanel > :nth-child(2) .readout {
+    flex-direction: column;
+  }
+  .livePanel .readout span {
+    text-align: left;
+  }
+  .cultGrid,
+  .strokeGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cvRow {
+    justify-content: flex-start;
+  }
+  .drumFoot .dials {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .routesLive {
+    grid-template-columns: 1fr 1fr;
+  }
+  .beatLane .laneHead {
+    position: sticky;
+    left: 0;
+    z-index: 3;
+    padding-block: 3px;
+    background: var(--face);
+  }
+  .beatLane {
+    grid-template-columns: 124px minmax(0, 1fr);
+  }
+  .slots {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .sequence {
+    flex-wrap: wrap;
+  }
+  .slots {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .sequenceCells {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}
+@media (max-width: 620px) {
+  .topgrid,
+  .rack,
+  .lower {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .keyboard02 {
+    grid-template-columns: 1fr 1fr;
+  }
+  .keyboard02 > .piano {
+    grid-row: 1;
+    grid-column: 1/-1;
+  }
+  .manual {
+    grid-template-columns: 1fr 1fr;
+  }
+  .manual > .piano {
+    grid-column: 1/-1;
+  }
+  .piano:not(.liveKeys) .ka-key-cap {
+    font-size: 9px;
+  }
+  .drumFoot .pads {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .controls span,
+  .hand .ka-strip span {
+    display: none;
+  }
+  .hand .ka-strip::after {
+    margin-left: auto;
+  }
+  .mixer .km-unit {
+    --km-size: 34px;
+    --rail: 140px;
+    padding-inline: 2px;
+  }
+  .mixer .km-scale {
+    display: none;
+  }
+  .mixer .km-lever {
+    grid-template-columns: var(--km-size) auto;
+  }
+  .mixer .km-columns {
+    grid-column: 2;
+  }
+  .mixer .km-lever .ka-value {
+    width: 100%;
+  }
+  .mixer .km-key {
+    width: 28px;
+    height: 32px;
+  }
+  .mixer .km-tape b {
+    font-size: 12px;
+  }
+  .mixer .km-route {
+    font-size: 9px;
+    justify-content: center;
+  }
+  .jacks > button {
+    font-size: 10px;
+    letter-spacing: -0.03em;
+  }
+  .bay {
+    --ka-pad: 11px 6px;
+  }
+  /* The hint changes length while a cable is in the hand. */
+  .bay .ka-strip {
+    height: 44px;
+  }
+  .bay .ka-strip > span {
+    font: 12px/1.35 var(--font-ui);
+  }
+  .cultivate .dials {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .forecast svg {
+    min-width: 550px;
+  }
+  .cvRow > svg {
+    order: 6;
+    width: 100%;
+    height: 52px;
+  }
+  .session .line .ka-input {
+    width: min(190px, 54vw);
+  }
+  .voicingBank {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .voicingBank label {
+    justify-content: space-between;
+  }
+  .voicingBank > span {
+    grid-column: 1/-1;
+    margin: 0;
+  }
+}
+@media (max-width: 580px) {
+  .livePanel > :first-child {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  .livePanel > :nth-child(2) {
+    display: flex;
+    grid-column: 1;
+  }
+  .livePanel > :nth-child(3) {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .livePanel > .ka-rack {
+    gap: 7px;
+    --ka-pad: 9px;
+  }
+  .livePanel > :nth-child(2) .ka-strip,
+  .livePanel > :nth-child(3) h2,
+  .livePanel > :nth-child(3) .ka-strip::before,
+  .livePanel > :nth-child(3) .ka-strip::after,
+  .livePanel > :first-child p {
+    display: none;
+  }
+  .livePanel .voicePick {
+    width: 100%;
+    margin: 0;
+    justify-content: center;
+  }
+  .livePanel .voicePick .ka-select {
+    flex: 1;
+    max-width: none;
+  }
+  .livePanel .display {
+    width: 100%;
+  }
+  .livePanel .readout {
+    align-items: center;
+    gap: 2px;
+  }
+  .livePanel .readout strong {
+    font-size: 21px;
+  }
+  .livePanel .readout span {
+    font-size: 11px;
+    text-align: center;
+  }
+  .livePanel .mix .ka-control {
+    --dial: 52px;
+  }
+  .livePanel > :nth-child(3) .choices {
+    flex-wrap: nowrap;
+    gap: 5px;
+  }
+  .livePanel .choices .lf-button {
+    --btn-text: 11px;
+    --btn-pad: 3px;
+    letter-spacing: -0.02em;
+    white-space: normal;
+    line-height: 1.1;
+  }
+  .modifiers .ka-pad {
+    aspect-ratio: 1.5;
+  }
+  .liveKeys {
+    --key-height: 124px;
+  }
+  .liveKeys .ka-key-cap {
+    font-size: 10px;
+  }
+  .liveKeys small {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  .beatGrid {
+    min-width: calc(134px + var(--count) * 46px);
+  }
+  .laneHead .km-key {
+    width: 36px;
+    height: 40px;
+  }
+  .beatLane {
+    grid-template-columns: 158px minmax(0, 1fr);
+  }
+  .sequenceCells button {
+    min-height: 46px;
+  }
+}

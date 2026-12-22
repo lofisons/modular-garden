@@ -1,11 +1,15 @@
-import { useLayoutEffect } from "react";
-import { gm } from "./rhythm";
-import { useRef, useState, useMemo, type CSSProperties } from "react";
-import { Button } from "./components/lofisounds/react/ui/keys";
-import { StepLane, Pads } from "./components/lofisounds/react/Pads";
-import { Waveform } from "./components/lofisounds/react/Waveform";
-import { Dial, type PanelProps } from "./kit";
 import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  useMemo,
+  type CSSProperties,
+} from "react";
+import { Button, Dial, Pads, Trimmer, tone } from "./kinu/parts";
+import { Accents, StepRow, type Step } from "./kinu/Steps";
+import type { PanelProps } from "./kit";
+import {
+  gm,
   euclid,
   kitFrom,
   readClip,
@@ -21,39 +25,23 @@ import { empty, gainFor } from "./roots";
 import { cellAt } from "./score";
 
 const tones = [
-  "orange",
-  "sky",
-  "green",
-  "pink",
   "peach",
-  "orange",
-  "sky",
-  "green",
+  "ice",
+  "mint",
+  "lilac",
+  "amber",
+  "peach",
+  "ice",
+  "mint",
 ];
-const pads = [
-  "Bombo",
-  "Caja",
-  "Hat",
-  "Open",
-  "Rim",
-  "Palma",
-  "Tom",
-  "Shaker",
-].map((label, id) => ({ id, label, hue: id }));
-const ink = (i: number) =>
-  ({ "--tone": "var(--" + tones[i] + ")" }) as CSSProperties;
+const pads = ["Bombo", "Caja", "Hat", "Open", "Rim", "Palma", "Tom", "Shaker"];
 
 function Sample({ sample, save }: { sample: Clip; save: (c: Clip) => void }) {
-  const [preview, move] = useState<{ id: string; at: number }>();
-  const { peaks, seconds } = useMemo(() => {
-    const a = unpack(sample.pcm),
-      peaks = Array.from({ length: 500 }, () => 0);
-    a.forEach((n, i) => {
-      const x = Math.floor((i * 500) / a.length);
-      peaks[x] = Math.max(peaks[x], Math.abs(n));
-    });
-    return { peaks, seconds: a.length / sampleRate };
-  }, [sample.pcm]);
+  type Cut = { id: "from" | "to"; at: number };
+  const [preview, move] = useState<Cut>();
+  const latest = useRef<Cut>(undefined);
+  const samples = useMemo(() => unpack(sample.pcm), [sample.pcm]);
+  const seconds = samples.length / sampleRate;
   const margin = Math.min(0.02, sample.to - sample.from);
   const edge = (id: string, at: number) =>
     id === "from"
@@ -65,25 +53,17 @@ function Sample({ sample, save }: { sample: Clip; save: (c: Clip) => void }) {
   const from = preview?.id === "from" ? preview.at : sample.from;
   const to = preview?.id === "to" ? preview.at : sample.to;
   return (
-    <Waveform
-      label="Recortar muestra"
-      seconds={seconds}
-      peaks={peaks}
-      from={from}
-      to={to}
-      readings={{
-        tl: sample.name.slice(0, 26),
-        br: from.toFixed(2) + " – " + to.toFixed(2) + " s",
+    <Trimmer
+      {...{ samples, seconds, from, to }}
+      name={sample.name.slice(0, 26)}
+      onMove={(id, at) => {
+        latest.current = { id, at: edge(id, at) };
+        move(latest.current);
       }}
-      handles={[
-        { id: "from", at: from, label: "Inicio de muestra" },
-        { id: "to", at: to, label: "Final de muestra" },
-      ]}
-      onHandleMove={(id, at) =>
-        move(at === null ? undefined : { id, at: edge(id, at) })
-      }
-      onHandleChange={(id, at) => {
-        save({ ...sample, [id]: edge(id, at) });
+      onDone={() => {
+        const cut = latest.current;
+        if (cut) save({ ...sample, [cut.id]: cut.at });
+        latest.current = undefined;
         move(undefined);
       }}
     />
@@ -116,6 +96,22 @@ export function Drums({
   const h = row.steps[index];
   const playing = tick < 0 ? -1 : cellAt({ ...track, size: kit.size }, tick);
   const gestures = { begin, end };
+  const lanes: Step[][] = kit.rows.map((r) =>
+    Array.from({ length: kit.size }, (_, j) => {
+      const x = r.steps[j];
+      return {
+        on: !!x,
+        level: x?.level,
+        maybe: x?.chance < 100 || x?.every > 1,
+        repeat: x?.repeat,
+      };
+    }),
+  );
+  const accent = (i: number, j: number, level: number) =>
+    setHit(i, j, {
+      ...((player.patch.kit ?? kit).rows[i].steps[j] ?? strike()),
+      level,
+    });
   const disabled =
     track.mode === "Loop" || track.mode === "Manual" || !gainFor(g, 3);
   function edit(update: Partial<Kit>) {
@@ -181,15 +177,16 @@ export function Drums({
   }
   return (
     <article className="rhythm">
-      <section className="drumTop">
-        <div className="caption">
-          <b>01 / RITMO</b>
-          <span>RAIN · 1/16</span>
-        </div>
+      <section className="ka-rack drumTop">
+        <header className="ka-strip">
+          <h2>Ritmo</h2>
+          <span>1/16</span>
+        </header>
         <div className="line">
           <label>
             Pasos
             <select
+              className="ka-select"
               aria-label="Pasos de batería"
               value={kit.size}
               onChange={(e) => edit({ size: +e.target.value })}
@@ -202,6 +199,7 @@ export function Drums({
           <label>
             Swing
             <select
+              className="ka-select"
               value={kit.swing}
               onChange={(e) => edit({ swing: +e.target.value })}
             >
@@ -255,70 +253,88 @@ export function Drums({
             style={{ "--count": kit.size } as CSSProperties}
           >
             {kit.rows.map((r, i) => (
-              <StepLane
-                key={i}
-                label={r.name}
-                style={ink(i)}
-                active={lane === i}
-                muted={r.mute}
-                solo={r.solo}
-                onMute={() => setRow(i, { mute: !r.mute })}
-                onSolo={() => setRow(i, { solo: !r.solo })}
-                steps={Array.from({ length: kit.size }, (_, j) => {
-                  const x = r.steps[j];
-                  return {
-                    on: !!x,
-                    level: x?.level,
-                    maybe: x?.chance < 100 || x?.every > 1,
-                    repeat: x?.repeat,
-                  };
-                })}
-                playing={playing}
-                picked={lane === i ? index : null}
-                onPick={(j) => {
-                  choose(i);
-                  select(j);
-                }}
-                onPlay={(v) => tap(i, v)}
-                onToggle={(j) =>
-                  setHit(i, j, r.steps[j] ? undefined : strike())
-                }
-                onLevel={(j, v) =>
-                  setHit(i, j, { ...(r.steps[j] ?? strike()), level: v })
-                }
-              />
+              <div className="beatLane" key={i} style={tone(tones[i])}>
+                <div className="laneHead">
+                  <Button
+                    size="sm"
+                    aria-label={r.name + ", tocar"}
+                    aria-pressed={lane === i}
+                    onPointerDown={(e) => e.button === 0 && tap(i, 0.85)}
+                    onClick={(e) => !e.detail && tap(i, 0.85)}
+                  >
+                    {r.name}
+                  </Button>
+                  <button
+                    type="button"
+                    className="km-key"
+                    data-key="red"
+                    aria-label={"Silenciar " + r.name}
+                    aria-pressed={r.mute}
+                    onClick={() => setRow(i, { mute: !r.mute })}
+                  >
+                    M
+                  </button>
+                  <button
+                    type="button"
+                    className="km-key"
+                    data-key="amber"
+                    aria-label={"Solo " + r.name}
+                    aria-pressed={r.solo}
+                    onClick={() => setRow(i, { solo: !r.solo })}
+                  >
+                    S
+                  </button>
+                </div>
+                <StepRow
+                  {...gestures}
+                  label={r.name}
+                  steps={lanes[i]}
+                  playing={playing}
+                  picked={lane === i ? index : null}
+                  onPick={(j) => {
+                    choose(i);
+                    select(j);
+                  }}
+                  onToggle={(j) =>
+                    setHit(i, j, r.steps[j] ? undefined : strike())
+                  }
+                  onLevel={(j, v) => accent(i, j, v)}
+                />
+              </div>
             ))}
+            <div className="beatLane" style={tone(tones[lane])}>
+              <div className="laneHead">
+                <small>Acentos · {row.name}</small>
+              </div>
+              <Accents
+                {...gestures}
+                label={row.name}
+                steps={lanes[lane]}
+                playing={playing}
+                onLevel={(j, v) => accent(lane, j, v)}
+              />
+            </div>
           </div>
         </div>
       </section>
       <div className="drumFoot">
-        <section style={ink(lane)}>
-          <div className="caption">
-            <b>02 / PADS</b>
+        <section className="ka-rack" style={tone(tones[lane])}>
+          <header className="ka-strip">
+            <h2>Pads</h2>
             <span>Z X C V · A S D F</span>
-          </div>
+          </header>
           <Pads
-            pads={pads.map((pad, i) => ({
-              ...pad,
-              used: !!Object.keys(kit.rows[i].steps).length,
-            }))}
+            names={pads}
+            tones={tones}
+            used={kit.rows.map((r) => !!Object.keys(r.steps).length)}
+            letters="zxcvasdf"
             computerKeyboard={!locked}
-            toneStyle={ink}
-            padProps={(pad, i) => ({
-              "aria-label":
-                String(i + 1).padStart(2, "0") +
-                (pad.used ? " · " : " ") +
-                pad.label,
-            })}
             selected={lane}
-            rootProps={{ "data-mg": "drum-pads" }}
-            lit={Object.fromEntries(
-              player
-                .sounding()
-                .filter((e) => e.id === 3)
-                .map((e) => [e.n, e.v]),
-            )}
-            onStrike={(id, v) => tap(+id, v)}
+            lit={player
+              .sounding()
+              .filter((e) => e.id === 3)
+              .map((e) => e.n)}
+            onStrike={tap}
           />
           <div className="line">
             <Button onClick={() => file.current?.click()} disabled={loading}>
@@ -350,18 +366,18 @@ export function Drums({
             />
           )}
         </section>
-        <section>
-          <div className="caption">
-            <b>
-              03 / {row.name.toUpperCase()} · PASO {index + 1}
-            </b>
+        <section className="ka-rack" style={tone(tones[lane])}>
+          <header className="ka-strip">
+            <h2>
+              {row.name} · paso {index + 1}
+            </h2>
             <Button
               size="sm"
               onClick={() => setHit(lane, index, h ? undefined : strike())}
             >
               {h ? "Quitar golpe" : "Añadir golpe"}
             </Button>
-          </div>
+          </header>
           <div className="dials">
             <Dial
               {...gestures}
@@ -429,6 +445,7 @@ export function Drums({
             <label>
               Cada
               <select
+                className="ka-select"
                 aria-label="Condición del golpe"
                 value={h?.every ?? 1}
                 onChange={(e) => adjust({ every: +e.target.value })}
@@ -450,6 +467,7 @@ export function Drums({
             <label>
               Golpes
               <select
+                className="ka-select"
                 value={Math.min(density, kit.size)}
                 onChange={(e) => setDensity(+e.target.value)}
               >
@@ -461,6 +479,7 @@ export function Drums({
             <label>
               Giro
               <select
+                className="ka-select"
                 value={rotation % kit.size}
                 onChange={(e) => rotate(+e.target.value)}
               >

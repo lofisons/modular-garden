@@ -12,10 +12,7 @@ import {
   useState,
   type CSSProperties,
 } from "react";
-import { Button } from "./components/lofisounds/react/ui/keys";
-import { Keys } from "./components/lofisounds/react/Keys";
-import { Knob } from "./components/lofisounds/react/Knob";
-import { Fader } from "./components/lofisounds/react/Fader";
+import { Button, Dial, Lever, Piano, Segment, tone } from "./kinu/parts";
 import { Monitor } from "./Monitor";
 import {
   capture,
@@ -26,6 +23,7 @@ import {
   names,
   pitches,
   chordAt,
+  gainFor,
   write,
   type Kind,
   type Chord,
@@ -33,13 +31,11 @@ import {
 } from "./roots";
 import { note, scales, type Patch } from "./engine";
 import type { Player } from "./player";
-import "./bloom.css";
 
 type Props = {
   locked: boolean;
   p: Patch;
   player: Player;
-  dark: boolean;
   tick: number;
   change: (edit: Partial<Patch>) => void;
   toggle: () => void;
@@ -47,12 +43,11 @@ type Props = {
   end: () => void;
 };
 const roman = ["I", "II", "III", "IV", "V", "VI", "VII"];
-const inks = ["orange", "sky", "pink", "green", "peach"];
+const inks = ["peach", "ice", "lilac", "mint", "amber"];
 export function GardenPanel({
   locked,
   p,
   player,
-  dark,
   tick,
   change,
   toggle,
@@ -223,41 +218,40 @@ export function GardenPanel({
       player.input = undefined;
     };
   });
-  const gesture = { onGestureStart: begin, onValueCommitted: end };
+  const gesture = { begin, end };
   const knobs = [
-    ["Movimiento", movement, setMovement, 100],
-    ["Apertura", spread, setSpread, 3],
-    ["Rasgueo", strum, setStrum, 95],
+    ["Movimiento", movement, setMovement, 100, "%"],
+    ["Apertura", spread, setSpread, 3, ""],
+    ["Rasgueo", strum, setStrum, 95, " ms"],
   ] as const;
   return (
     <article className="roots">
       <div className="topgrid">
-        <section className="harmony">
-          <div className="caption">
-            <b>01 / BLOOM</b>
-            <span>HARMONY</span>
-          </div>
-          <div className="choices">
+        <section className="ka-rack harmony">
+          <header className="ka-strip">
+            <h2>Bloom</h2>
+          </header>
+          <div className="lf-row ka-segments">
             {["Guiado", "Libre"].map((n, i) => (
-              <button
+              <Segment
                 key={n}
                 aria-pressed={free === !!i}
                 onClick={() => setFree(!!i)}
               >
                 {n}
-              </button>
+              </Segment>
             ))}
           </div>
           {free ? (
-            <div className="choices">
+            <div className="lf-row ka-segments">
               {Object.keys(qualities).map((n) => (
-                <button
+                <Segment
                   key={n}
                   aria-pressed={n === kind}
                   onClick={() => setKind(n as Kind)}
                 >
                   {n}
-                </button>
+                </Segment>
               ))}
             </div>
           ) : (
@@ -267,34 +261,34 @@ export function GardenPanel({
               Toca un grado con 1–7
             </p>
           )}
-          <div
-            className="chordPads"
-            style={{
-              gridTemplateColumns: "repeat(" + (free ? 6 : 4) + ",1fr)",
-            }}
-          >
+          <div className="chordPads" data-free={free}>
             {options.map((c, i) => (
               <button
                 key={i}
                 aria-pressed={current?.name === c.name}
-                data-degree={i}
+                className="ka-pad"
                 onClick={() => hit(c)}
               >
-                <small>{free ? pitches[i] : roman[i]}</small>
-                {c.name}
+                <span>
+                  <b>{c.name}</b>
+                  <small>{free ? pitches[i] : roman[i]}</small>
+                </span>
               </button>
             ))}
             {!free && (
               <button
-                className="rest"
+                className="ka-pad rest"
                 title="Un compás sin acorde"
                 onClick={() => hit({ name: "—", notes: [], root: 0, strum: 0 })}
               >
-                <small>PAUSA</small>—
+                <span>
+                  <b>—</b>
+                  <small>Pausa</small>
+                </span>
               </button>
             )}
           </div>
-          <div className="choices">
+          <div className="lf-row ka-segments">
             {[
               "Triada",
               "6",
@@ -304,118 +298,115 @@ export function GardenPanel({
               "11",
               "13",
             ].map((n) => (
-              <button
+              <Segment
                 key={n}
                 aria-pressed={color === n}
                 onClick={() => setColor(n)}
               >
                 {n}
-              </button>
+              </Segment>
             ))}
           </div>
           <div className="mix">
-            {knobs.map(([label, value, set, max]) => (
-              <Knob
-                key={label}
-                label={label}
-                size={44}
-                value={value}
-                min={0}
-                max={max}
-                step={1}
-                format={(v) =>
-                  v + (max === 95 ? " ms" : max === 100 ? "%" : "")
-                }
-                showValue
-                onValueChange={set}
-              />
+            {knobs.map(([label, value, set, hi, unit]) => (
+              <Dial key={label} {...{ label, value, set, hi, unit }} />
             ))}
           </div>
         </section>
-        <section className="flower">
-          <div className="caption">
-            <b>02 / FLORA</b>
-            <span>VECTOR · X/Y</span>
-          </div>
+        <section className="ka-rack flower">
+          <header className="ka-strip">
+            <h2>Flora</h2>
+          </header>
           <div className="display">
-            <Monitor player={player} dark={dark} />
-            <span>{run ? "● " + (Math.floor(tick / 16) + 1) : "○ READY"}</span>
-            <span>MG–02</span>
+            <Monitor player={player} />
+            <span>{run ? "Compás " + (Math.floor(tick / 16) + 1) : ""}</span>
           </div>
           <div className="readout">
             <strong>{current?.name}</strong>
             <span>{current?.notes.map((n) => spell(note(n))).join(" · ")}</span>
           </div>
         </section>
-        <section className="mixer">
-          <div className="caption">
-            <b>03 / ROOTS</b>
-            <span>LEVEL · PAN</span>
-          </div>
-          <div className="strips">
-            {g.tracks.map((t, i) => (
-              <div
-                key={i}
-                style={{ "--tone": "var(--" + inks[i] + ")" } as CSSProperties}
-              >
-                <button aria-pressed={focus === i} onClick={() => choose(i)}>
-                  {names[i]}
-                </button>
-                <Knob
-                  {...gesture}
-                  label={"Pan " + names[i]}
-                  size={31}
-                  min={-100}
-                  max={100}
-                  step={1}
-                  value={t.pan}
-                  onValueChange={(pan) => update(i, { pan })}
-                />
-                <Fader
-                  {...gesture}
-                  label={"Nivel " + names[i]}
-                  orientation="vertical"
-                  length="fill"
-                  level={levels[i]}
-                  value={p.levels[i] ?? 46}
-                  min={0}
-                  max={100}
-                  step={1}
-                  showValue
-                  format={(v) => v + "%"}
-                  onValueChange={(v) => {
-                    const levels = p.levels.slice();
-                    levels[i] = v;
-                    change({ levels });
-                  }}
-                />
-                <div className="choices">
+        <section className="km-console mixer">
+          <header className="ka-strip">
+            <h2>Mezcla</h2>
+          </header>
+          <div className="km-bank-frame">
+            <div className="km-bank strips">
+              {g.tracks.map((t, i) => (
+                <div
+                  key={i}
+                  style={tone(inks[i])}
+                  className="km-unit"
+                  data-excluded={!gainFor(g, i)}
+                >
                   <button
-                    aria-label={"Silenciar " + names[i]}
-                    aria-pressed={t.mute}
-                    onClick={() => update(i, { mute: !t.mute })}
+                    type="button"
+                    className="km-tape"
+                    aria-label={names[i]}
+                    aria-pressed={focus === i}
+                    onClick={() => choose(i)}
                   >
-                    M
+                    <b>{names[i]}</b>
+                    <span className="km-route">{t.mode}</span>
                   </button>
-                  <button
-                    aria-label={"Solo " + names[i]}
-                    aria-pressed={t.solo}
-                    onClick={() => update(i, { solo: !t.solo })}
-                  >
-                    S
-                  </button>
+                  <div className="km-rotary">
+                    <Dial
+                      {...gesture}
+                      label={"Pan " + names[i]}
+                      caption=""
+                      lo={-100}
+                      value={t.pan}
+                      format={(v) =>
+                        v ? (v < 0 ? "L " : "R ") + Math.abs(v) : "Centro"
+                      }
+                      set={(pan) => update(i, { pan })}
+                    />
+                  </div>
+                  <div className="ka-group">
+                    <button
+                      type="button"
+                      className="km-key"
+                      data-key="red"
+                      aria-label={"Silenciar " + names[i]}
+                      aria-pressed={t.mute}
+                      onClick={() => update(i, { mute: !t.mute })}
+                    >
+                      M
+                    </button>
+                    <button
+                      type="button"
+                      className="km-key"
+                      data-key="amber"
+                      aria-label={"Solo " + names[i]}
+                      aria-pressed={t.solo}
+                      onClick={() => update(i, { solo: !t.solo })}
+                    >
+                      S
+                    </button>
+                  </div>
+                  <Lever
+                    {...gesture}
+                    label={"Nivel " + names[i]}
+                    level={levels[i]}
+                    value={p.levels[i] ?? 46}
+                    set={(v) => {
+                      const levels = p.levels.slice();
+                      levels[i] = v;
+                      change({ levels });
+                    }}
+                  />
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </section>
       </div>
       {!p.print && (
         <>
           <TakeStrip player={player} garden={g} tick={tick} change={change} />
-          <section className="progression">
-            <div className="caption">
-              <b>04 / PROGRESIÓN · {g.chords.length}/16</b>
+          <section className="ka-rack progression">
+            <header className="ka-strip">
+              <h2>Progresión · {g.chords.length}/16</h2>
               <span>
                 {replace !== null
                   ? "Elige otro acorde para el compás " + (replace + 1)
@@ -423,7 +414,7 @@ export function GardenPanel({
                     ? "Cada acorde añade un compás"
                     : "Selecciona un compás para cambiarlo"}
               </span>
-            </div>
+            </header>
             <div className="sequence">
               <Button
                 aria-pressed={writing}
@@ -446,11 +437,18 @@ export function GardenPanel({
                         disabled={!c}
                         aria-pressed={replace === i}
                         className={
-                          run &&
+                          "ka-block" +
+                          (!c ? " is-empty" : "") +
+                          (run &&
                           !g.useTake &&
                           Math.floor(tick / 16) % g.chords.length === i
-                            ? "now"
-                            : ""
+                            ? " is-current"
+                            : "")
+                        }
+                        style={
+                          {
+                            "--position": ((tick % 16) * 100) / 16 + "%",
+                          } as CSSProperties
                         }
                         onClick={() => {
                           audition(c);
@@ -459,7 +457,7 @@ export function GardenPanel({
                         }}
                       >
                         <small>{String(i + 1).padStart(2, "0")}</small>
-                        {c?.name ?? "·"}
+                        <b>{c?.name ?? "·"}</b>
                       </button>
                     );
                   },
@@ -485,15 +483,23 @@ export function GardenPanel({
           </section>
         </>
       )}
-      <section className="keys02">
+      <section className="ka-rack keys02">
+        <header className="ka-strip">
+          <h2>{names[focus]}</h2>
+          <span>
+            {focus === 3
+              ? "A W S E D F T G · 8 pads"
+              : "A W S E D F T G Y H U J K"}
+          </span>
+        </header>
         <div className="controls">
-          <b>05 / {names[focus].toUpperCase()}</b>
           <Button aria-pressed={roll} onClick={() => showRoll(!roll)}>
             Piano roll
           </Button>
           {!p.print && (
             <>
               <select
+                className="ka-select"
                 aria-label="Modo de pista"
                 value={track.mode}
                 onChange={(e) =>
@@ -507,6 +513,7 @@ export function GardenPanel({
               <label>
                 Pasos
                 <select
+                  className="ka-select"
                   value={track.size}
                   onChange={(e) => update(focus, { size: +e.target.value })}
                 >
@@ -516,6 +523,7 @@ export function GardenPanel({
                 </select>
               </label>
               <select
+                className="ka-select"
                 aria-label="Resolución"
                 value={track.division}
                 onChange={(e) => update(focus, { division: +e.target.value })}
@@ -529,6 +537,7 @@ export function GardenPanel({
               <label>
                 Giro
                 <select
+                  className="ka-select"
                   aria-label="Dirección del patrón"
                   value={track.direction ?? "→"}
                   onChange={(e) =>
@@ -545,6 +554,7 @@ export function GardenPanel({
               <label>
                 Inicio
                 <select
+                  className="ka-select"
                   aria-label="Desplazamiento"
                   value={(track.offset ?? 0) % track.size}
                   onChange={(e) => update(focus, { offset: +e.target.value })}
@@ -559,6 +569,7 @@ export function GardenPanel({
               <label>
                 Swing
                 <select
+                  className="ka-select"
                   value={track.swing ?? 0}
                   onChange={(e) => update(focus, { swing: +e.target.value })}
                 >
@@ -589,11 +600,6 @@ export function GardenPanel({
               </Button>
             </>
           )}
-          <span>
-            {focus === 3
-              ? "A W S E D F T G · 8 pads"
-              : "A W S E D F T G Y H U J K"}
-          </span>
         </div>
         {roll && (
           <RollEditor
@@ -606,13 +612,14 @@ export function GardenPanel({
           />
         )}
         {!roll && !p.print && (
-          <div className="sequenceCells">
+          <div className="ka-sequence sequenceCells">
             {Array.from({ length: track.size }, (_, i) => (
               <button
                 key={i}
                 aria-label={"Borrar paso " + (i + 1)}
                 disabled={!track.cells[i]}
-                className={step === i ? "now" : ""}
+                className={step === i ? "is-now" : ""}
+                aria-pressed={!!track.cells[i]}
                 onClick={() => {
                   const cells = { ...track.cells };
                   delete cells[i];
@@ -629,28 +636,26 @@ export function GardenPanel({
           </div>
         )}
         <div className="keyboard02">
-          <Knob
+          <Dial
             {...gesture}
             label="Tempo"
             value={p.bpm}
-            min={48}
-            max={180}
-            step={1}
-            size={49}
-            showValue
-            format={(v) => v + " BPM"}
-            onValueChange={(bpm) => change({ bpm })}
+            lo={48}
+            hi={180}
+            unit=" BPM"
+            set={(bpm) => change({ bpm })}
           />
-          <Keys
+          <Piano
             key={focus}
             low={focus === 2 ? 36 : 48}
-            octaves={2}
-            high={focus === 3 ? 55 : undefined}
-            names={focus === 3 ? (n) => instruments[n % 8] : undefined}
-            scale={
+            count={focus === 3 ? 8 : 25}
+            name={focus === 3 ? (n) => instruments[n % 8] : note}
+            marks={
               focus === 3
-                ? undefined
-                : { root: p.root, intervals: scales[p.scale] }
+                ? []
+                : Array.from({ length: 37 }, (_, i) => i + 36).filter((n) =>
+                    scales[p.scale].includes((n - p.root + 120) % 12),
+                  )
             }
             computerKeyboard={!locked}
             held={
@@ -667,17 +672,11 @@ export function GardenPanel({
             onNoteOn={start}
             onNoteOff={stop}
           />
-          <Knob
+          <Dial
             {...gesture}
             label="Máster"
             value={p.volume}
-            min={0}
-            max={100}
-            step={1}
-            size={49}
-            showValue
-            format={(v) => v + "%"}
-            onValueChange={(volume) => change({ volume })}
+            set={(volume) => change({ volume })}
           />
         </div>
       </section>

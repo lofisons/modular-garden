@@ -1,7 +1,9 @@
+.guideBook {
+  --rule: #ffffff1f;
+}
 .guideBook[open] {
-  background: var(--ground);
+  background: var(--face);
   color: var(--ink);
-  border: 2px solid;
   padding: 0;
   width: min(986px, 96vw);
   height: min(838px, 94dvh);
@@ -9,10 +11,10 @@
   grid-template-rows: auto minmax(0, 1fr) auto;
   max-height: none;
   max-width: none;
-  font-family: var(--font-heading);
+  font-family: var(--font-ui);
 }
 .guideBook::backdrop {
-  background: color-mix(in oklab, var(--ink) 32%, transparent);
+  background: #000b;
 }
 .guideTop,
 .guideBottom {
@@ -20,19 +22,19 @@
   gap: 10px;
   align-items: center;
   padding: 12px 18px;
-  border-bottom: 1px solid;
-  font: 600 13px var(--mono);
+  border-bottom: 1px solid var(--rule);
+  font: 600 13px var(--font-mono);
 }
-.guideTop b {
+.guideTop h2 {
   margin-right: auto;
-  font: 400 24px/1.32 var(--display);
+  font: 400 21px/1.32 var(--display);
 }
 .guideTop select {
   display: none;
   max-width: calc(100% - 85px);
 }
 .guideBottom {
-  border-top: 1px solid;
+  border-top: 1px solid var(--rule);
   border-bottom: none;
 }
 .guideBottom button:last-child {
@@ -49,10 +51,13 @@
   overscroll-behavior: contain;
 }
 .guideMenu {
-  border-right: 1px solid;
+  border-right: 1px solid var(--rule);
 }
 .guideMenu button {
-  font: 550 14px var(--font-heading);
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  font: 550 14px var(--font-ui);
   padding: 12px 8px;
   text-align: left;
   width: 100%;
@@ -60,17 +65,17 @@
   grid-template-columns: 28px 1fr;
   align-items: baseline;
   border: 0;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--rule);
 }
 .guideMenu button span {
-  font: 12px var(--mono);
+  font: 12px var(--font-mono);
 }
 .guideMenu button[aria-current="page"] {
-  background: var(--ink);
-  color: var(--ground);
+  background: var(--raised);
+  color: var(--ink);
 }
 .guideMenu button:hover {
-  box-shadow: inset 0 -3px var(--orange);
+  background: var(--raised);
 }
 .guideMenu button:focus-visible {
   outline-offset: -2px;
@@ -79,17 +84,16 @@
   padding: 24px 36px;
 }
 .guidePage:focus-visible {
-  outline: 2px solid var(--orange);
+  outline: 2px solid var(--focus, var(--signal));
   outline-offset: -2px;
 }
 .lesson {
-  font: 15px/1.4 var(--font-heading);
+  font: 15px/1.4 var(--font-ui);
   color: var(--ink);
   letter-spacing: 0.001em;
 }
 .lesson .chapter {
-  font: 650 12px var(--mono);
-  text-transform: uppercase;
+  font: 650 12px var(--font-mono);
   letter-spacing: 0.045em;
 }
 .lesson h2 {
@@ -116,7 +120,7 @@
   grid-template-columns: 23% 1fr;
   gap: 10px;
   padding: 9px 0;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--rule);
 }
 .lesson dt {
   font-weight: 700;
@@ -128,7 +132,9 @@
   font-weight: 680;
 }
 .lesson .try {
-  border: 1.5px solid;
+  border-radius: 12px;
+  background: var(--inset);
+  box-shadow: var(--ka-shadow, none);
   padding: 10px 16px 12px;
 }
 .lesson h3 {
@@ -144,18 +150,18 @@
   margin-top: 0.34em;
 }
 .lesson li::marker {
-  font-family: var(--mono);
+  font-family: var(--font-mono);
   font-weight: 700;
 }
 .lesson .advice {
   font-size: 0.94em;
   padding-left: 12px;
-  border-left: 4px solid var(--orange);
+  border-left: 3px solid var(--amber);
   margin: 16px 0 0;
 }
 @media (max-width: 800px) {
   .guideMenu,
-  .guideTop b {
+  .guideTop h2 {
     display: none;
   }
   .guideTop select {
@@ -181,8 +187,8 @@
   .guideBottom b {
     font-size: 11px;
   }
-  .guideBook [data-slot="button"] {
-    min-height: 41px;
+  .guideBook .lf-button {
+    --btn-height: 41px;
   }
 }
 @media (max-width: 520px) {
@@ -215,22 +221,16 @@
   position: sticky;
   top: 0;
   z-index: 8;
-  margin: 0 -1px;
   padding: 6px 10px;
-  border: 1px solid;
-  border-top-width: 2px;
-  background:
-    linear-gradient(color-mix(in srgb, var(--sky) 17%, transparent) 0 0),
-    var(--ground);
   color: var(--ink);
 }
 .exercise p {
-  font: 500 14px / 1.35 var(--font-heading);
+  font: 500 14px / 1.35 var(--font-ui);
   margin: 0;
   text-wrap: pretty;
 }
 .exercise p b {
-  font: 600 12px/1 var(--mono);
+  font: 600 12px/1 var(--font-mono);
   margin-right: 0.4em;
 }
 .exerciseTitle {
@@ -240,14 +240,14 @@
   border: 0;
   background: none;
   padding: 0;
-  font: 600 12px/1.25 var(--mono);
+  font: 600 12px/1.25 var(--font-mono);
   color: inherit;
 }
 .exercise > div {
   display: flex;
   gap: 4px;
 }
-.exercise button[data-slot] {
+.exercise .lf-button {
   min-width: 36px;
 }
 @media (max-width: 760px) {
@@ -259,7 +259,7 @@
   .exercise > div {
     grid-area: 1/2;
   }
-  .exercise button[data-slot] {
+  .exercise .lf-button {
     min-width: 39px;
     min-height: 38px;
   }
@@ -271,5 +271,11 @@
 @media (max-height: 580px) {
   .exercise {
     position: static;
+  }
+}
+
+@media (pointer: coarse) {
+  .exercise .lf-button {
+    --btn-height: 38px;
   }
 }

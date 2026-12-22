@@ -2,16 +2,16 @@ import { useEffect, useRef } from "react";
 import type { Player } from "./player";
 import { Flora, lattice } from "./flora";
 
-export function Monitor({ player, dark }: { player: Player; dark: boolean }) {
+export function Monitor({ player }: { player: Player }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current!,
       g = canvas.getContext("2d")!;
     const style = getComputedStyle(document.documentElement);
     const color = (name: string) => style.getPropertyValue("--" + name);
-    let ink = color("glass-lit"),
-      sky = color("sky"),
-      orange = color("orange");
+    let ink = color("ink"),
+      petal = color("ice"),
+      scope = color("peach");
     const flora = new Flora();
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
     let id = 0,
@@ -19,9 +19,9 @@ export function Monitor({ player, dark }: { player: Player; dark: boolean }) {
       prevWave = -1,
       wasActive = false;
     const repaint = () => {
-      ink = color("glass-lit");
-      sky = color("sky");
-      orange = color("orange");
+      ink = color("ink");
+      petal = color("ice");
+      scope = color("peach");
       prevWave = -1;
     };
     window.addEventListener("garden:paint", repaint);
@@ -42,8 +42,8 @@ export function Monitor({ player, dark }: { player: Player; dark: boolean }) {
         flora.read(player, reduce.matches);
         g.clearRect(0, 0, 900, 540);
         lattice(g, 0, 0, 900, 540, ink, 45);
-        flora.flower(g, 85, 10, 730, 478, 5 + prevWave, ink, sky);
-        flora.scope(g, 0, 481, 900, 54, orange, sky, 3);
+        flora.flower(g, 85, 10, 730, 478, 5 + prevWave, ink, petal);
+        flora.scope(g, 0, 481, 900, 54, scope, petal, 3);
       }
       id = window.setTimeout(
         draw,
@@ -56,7 +56,7 @@ export function Monitor({ player, dark }: { player: Player; dark: boolean }) {
       observer.disconnect();
       window.removeEventListener("garden:paint", repaint);
     };
-  }, [player, dark]);
+  }, [player]);
   return (
     <canvas
       width={900}

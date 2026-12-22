@@ -1,13 +1,7 @@
 import { VoicePick } from "./kit";
 import { TakeStrip } from "./TakeStrip";
-import {
-  useState,
-  useRef,
-  useEffect,
-  useLayoutEffect,
-  type PointerEvent,
-} from "react";
-import { Knob } from "./components/lofisounds/react/Knob";
+import { useState, useEffect, useLayoutEffect, type PointerEvent } from "react";
+import { Button, Dial, Piano, Segment } from "./kinu/parts";
 import { HarmonyPanel } from "./HarmonyPanel";
 import { Monitor } from "./Monitor";
 import { note, scales, type Patch } from "./engine";
@@ -39,7 +33,6 @@ type Props = {
   recordDock: HTMLDivElement | null;
   p: Patch;
   player: Player;
-  dark: boolean;
   tick: number;
   change: (edit: Partial<Patch>) => void;
 };
@@ -48,7 +41,6 @@ export function Instrument({
   locked,
   p,
   player,
-  dark,
   tick,
   change,
 }: Props) {
@@ -62,7 +54,6 @@ export function Instrument({
     [last, setLast] = useState<Press>();
   const [hold, latch] = useState(false),
     [pedal, sustain] = useState(false);
-  const fingers = useRef(new Map<number, number>());
   const [fixed, fix] = useState(true);
   const [octave, shift] = useState(0);
 
@@ -113,7 +104,6 @@ export function Instrument({
     });
   }
   function reset() {
-    fingers.current.clear();
     setKeys([]);
     setMoment({});
     setLast(undefined);
@@ -137,33 +127,6 @@ export function Instrument({
   function pointer(e: PointerEvent<HTMLButtonElement>) {
     e.currentTarget.setPointerCapture(e.pointerId);
     return "ptr" + e.pointerId;
-  }
-  function glide(e: PointerEvent<HTMLButtonElement>, first?: number) {
-    const key = e.pointerId;
-    if (first !== undefined) {
-      if (e.button !== 0) return;
-      e.currentTarget.setPointerCapture(key);
-    } else if (!fingers.current.has(key)) return;
-    const row = e.currentTarget.parentElement;
-    const hit =
-      first !== undefined
-        ? e.currentTarget
-        : document
-            .elementFromPoint(e.clientX, e.clientY)
-            ?.closest<HTMLButtonElement>("[data-live-key]");
-    if (!hit || hit.parentElement !== row) return;
-    const pitch = first ?? Number(hit.dataset.liveKey);
-    if (fingers.current.get(key) === pitch) return;
-    const bounds = hit.getBoundingClientRect();
-    const velocity = Math.max(
-      0.52,
-      Math.min(1, 0.52 + (0.48 * (e.clientY - bounds.top)) / bounds.height),
-    );
-    fingers.current.set(key, pitch);
-    down("ptr" + key, pitch, velocity);
-  }
-  function liftFinger(e: PointerEvent<HTMLButtonElement>) {
-    if (fingers.current.delete(e.pointerId)) up("ptr" + e.pointerId);
   }
   useLayoutEffect(() => {
     if (chord) player.perform(chord, low, current!.v, garden);
@@ -261,239 +224,230 @@ export function Instrument({
   });
   return (
     <article className="roots instrument">
-      <section className="livePanel">
-        <div>
-          <div className="caption">
-            <b>01 / BLOOM</b>
-            <span>ハーモニー</span>
-          </div>
-          <div className="choices">
-            {(["Guía", "Nota"] as Shape[]).map((n) => (
-              <button
-                key={n}
-                aria-pressed={type === n}
-                onClick={() => setShape(n)}
+      <div className="playSurface">
+        <section className="livePanel">
+          <div className="ka-rack">
+            <header className="ka-strip">
+              <h2>Bloom</h2>
+            </header>
+            <div className="shapeRow">
+              <div className="lf-row ka-segments">
+                {(["Guía", "Nota"] as Shape[]).map((n) => (
+                  <Segment
+                    key={n}
+                    aria-pressed={type === n}
+                    onClick={() => setShape(n)}
+                  >
+                    {n}
+                  </Segment>
+                ))}
+              </div>
+              <Button
+                aria-pressed={fixed}
+                title={
+                  fixed
+                    ? "Los modificadores quedan puestos"
+                    : "Los modificadores duran lo que los mantienes"
+                }
+                onClick={() => fix(!fixed)}
               >
-                {n}
-              </button>
-            ))}
-            <button aria-pressed={fixed} onClick={() => fix(!fixed)}>
-              {fixed ? "Fijar" : "Pulsar"}
-            </button>
+                {fixed ? "Fijar" : "Pulsar"}
+              </Button>
+            </div>
+            <div className="modifiers">
+              {mods.map((n, i) => (
+                <button
+                  key={n}
+                  type="button"
+                  className="ka-pad"
+                  data-kind={i < 4 ? "shape" : "color"}
+                  aria-pressed={type === n || extra.includes(n as Color)}
+                  onPointerDown={(e) => {
+                    if (!fixed) modifier(pointer(e), n);
+                  }}
+                  onLostPointerCapture={(e) => up("ptr" + e.pointerId)}
+                  onClick={(e) => {
+                    if (fixed || !e.detail) pin(n);
+                  }}
+                >
+                  <span>
+                    <b>{n}</b>
+                    <small>{shortcuts[i].toUpperCase()}</small>
+                  </span>
+                </button>
+              ))}
+            </div>
+            <p>
+              {type === "Guía"
+                ? pitches[p.root] +
+                  " · " +
+                  (p.scale === "Pentatónica" ? "Menor" : p.scale) +
+                  " · 7 según grado"
+                : "Q W E R · Tipo de acorde"}
+              <br />A S D F · Extensiones
+            </p>
           </div>
-          <div className="modifiers">
-            {mods.map((n, i) => (
-              <button
-                key={n}
-                aria-pressed={type === n || extra.includes(n as Color)}
-                onPointerDown={(e) => {
-                  if (!fixed) modifier(pointer(e), n);
-                }}
-                onLostPointerCapture={(e) => up("ptr" + e.pointerId)}
-                onClick={(e) => {
-                  if (fixed || !e.detail) pin(n);
+          <div className="ka-rack">
+            <header className="ka-strip">
+              <h2>Flora</h2>
+              <span className="lamp" data-lit={!!current}>
+                {current ? "En vivo" : "Listo"}
+              </span>
+            </header>
+            <div className="display">
+              <Monitor player={player} />
+            </div>
+            <div className="readout" aria-live="polite">
+              <strong>{chord?.name ?? "—"}</strong>
+              <span>
+                {chord?.notes.map(note).join(" · ")}
+                {low !== undefined ? " / " + note(low) : ""}
+              </span>
+            </div>
+          </div>
+          <div className="ka-rack">
+            <header className="ka-strip">
+              <h2>Voces</h2>
+              <VoicePick id={1} p={p} change={change} />
+            </header>
+            <div className="mix">
+              <Dial
+                label="Voicing"
+                value={rotation}
+                lo={-4}
+                hi={4}
+                unit=""
+                size={86}
+                set={rotate}
+              />
+              <Dial
+                label="Oct. bajo"
+                value={register}
+                lo={-1}
+                hi={1}
+                unit=""
+                size={70}
+                set={tune}
+              />
+            </div>
+            <div className="ka-group choices">
+              <Button
+                aria-pressed={bassEnabled}
+                onClick={() =>
+                  garden.ensemble
+                    ? change({
+                        garden: {
+                          ...garden,
+                          tracks: garden.tracks.map((t, i) =>
+                            i === 2
+                              ? {
+                                  ...t,
+                                  mode: bassEnabled ? "Manual" : "Follow",
+                                }
+                              : t,
+                          ),
+                        },
+                      })
+                    : setBass(!bass)
+                }
+              >
+                Bajo
+              </Button>
+              <Button
+                aria-pressed={hold}
+                onClick={() => {
+                  if (!hold && !keys.length) setLast(undefined);
+                  latch(!hold);
                 }}
               >
-                <small>{shortcuts[i].toUpperCase()}</small>
-                {n}
-              </button>
-            ))}
+                Hold
+              </Button>
+              <Button onClick={reset}>Soltar</Button>
+            </div>
+            <div className="ka-group choices">
+              <Button
+                disabled={!chord && top === undefined}
+                aria-pressed={top !== undefined}
+                onClick={() =>
+                  lockTop(top === undefined ? chord?.notes.at(-1) : undefined)
+                }
+              >
+                {top === undefined ? "Fijar agudo" : "Agudo " + note(top)}
+              </Button>
+              <Button
+                disabled={low === undefined && pedalBass === undefined}
+                aria-pressed={pedalBass !== undefined}
+                onClick={() =>
+                  lockBass(pedalBass === undefined ? low : undefined)
+                }
+              >
+                {pedalBass === undefined
+                  ? "Fijar bajo"
+                  : "Bajo " + note(pedalBass)}
+              </Button>
+            </div>
+            <div className="ka-group choices">
+              <Button
+                title="Pulso de referencia durante la reproducción"
+                aria-pressed={click}
+                onClick={() => {
+                  player.metronome = !click;
+                  metronome(!click);
+                }}
+              >
+                Click
+              </Button>
+              <Button
+                disabled={!chord || garden.chords.length >= 16}
+                onClick={() =>
+                  chord &&
+                  change({ garden: capture(garden, { ...chord, bass: low }) })
+                }
+              >
+                Capturar {garden.chords.length}/16
+              </Button>
+            </div>
           </div>
-          <p>
-            {type === "Guía"
-              ? pitches[p.root] +
-                " · " +
-                (p.scale === "Pentatónica" ? "Menor" : p.scale) +
-                " · 7 según grado"
-              : "Q W E R · Tipo de acorde"}
-            <br />A S D F · Extensiones
-          </p>
-        </div>
-        <div>
-          <div className="caption">
-            <b>02 / FLORA</b>
-            <span>{current ? "● LIVE" : "○ READY"}</span>
-          </div>
-          <div className="display">
-            <Monitor player={player} dark={dark} />
-          </div>
-          <div className="readout" aria-live="polite">
-            <strong>{chord?.name ?? "—"}</strong>
-            <span>
-              {chord?.notes.map(note).join(" · ")}
-              {low !== undefined ? " / " + note(low) : ""}
+        </section>
+        <section className="ka-rack playBed">
+          <header className="ka-strip">
+            <h2>Teclas</h2>
+            <span className="octaves">
+              Octava {octave + 3}
+              <Button
+                size="sm"
+                aria-label="Bajar una octava"
+                disabled={octave <= -1}
+                onClick={() => shift(octave - 1)}
+              >
+                −
+              </Button>
+              <Button
+                size="sm"
+                aria-label="Subir una octava"
+                disabled={octave >= 2}
+                onClick={() => shift(octave + 1)}
+              >
+                ＋
+              </Button>
             </span>
-          </div>
-        </div>
-        <div>
-          <div className="caption">
-            <b>03 / VOCES</b>
-            <VoicePick id={1} p={p} change={change} />
-          </div>
-          <div className="mix">
-            <Knob
-              label="Voicing"
-              value={rotation}
-              min={-4}
-              max={4}
-              anchor={0}
-              step={1}
-              size={64}
-              showValue
-              onValueChange={rotate}
-            />
-            <Knob
-              label="Oct. bajo"
-              value={register}
-              min={-1}
-              max={1}
-              anchor={0}
-              step={1}
-              size={52}
-              showValue
-              onValueChange={tune}
-            />
-          </div>
-          <div className="choices">
-            <button
-              aria-pressed={bassEnabled}
-              onClick={() =>
-                garden.ensemble
-                  ? change({
-                      garden: {
-                        ...garden,
-                        tracks: garden.tracks.map((t, i) =>
-                          i === 2
-                            ? { ...t, mode: bassEnabled ? "Manual" : "Follow" }
-                            : t,
-                        ),
-                      },
-                    })
-                  : setBass(!bass)
-              }
-            >
-              Bajo
-            </button>
-            <button
-              aria-pressed={hold}
-              onClick={() => {
-                if (!hold && !keys.length) setLast(undefined);
-                latch(!hold);
-              }}
-            >
-              Hold
-            </button>
-            <button onClick={reset}>Soltar</button>
-          </div>
-          <div className="choices">
-            <button
-              disabled={!chord && top === undefined}
-              aria-pressed={top !== undefined}
-              onClick={() =>
-                lockTop(top === undefined ? chord?.notes.at(-1) : undefined)
-              }
-            >
-              {top === undefined ? "Fijar agudo" : "Agudo " + note(top)}
-            </button>
-            <button
-              disabled={low === undefined && pedalBass === undefined}
-              aria-pressed={pedalBass !== undefined}
-              onClick={() =>
-                lockBass(pedalBass === undefined ? low : undefined)
-              }
-            >
-              {pedalBass === undefined
-                ? "Fijar bajo"
-                : "Bajo " + note(pedalBass)}
-            </button>
-          </div>
-          <div className="choices">
-            <button
-              title="Pulso de referencia durante la reproducción"
-              aria-pressed={click}
-              onClick={() => {
-                player.metronome = !click;
-                metronome(!click);
-              }}
-            >
-              Click
-            </button>
-            <button
-              disabled={!chord || garden.chords.length >= 16}
-              onClick={() =>
-                chord &&
-                change({ garden: capture(garden, { ...chord, bass: low }) })
-              }
-            >
-              Capturar {garden.chords.length}/16
-            </button>
-          </div>
-        </div>
-      </section>
-      <section className="playBed">
-        <div className="caption">
-          <b>04 / KEYS</b>
-          <span>
-            OCT {octave + 3}{" "}
-            <button disabled={octave <= -1} onClick={() => shift(octave - 1)}>
-              −
-            </button>{" "}
-            <button disabled={octave >= 2} onClick={() => shift(octave + 1)}>
-              ＋
-            </button>
-          </span>
-        </div>
-        <div className="liveKeys">
-          {codes.map((code, i) => {
-            const black = [1, 3, 6, 8, 10].includes(i);
-            const left = [0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6, 7][i];
-            return (
-              <button
-                key={code}
-                className={black ? "black" : ""}
-                style={{ left: left * 12.5 + "%" }}
-                aria-pressed={current?.key === base + i}
-                data-live-key={base + i}
-                onPointerDown={(e) => glide(e, base + i)}
-                onPointerMove={(e) => glide(e)}
-                onPointerUp={liftFinger}
-                onPointerCancel={liftFinger}
-                onLostPointerCapture={liftFinger}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    if (!e.repeat) down("focus", base + i);
-                  } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-                    e.preventDefault();
-                    const next =
-                      e.key === "ArrowLeft"
-                        ? e.currentTarget.previousElementSibling
-                        : e.currentTarget.nextElementSibling;
-                    if (next instanceof HTMLElement) next.focus();
-                  }
-                }}
-                onKeyUp={(e) => {
-                  if (e.key === "Enter" || e.key === " ") up("focus");
-                }}
-                onBlur={() => up("focus")}
-                onClick={(e) => {
-                  if (!e.detail) {
-                    down("assist", base + i);
-                    setTimeout(() => up("assist"), 450);
-                  }
-                }}
-              >
-                <small>{"1234567890−=⌫"[i]}</small>
-                {note(base + i)}
-              </button>
-            );
-          })}
-        </div>
-        <p>
-          Desliza entre teclas · [ ] invierten el acorde · Esc suelta todo ·
-          Hold sostiene la última nota
-        </p>
-      </section>
+          </header>
+          <Piano
+            className="liveKeys"
+            low={base}
+            count={13}
+            name={note}
+            hint={(i) => "1234567890−=⌫"[i]}
+            held={current ? [current.key] : []}
+            onNoteOn={(n, v) => down("key" + n, n, v)}
+            onNoteOff={(n) => up("key" + n)}
+          />
+          <p>
+            Desliza entre teclas · [ ] invierten el acorde · Esc suelta todo ·
+            Hold sostiene la última nota
+          </p>
+        </section>
+      </div>
       <TakeStrip
         recordDock={recordDock}
         player={player}

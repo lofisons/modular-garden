@@ -1,6 +1,5 @@
 import { useEffect, useState, useRef, type ChangeEvent } from "react";
-import { Checkbox } from "./components/lofisounds/react/ui/choices";
-import { Button } from "./components/lofisounds/react/ui/keys";
+import { Button } from "./kinu/parts";
 import {
   release,
   encode,
@@ -104,15 +103,15 @@ function Library({ book, open, edit, say }: Props) {
     }
   }
   return (
-    <section>
-      <div className="caption">
-        <b>01 / SEMILLAS</b>
-        <span>LOCAL · .GARDEN</span>
-      </div>
+    <section className="ka-rack">
+      <header className="ka-strip">
+        <h2>Semillas</h2>
+      </header>
       <div className="line">
         <label>
           Nombre
           <input
+            className="ka-input"
             type="text"
             value={book.title}
             maxLength={64}
@@ -165,7 +164,7 @@ function Library({ book, open, edit, say }: Props) {
       </div>
       {link && (
         <input
-          className="shareLink"
+          className="ka-input shareLink"
           value={link}
           readOnly
           onFocus={(e) => e.target.select()}
@@ -246,13 +245,13 @@ function Arranger({ book, edit, scene, queued, cue, arrange, tick, p }: Props) {
     edit({ scenes: next });
   }
   return (
-    <section>
-      <div className="caption">
-        <b>02 / ESTACIONES</b>
+    <section className="ka-rack">
+      <header className="ka-strip">
+        <h2>Estaciones</h2>
         <span>
-          {totalBars(scenes)} COMP. · {time(duration(scenes))}
+          {totalBars(scenes)} comp. · {time(duration(scenes))}
         </span>
-      </div>
+      </header>
       <div className="line">
         <Button
           disabled={scenes.length >= sceneLimit || scene >= 0}
@@ -285,6 +284,7 @@ function Arranger({ book, edit, scene, queued, cue, arrange, tick, p }: Props) {
         <label>
           Cambio
           <select
+            className="ka-select"
             aria-label="Cambio de escena"
             value={q}
             onChange={(e) => quant(+e.target.value)}
@@ -305,13 +305,16 @@ function Arranger({ book, edit, scene, queued, cue, arrange, tick, p }: Props) {
           {scenes.map((s, i) => (
             <button
               key={i}
-              style={{ flex: (s.bars * s.repeats) / s.patch.bpm }}
+              type="button"
+              className="ka-block"
+              style={{ flex: (240 * s.bars * s.repeats) / s.patch.bpm }}
               aria-pressed={scene === i}
               title={s.title}
               disabled={scene >= 0}
               onClick={() => cue(i, q)}
             >
-              {i + 1}
+              <b>{i + 1}</b>
+              <span>{s.title}</span>
             </button>
           ))}
         </div>
@@ -320,6 +323,7 @@ function Arranger({ book, edit, scene, queued, cue, arrange, tick, p }: Props) {
         <div className="line sceneLine" key={i} data-current={scene === i}>
           <b>{String(i + 1).padStart(2, "0")}</b>
           <input
+            className="ka-input"
             disabled={scene >= 0}
             maxLength={48}
             aria-label={"Nombre de escena " + (i + 1)}
@@ -330,6 +334,7 @@ function Arranger({ book, edit, scene, queued, cue, arrange, tick, p }: Props) {
           <label>
             Comp.
             <select
+              className="ka-select"
               disabled={scene >= 0}
               aria-label={"Compases de escena " + (i + 1)}
               value={s.bars}
@@ -341,6 +346,7 @@ function Arranger({ book, edit, scene, queued, cue, arrange, tick, p }: Props) {
           <label>
             ×
             <select
+              className="ka-select"
               disabled={scene >= 0}
               aria-label={"Repeticiones " + (i + 1)}
               value={s.repeats}
@@ -433,15 +439,19 @@ function Harvest({
     }
   }
   return (
-    <section>
-      <div className="caption">
-        <b>03 / COSECHA</b>
-        <span>{time(seconds)} EN MEMORIA</span>
-      </div>
+    <section className="ka-rack">
+      <header className="ka-strip">
+        <h2>Cosecha</h2>
+        <span>{time(seconds)} en memoria</span>
+      </header>
       <div className="line">
         <label>
           Últimos
-          <select value={length} onChange={(e) => set(+e.target.value)}>
+          <select
+            className="ka-select"
+            value={length}
+            onChange={(e) => set(+e.target.value)}
+          >
             {[1, 2, 4, 8, 16, 32].map((n) => (
               <option value={n} key={n}>
                 {n} comp.
@@ -452,6 +462,7 @@ function Harvest({
         <label>
           Corte
           <select
+            className="ka-select"
             value={aligned ? "bars" : "free"}
             onChange={(e) => align(e.target.value === "bars")}
           >
@@ -528,6 +539,7 @@ function PrintEditor({ p, edit }: { p: Patch; edit: (patch: Patch) => void }) {
       <label>
         Nota
         <select
+          className="ka-select"
           aria-label="Evento de cosecha"
           value={i}
           onChange={(e) => select(+e.target.value)}
@@ -623,13 +635,14 @@ function Exports({ book, p, bars, setBars, say }: Props) {
     }
   }
   return (
-    <section>
-      <div className="caption">
-        <b>04 / EXPORTAR</b>
+    <section className="ka-rack">
+      <header className="ka-strip">
+        <h2>Exportar</h2>
         <span>{time(duration(selection))} · 44.1 kHz</span>
-      </div>
+      </header>
       <div className="line">
         <select
+          className="ka-select"
           aria-label="Contenido para exportar"
           value={group ? "song" : "actual"}
           onChange={(e) => select(e.target.value)}
@@ -643,7 +656,11 @@ function Exports({ book, p, bars, setBars, say }: Props) {
           <>
             <label>
               Desde
-              <select value={start} onChange={(e) => from(+e.target.value)}>
+              <select
+                className="ka-select"
+                value={start}
+                onChange={(e) => from(+e.target.value)}
+              >
                 {scenes.map((s, i) => (
                   <option value={i} key={i}>
                     {s.title}
@@ -653,7 +670,11 @@ function Exports({ book, p, bars, setBars, say }: Props) {
             </label>
             <label>
               Hasta
-              <select value={end} onChange={(e) => to(+e.target.value)}>
+              <select
+                className="ka-select"
+                value={end}
+                onChange={(e) => to(+e.target.value)}
+              >
                 {scenes.map(
                   (s, i) =>
                     i >= start && (
@@ -668,7 +689,11 @@ function Exports({ book, p, bars, setBars, say }: Props) {
         ) : (
           <label>
             Compases
-            <select value={bars} onChange={(e) => setBars(+e.target.value)}>
+            <select
+              className="ka-select"
+              value={bars}
+              onChange={(e) => setBars(+e.target.value)}
+            >
               {ints(32)}
             </select>
           </label>
@@ -677,10 +702,12 @@ function Exports({ book, p, bars, setBars, say }: Props) {
           className="peakSwitch"
           title="Ajusta los dos canales de la mezcla juntos. No cambia las pistas ni la memoria."
         >
-          <Checkbox
+          <input
+            type="checkbox"
+            className="lf-switch"
             checked={normalize}
             disabled={!!busy}
-            onCheckedChange={(value) => setNormalize(value === true)}
+            onChange={(e) => setNormalize(e.target.checked)}
           />
           Pico WAV a −1 dB
         </label>

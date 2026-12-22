@@ -19,9 +19,14 @@ body::after {
   -webkit-print-color-adjust: exact;
 }
 .leaf {
-  --ground: #fff8eb;
-  --ink: #2119c4;
-  --line: #bbb2d3;
+  --ground: #f4f3f0;
+  --ink: #17171a;
+  --rule: #c9c7c1;
+  --inset: #e8e6e1;
+  --face: #f4f3f0;
+  --ka-shadow: none;
+  --diagram-label: #17171a;
+  color: var(--ink);
   width: 148mm;
   height: 209.75mm;
   padding: 9mm 10mm 8.5mm;
@@ -37,7 +42,7 @@ body::after {
 .leaf .chapter,
 .folio,
 .cover-head {
-  font: 600 8pt var(--mono);
+  font: 600 8pt var(--font-mono);
   letter-spacing: 0.045em;
   text-transform: uppercase;
 }
@@ -59,7 +64,7 @@ body::after {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  font: 10.1pt/1.31 var(--font-heading);
+  font: 10.1pt/1.31 var(--font-ui);
 }
 .leaf .lesson h2,
 .sheet-content h2 {
@@ -75,7 +80,7 @@ body::after {
 }
 .leaf .intro,
 .sheet-content > p {
-  font: 11.15pt/1.32 var(--font-heading);
+  font: 11.15pt/1.32 var(--font-ui);
   margin: 0 0 5px;
 }
 .leaf .lesson dl {
@@ -88,6 +93,7 @@ body::after {
   padding: 7px 0;
 }
 .leaf dt {
+  color: #55534e;
   font-size: 9.6pt;
   line-height: 1.25;
 }
@@ -123,11 +129,11 @@ body::after {
   text-decoration: none;
 }
 .folio span {
-  font: 600 9pt var(--mono);
+  font: 600 9pt var(--font-mono);
 }
 .cover {
   justify-content: space-between;
-  background: #f8ebd7;
+  background: #e8e6e1;
   padding-bottom: 10mm;
 }
 .cover-head {
@@ -167,7 +173,7 @@ body::after {
   letter-spacing: -0.04em;
 }
 .cover p {
-  font: 11.2pt/1.44 var(--font-heading);
+  font: 11.2pt/1.44 var(--font-ui);
   max-width: 49ch;
   margin: 0;
 }
@@ -178,20 +184,20 @@ body::after {
 .toc a {
   display: grid;
   grid-template-columns: 34px 1fr auto 34px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--rule);
   align-items: center;
   height: 32px;
-  font: 590 10.5pt var(--font-heading);
+  font: 590 10.5pt var(--font-ui);
 }
 .toc a span {
-  font: 550 8.7pt var(--mono);
+  font: 550 8.7pt var(--font-mono);
   text-transform: uppercase;
 }
 .toc a span:last-child {
   text-align: right;
 }
 .toc a:last-child {
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--rule);
 }
 .sheet-content h3 {
   font: 400 13pt var(--display);

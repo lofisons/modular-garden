@@ -1,7 +1,7 @@
 import { TracePad } from "./TracePad";
 import { useMemo, useState } from "react";
-import { Button } from "./components/lofisounds/react/ui/keys";
-import { Dial, type PanelProps } from "./kit";
+import { Button, Dial, tone } from "./kinu/parts";
+import type { PanelProps } from "./kit";
 import { growth, type Growth, type Link, type Patch } from "./music";
 import { names, empty } from "./roots";
 import { plan, signal, variation, modulation } from "./score";
@@ -34,7 +34,7 @@ const help = {
   Clock: "Pulso del reloj",
   Pitch: "Fundamental del acorde",
 };
-const tones = ["orange", "sky", "green", "pink", "peach"];
+const tones = ["peach", "ice", "lilac", "mint", "amber"];
 const makeLink = (): Link => ({
   source: "Orbit",
   target: "Corte",
@@ -80,8 +80,6 @@ function Forecast({ p, tick }: { p: Patch; tick: number }) {
                     width={Math.max(2, 12 * e.len - 1)}
                     height={5}
                     fill={"var(--" + tones[j] + ")"}
-                    stroke="currentColor"
-                    strokeWidth={0.65}
                     opacity={0.55 + e.v * 0.45}
                   />
                 ) : null,
@@ -92,7 +90,7 @@ function Forecast({ p, tick }: { p: Patch; tick: number }) {
               y={j * 37 + 1}
               width="41"
               height="13"
-              fill="var(--ground)"
+              fill="var(--face)"
             />
             <text x="4" y={j * 37 + 11} fontSize="11" fill="currentColor">
               {name}
@@ -102,7 +100,7 @@ function Forecast({ p, tick }: { p: Patch; tick: number }) {
         {tick >= 0 && (
           <path
             d={"M" + (tick % 64) * 12 + " 0v186"}
-            stroke="var(--orange)"
+            stroke="var(--ink)"
             strokeWidth="2"
           />
         )}
@@ -127,15 +125,16 @@ export function Cultivate(props: PanelProps) {
   const g = p.garden ?? empty();
   return (
     <article className="cultivate">
-      <section>
-        <div className="caption">
-          <b>01 / SEMILLA</b>
-          <span>GROW · 4 COMPASES</span>
-        </div>
+      <section className="ka-rack">
+        <header className="ka-strip">
+          <h2>Semilla</h2>
+          <span>4 compases</span>
+        </header>
         <div className="line">
           <label>
             Número
             <input
+              className="ka-input"
               type="number"
               value={p.seed}
               min="0"
@@ -172,7 +171,7 @@ export function Cultivate(props: PanelProps) {
           <Forecast p={p} tick={tick} />
           <div className="locks">
             {names.map((name, i) => (
-              <div key={name}>
+              <div key={name} style={tone(tones[i])}>
                 <b>{name}</b>
                 <span>{g.tracks[i].mode}</span>
                 <Button
@@ -197,11 +196,11 @@ export function Cultivate(props: PanelProps) {
           </div>
         </div>
       </section>
-      <section>
-        <div className="caption">
-          <b>02 / CRECIMIENTO</b>
-          <span>POR PISTA · GROW</span>
-        </div>
+      <section className="ka-rack">
+        <header className="ka-strip">
+          <h2>Crecimiento</h2>
+          <span>Pistas en Grow</span>
+        </header>
         <div className="dials">
           {fields.map(([key, label]) => (
             <div
@@ -228,19 +227,20 @@ export function Cultivate(props: PanelProps) {
           conservan sus notas.
         </p>
       </section>
-      <section>
-        <div className="caption">
-          <b>03 / MODULACIÓN</b>
+      <section className="ka-rack">
+        <header className="ka-strip">
+          <h2>Modulación</h2>
           <span>
-            {Math.round(mod.cutoff)} Hz · {Math.round(mod.echo)}% ECO ·{" "}
+            {Math.round(mod.cutoff)} Hz · {Math.round(mod.echo)}% eco ·{" "}
             {mod.tune.toFixed(1)} ct
           </span>
-        </div>
+        </header>
         {links.map((link, i) => (
-          <div className="cvRow" key={i}>
+          <div className="cvRow" key={i} style={tone(tones[i % 5])}>
             <label>
               Fuente
               <select
+                className="ka-select"
                 value={link.source}
                 onChange={(e) =>
                   update(i, { source: e.target.value as Link["source"] })
@@ -255,7 +255,7 @@ export function Cultivate(props: PanelProps) {
               <path d="M0 21H192" stroke="currentColor" opacity=".3" />
               <polyline
                 fill="none"
-                stroke="currentColor"
+                stroke="var(--tone)"
                 strokeWidth="1.6"
                 points={Array.from({ length: 65 }, (_, j) => {
                   const t = Math.max(0, at - 32) + j;
@@ -271,13 +271,14 @@ export function Cultivate(props: PanelProps) {
               />
               <path
                 d={"M" + Math.min(32, at) * 3 + " 0v42"}
-                stroke="var(--orange)"
-                strokeWidth="2"
+                stroke="var(--ink)"
+                strokeWidth="1.5"
               />
             </svg>
             <label>
               Periodo
               <select
+                className="ka-select"
                 value={link.period}
                 disabled={link.source === "Pitch" || link.source === "Kick"}
                 onChange={(e) => update(i, { period: +e.target.value })}
@@ -292,7 +293,7 @@ export function Cultivate(props: PanelProps) {
             <Dial
               begin={begin}
               end={end}
-              size={39}
+              size={48}
               lo={-100}
               label="Cantidad"
               value={link.amount}
@@ -301,6 +302,7 @@ export function Cultivate(props: PanelProps) {
             <label>
               Destino
               <select
+                className="ka-select"
                 value={link.target}
                 onChange={(e) =>
                   update(i, { target: e.target.value as Link["target"] })

@@ -1,11 +1,11 @@
-import { useInk, Inks } from "./Ink";
+import { useLook, Looks } from "./Look";
 import { seedByName, examples } from "./examples";
 import { Manual, Exercise } from "./Manual";
 import { Greenhouse } from "./Greenhouse";
 import { Hands } from "./Hands";
 import { useEffect, useRef, useState, useMemo } from "react";
 import { createRoot } from "react-dom/client";
-import { Button } from "./components/lofisounds/react/ui/keys";
+import { Button, Segment } from "./kinu/parts";
 import { GardenPanel } from "./Bloom";
 import { Instrument } from "./Instrument";
 import { Sound } from "./Sound";
@@ -25,16 +25,13 @@ import {
 } from "./files";
 import { Player } from "./player";
 import "@fontsource/dela-gothic-one/latin.css";
-import "@fontsource-variable/geist-mono";
-import "@fontsource-variable/geist";
-import "./styles/theme-plain.css";
-import "./styles/scale.css";
-import "./styles/colors.css";
-import "./components/lofisounds/lofisounds.css";
-import "./components/lofisounds/ui.css";
-import "./style.css";
-import "./web.css";
-import "./kinu.css";
+import "@lofisons/kinu/audio.css";
+import "@lofisons/kinu/console.css";
+import "@lofisons/kinu/envelopes.css";
+import "./jp.css";
+import "./garden.css";
+import "./screens.css";
+import "./stage.css";
 
 const views = [
   "Bloom en vivo",
@@ -97,8 +94,7 @@ function App() {
   const [watch, screen] = useState(false);
   const [busy, wait] = useState("");
   const [incoming, preview] = useState<Book>();
-  const ink = useInk();
-  const { dark } = ink;
+  const look = useLook();
   const [status, say] = useState(boot.warning ?? "");
   const [bars, setBars] = useState(Math.max(8, lengthOf(book.patch)));
   const [history, remember] = useState<Book[]>([]),
@@ -415,7 +411,6 @@ function App() {
     locked: scene >= 0,
     p,
     player,
-    dark,
     tick: index,
     change,
     toggle,
@@ -443,31 +438,30 @@ function App() {
             ))}
             <circle
               r="6"
-              fill="var(--orange)"
+              fill="var(--peach)"
               stroke="currentColor"
               strokeWidth="2"
             />
           </svg>
-          <h1>Modular Garden</h1>
+          <div>
+            <h1>Modular Garden</h1>
+            <small lang="ja">モジュラーガーデン</small>
+          </div>
         </div>
-        <div className="brand">
-          モジュラーガーデン <b>lofisons</b>
-        </div>
+        <nav className="pages ka-segments" aria-label="Paneles">
+          {views.map((n) => (
+            <Segment key={n} aria-pressed={n === page} onClick={() => go(n)}>
+              {n}
+            </Segment>
+          ))}
+        </nav>
         <div className="actions">
           <Button onClick={() => read(true)} title="Manual · ?">
             Manual
           </Button>
           <Button onClick={() => screen(true)}>Invernadero</Button>
-          <Button onClick={ink.flip}>
-            {ink.colors
-              ? dark
-                ? "Claro"
-                : "Oscuro"
-              : dark
-                ? "Papel"
-                : "Ultramar"}
-          </Button>
           <select
+            className="ka-select"
             aria-label="Compases para exportar"
             value={bars}
             onChange={(e) => setBars(+e.target.value)}
@@ -484,14 +478,14 @@ function App() {
         </div>
       </header>
       {paused && (
-        <div className="line banner" role="status">
+        <div className="lf-notice line banner" role="status">
           El audio está en pausa. Revisa la salida de sonido y el permiso del
           navegador.
           <Button onClick={() => player.resume()}>Reactivar audio</Button>
         </div>
       )}
       {incoming && (
-        <div className="line banner">
+        <div className="lf-notice line banner">
           <b>
             {examples.includes(incoming) ? "Ejemplo" : "Semilla compartida"} ·{" "}
             {incoming.title}
@@ -533,7 +527,7 @@ function App() {
           <Button onClick={closeIncoming}>Conservar sesión</Button>
         </div>
       )}
-      <div className="bar transportBar">
+      <div className="ka-rack bar transportBar">
         <Button variant="primary" size="lg" onClick={toggle}>
           {running ? "■ Detener" : "▶ Tocar"}
         </Button>
@@ -552,8 +546,9 @@ function App() {
         )}
         {stage && <div ref={dock} className="recordDock" />}
         <label>
-          PATCH
+          Patch
           <select
+            className="ka-select"
             aria-label="Patch"
             disabled={scene >= 0}
             value={patchPreset?.name ?? ""}
@@ -579,8 +574,9 @@ function App() {
           </select>
         </label>
         <label>
-          RAÍZ
+          Raíz
           <select
+            className="ka-select"
             disabled={scene >= 0}
             value={p.root}
             onChange={(e) => change({ root: +e.target.value })}
@@ -593,8 +589,9 @@ function App() {
           </select>
         </label>
         <label>
-          ESCALA
+          Escala
           <select
+            className="ka-select"
             disabled={scene >= 0}
             value={p.scale}
             onChange={(e) =>
@@ -609,6 +606,7 @@ function App() {
         <label className="bpm">
           BPM
           <input
+            className="ka-input"
             type="number"
             key={p.bpm}
             defaultValue={p.bpm}
@@ -645,18 +643,11 @@ function App() {
         </Button>
         <Hands {...props} />
         {stage && <b className="stageLogo">Bloom</b>}
-        <div className="count">
+        <output className="count" aria-label="Compás y paso">
           {String(Math.floor(Math.max(0, index) / 16) + 1).padStart(3, "0")} ·{" "}
           {String((Math.max(0, index) % 16) + 1).padStart(2, "0")}
-        </div>
+        </output>
       </div>
-      <nav className="pages" aria-label="Paneles">
-        {views.map((n) => (
-          <button key={n} aria-pressed={n === page} onClick={() => go(n)}>
-            {n}
-          </button>
-        ))}
-      </nav>
       {exercise !== undefined && (
         <Exercise
           key={"lesson-" + exercise}
@@ -666,13 +657,13 @@ function App() {
         />
       )}
       {scene >= 0 && (
-        <div className="line banner">
+        <div className="lf-notice line banner">
           <b>CANCIÓN · {book.scenes[scene]?.title}</b>
           <span>Detén la canción para volver a editar tu sesión.</span>
         </div>
       )}
       {p.print && (
-        <div className="line banner">
+        <div className="lf-notice line banner">
           Cosecha · {p.print.events.length} notas · el patrón queda en pausa
           {page !== "Jardín" && (
             <Button onClick={() => go("Jardín")}>Editar en piano roll</Button>
@@ -729,7 +720,7 @@ function App() {
         <Greenhouse
           {...props}
           paused={paused}
-          themeColors={ink.colors}
+          themeColors={look.colors}
           close={() => screen(false)}
           book={book}
           scene={scene}
@@ -739,7 +730,7 @@ function App() {
       )}
       <footer>
         <span role="status">{status || guides[page]}</span>
-        <Inks ink={ink} />
+        <Looks {...look} />
         <b>WEB / {release}</b>
       </footer>
     </main>

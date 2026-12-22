@@ -31,7 +31,7 @@ try {
     await page.evaluate(() => document.fonts.ready);
     const click = (name) =>
       page.getByRole("button", { name, exact: true }).click();
-    if (width === 412 || width === 1024) await click("Ultramar");
+    if (width === 412 || width === 1024) await click(width === 412 ? "Orchid" : "Frosted");
     await click("Sesión");
     await click("Café al sol");
     for (const [i, label] of pages.entries()) {

@@ -10,23 +10,12 @@ export function writeNotices(dir) {
     }),
   );
   const sources = [
-    [
-      "Remix Icon 4.8.0 by Remix Design (https://remixicon.com)\nSVG paths grouped and named for the lofisounds controls.",
-      "src/components/lofisounds/core/LICENSE-remixicon.txt",
-    ],
     ["React", "node_modules/react/LICENSE"],
     ["React DOM", "node_modules/react-dom/LICENSE"],
     ["Scheduler", join(scheduler, "LICENSE")],
-    ["Geist", "node_modules/@fontsource-variable/geist/LICENSE"],
-    ["Geist Mono", "node_modules/@fontsource-variable/geist-mono/LICENSE"],
-    ["Geist Pixel", "src/styles/fonts/LICENSE-geist.txt"],
+    ["Kinu", "vendor/LICENSE-kinu.txt"],
+    ["Geist and Geist Mono", "vendor/LICENSE-geist.txt"],
     ["Dela Gothic One", "node_modules/@fontsource/dela-gothic-one/LICENSE"],
-    ["@ui-sdk/core", "node_modules/@ui-sdk/core/LICENSE"],
-    ["@ui-sdk/react", "node_modules/@ui-sdk/react/LICENSE"],
-    [
-      "Audio UI primitives",
-      "src/components/lofisounds/primitives/LICENSE-audio-ui.txt",
-    ],
   ];
   const notices = sources.map(
     ([library, file]) =>

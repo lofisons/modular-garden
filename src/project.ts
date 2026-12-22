@@ -13,7 +13,7 @@ import {
 import { modesFor } from "./harmony";
 import { MAX_BARS, MAX_EVENTS } from "./take";
 
-export const release = "0.9.0";
+export const release = "0.10.0";
 export const projectLimit = 12 * 1024 * 1024;
 export const sceneLimit = 12;
 export const maxPrint = 16000;

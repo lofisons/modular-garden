@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Button } from "./components/lofisounds/react/ui/keys";
+import { Button } from "./kinu/parts";
 import { type PanelProps } from "./kit";
 import {
   knobs,
@@ -253,12 +253,13 @@ export function Hands(props: PanelProps & { locked: boolean }) {
         </Button>
       )}
       {access && expanded && (
-        <div className="hands">
+        <div className="ka-rack hands">
           <div className="line">
-            <b>MIDI LEARN</b>
+            <b>MIDI Learn</b>
             <label>
               Destino
               <select
+                className="ka-select"
                 value={target}
                 onChange={(e) => {
                   pick(e.target.value as Target);

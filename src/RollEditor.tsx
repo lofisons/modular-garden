@@ -1,6 +1,6 @@
-import { useMemo, useState, type CSSProperties } from "react";
-import { PianoRoll } from "./components/lofisounds/react/PianoRoll";
-import { Button } from "./components/lofisounds/react/ui/keys";
+import { useMemo, useState } from "react";
+import { Button, tone } from "./kinu/parts";
+import { Roll } from "./kinu/Roll";
 import { names, empty } from "./roots";
 import { note, scales, type Patch } from "./music";
 import { instruments } from "./rhythm";
@@ -16,18 +16,17 @@ type Props = {
   player: Player;
   change: PanelProps["change"];
 };
-const tones = ["sky", "pink", "green", "orange", "peach"];
+const tones = ["peach", "ice", "lilac", "mint", "amber"];
 export function RollEditor({ p, focus, tick, player, change }: Props) {
   const track = p.garden?.tracks[focus] ?? empty().tracks[focus];
-  const [selected, pick] = useState<string | null>(null);
   const [info, tell] = useState("");
-  const [snap, setSnap] = useState(1);
   const [bars, set] = useState(lengthOf(p));
   const [ghost, shade] = useState(true);
-  const drums = focus === 3;
+  const drums = focus === 3,
+    bass = focus === 2;
   const recorded = p.print;
   const unit = track.division / 4;
-  const grid = recorded ? snap / 4 : unit;
+  const grid = recorded ? 0.25 : unit;
   const total = recorded ? recorded.bars * 4 : track.size * unit;
   const head =
     tick < 0
@@ -52,23 +51,8 @@ export function RollEditor({ p, focus, tick, player, change }: Props) {
         : patternNotes(t).filter((n) => n.start < total),
     );
   }, [recorded, focus, p.garden, ghost, total]);
-  const current = notes.find((n) => n.id === selected);
   const label = (pitch: number) =>
     drums ? instruments[pitch - 36] : note(pitch);
-  const status = () => {
-    if (!current)
-      return "Toca la rejilla para añadir. Arrastra la orilla derecha para alargar y el punto de abajo para variar la fuerza.";
-    return (
-      label(current.pitch) +
-      " · pulso " +
-      (current.start + 1).toFixed(2) +
-      " · " +
-      current.length.toFixed(2) +
-      " pulsos · " +
-      Math.round(current.velocity * 100) +
-      "%"
-    );
-  };
   function apply(edit: () => Partial<Patch>) {
     try {
       const result = edit();
@@ -80,32 +64,37 @@ export function RollEditor({ p, focus, tick, player, change }: Props) {
       return false;
     }
   }
-  const scale = useMemo(
-    () => ({ root: p.root, intervals: scales[p.scale] }),
-    [p.root, p.scale],
+  const low = drums ? 36 : 12,
+    high = drums ? 43 : 108;
+  const marks = useMemo(
+    () =>
+      drums
+        ? undefined
+        : Array.from({ length: 128 }, (_, n) => n).filter((n) =>
+            scales[p.scale].includes((n - p.root + 120) % 12),
+          ),
+    [drums, p.root, p.scale],
   );
-  const low = drums
-    ? 36
-    : Math.min(focus === 2 ? 12 : 24, ...notes.map((n) => n.pitch));
-  const high = drums
-    ? 43
-    : Math.max(focus === 2 ? 72 : 96, ...notes.map((n) => n.pitch));
+  // Open on the notes, or on the part's usual register.
+  const [first] = useState(() => {
+    const pitches = notes.map((n) => n.pitch).sort((a, b) => a - b);
+    return (
+      pitches[Math.floor(pitches.length / 2)] ?? (drums ? 39 : bass ? 40 : 60)
+    );
+  });
   return (
-    <div
-      className="roll"
-      style={{ "--tone": "var(--" + tones[focus] + ")" } as CSSProperties}
-    >
+    <div className="roll" style={tone(tones[focus])}>
       <div className="line">
         <b>
-          {recorded ? "COSECHA" : "PATRÓN"} · {names[focus].toUpperCase()} /{" "}
-          {notes.length}
+          {recorded ? "Cosecha" : "Patrón"} · {notes.length}{" "}
+          {notes.length === 1 ? "nota" : "notas"}
         </b>
         {!drums && (
           <Button aria-pressed={ghost} onClick={() => shade(!ghost)}>
             Otras pistas
           </Button>
         )}
-        {!recorded ? (
+        {!recorded && (
           <>
             {notes.length > 0 && track.mode !== "Loop" && (
               <Button
@@ -127,6 +116,7 @@ export function RollEditor({ p, focus, tick, player, change }: Props) {
             <label>
               Compases
               <select
+                className="ka-select"
                 value={bars}
                 aria-label="Compases para fijar"
                 onChange={(e) => set(+e.target.value)}
@@ -140,62 +130,23 @@ export function RollEditor({ p, focus, tick, player, change }: Props) {
               Fijar las cinco pistas
             </Button>
           </>
-        ) : (
-          <label>
-            Ajuste
-            <select value={snap} onChange={(e) => setSnap(+e.target.value)}>
-              {[0.5, 1, 2, 4].map((x) => (
-                <option key={x} value={x}>
-                  1/{16 / x}
-                </option>
-              ))}
-            </select>
-          </label>
         )}
-        <Button
-          disabled={!current}
-          onClick={() => {
-            if (
-              apply(() =>
-                rollChange(
-                  p,
-                  focus,
-                  notes.filter((n) => n !== current),
-                ),
-              )
-            )
-              pick(null);
-          }}
-        >
-          Quitar nota
-        </Button>
+        {info && <span role="alert">{info}</span>}
       </div>
-      <div className="rollFrame" data-drums={drums}>
-        <PianoRoll
-          key={recorded ? "print" : "pattern"}
-          scale={scale}
-          selected={selected}
-          onSelect={pick}
-          low={low}
-          high={high}
-          bars={total / 4}
-          grid={grid}
-          playhead={head}
-          ruler
-          velocities
-          label={"Notas de " + names[focus]}
-          notes={notes}
-          ghosts={ghosts}
-          onAudition={(n) => player.start().audition(focus, drums ? n - 36 : n)}
-          onNotesCommit={(next) => apply(() => rollChange(p, focus, next))}
-        />
-      </div>
-      <div role="status">{info || status()}</div>
+      <Roll
+        key={focus + (recorded ? "print" : "pattern")}
+        {...{ notes, ghosts, marks, low, high, grid, head, first }}
+        beats={total}
+        name={label}
+        label={"Notas de " + names[focus]}
+        onAudition={(n) => player.start().audition(focus, drums ? n - 36 : n)}
+        onEdit={(next) => apply(() => rollChange(p, focus, next))}
+      />
       <p>
         {drums
           ? "C2–G2 · " + instruments.join(" · ")
           : recorded
-            ? "La cosecha conserva el ritmo original. El ajuste se aplica a los movimientos nuevos."
+            ? "La cosecha conserva el ritmo original. El ajuste solo mueve las notas que edites."
             : "Aquí aparecen tus notas. Fija las cinco pistas para editar también las voces que genera el jardín. El patrón original queda guardado."}
       </p>
     </div>

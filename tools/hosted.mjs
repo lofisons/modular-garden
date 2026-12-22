@@ -60,7 +60,7 @@ try {
   await click(p, "▶ Tocar");
   // Wait on captured audio. A browser can spend the first second or more
   // opening its output device while the transport is already running.
-  const hasAudio = /0:(?:0[1-9]|[1-5][0-9]) EN MEMORIA/;
+  const hasAudio = /0:(?:0[1-9]|[1-5][0-9]) en memoria/;
   await p.getByText(hasAudio).waitFor({ timeout: 15000 });
   await click(p, "■ Detener");
   await p.getByText(hasAudio).waitFor();

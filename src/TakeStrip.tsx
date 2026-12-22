@@ -1,6 +1,6 @@
 import { createPortal } from "react-dom";
 import { useEffect, useState } from "react";
-import { Button } from "./components/lofisounds/react/ui/keys";
+import { Button } from "./kinu/parts";
 import { empty, type Garden, type Take } from "./roots";
 import type { Player } from "./player";
 import { snapTake } from "./take";
@@ -87,11 +87,11 @@ export function TakeStrip({
     </Button>
   );
   return (
-    <section className="takeStrip">
+    <section className="ka-rack takeStrip">
       <div className="takeControls">
         <b>
-          TOMA ·{" "}
-          {t ? t.bars + " comp. · " + t.events.length + " acordes" : "Bloom"}
+          Toma
+          {t ? " · " + t.bars + " comp. · " + t.events.length + " acordes" : ""}
         </b>
         {reset && (recordDock ? createPortal(button, recordDock) : button)}
         {t && !busy && reset && (
@@ -115,6 +115,7 @@ export function TakeStrip({
         <label>
           Ajuste
           <select
+            className="ka-select"
             disabled={busy}
             aria-label="Cuantizar acordes"
             value={grid}
@@ -160,9 +161,10 @@ export function TakeStrip({
                 aria-label={"Acorde " + (i + 1) + " " + chord.name}
                 aria-pressed={selected === i}
                 className={
-                  g.useTake && cursor >= at && cursor < at + len
-                    ? "sounding"
-                    : ""
+                  "ka-block" +
+                  (g.useTake && cursor >= at && cursor < at + len
+                    ? " is-current"
+                    : "")
                 }
                 style={{
                   left: (at * 100) / (t.bars * 16) + "%",

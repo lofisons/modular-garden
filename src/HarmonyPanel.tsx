@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Button, Segment, tone } from "./kinu/parts";
 import type { Player } from "./player";
 import { note } from "./engine";
 import {
@@ -50,21 +51,22 @@ export function HarmonyPanel({ garden: g, player, tick, chord, save }: Props) {
     });
   }
   return (
-    <section className="shared">
-      <div className="caption">
-        <b>05 / ARMONÍA COMPARTIDA</b>
-        <button
+    <section className="ka-rack shared">
+      <header className="ka-strip">
+        <h2>Armonía compartida</h2>
+        <Button
+          size="sm"
           aria-pressed={enabled}
           onClick={() => save({ ...g, ensemble: !enabled })}
         >
           {enabled ? "● Ensamble" : "Conectar ensamble"}
-        </button>
-      </div>
+        </Button>
+      </header>
       {enabled && (
         <>
           <div className="busName">
-            {chord ? "BLOOM" : tick >= 0 ? "JARDÍN" : "BLOOM"} ·{" "}
-            {source?.name ?? (tick >= 0 ? "SEMILLA" : "TOCA UNA TECLA")}
+            {chord ? "Bloom" : tick >= 0 ? "Jardín" : "Bloom"} ·{" "}
+            {source?.name ?? (tick >= 0 ? "Semilla" : "toca una tecla")}
           </div>
           <div className="routesLive">
             {[1, 2, 0, 4].map((id) => {
@@ -74,12 +76,14 @@ export function HarmonyPanel({ garden: g, player, tick, chord, save }: Props) {
               return (
                 <div
                   key={id}
+                  style={tone(["peach", "ice", "lilac", "mint", "amber"][id])}
                   data-linked={linked}
                   data-playing={!!voices[id] && !muted}
                 >
                   <div className="routeLabel">
                     <b>{names[id]}</b>
                     <select
+                      className="ka-select"
                       aria-label={"Modo " + names[id]}
                       value={t.mode}
                       onChange={(e) =>
@@ -105,26 +109,26 @@ export function HarmonyPanel({ garden: g, player, tick, chord, save }: Props) {
             })}
           </div>
           {g.tracks[0].mode === "Arp" ? (
-            <div className="arpBar">
+            <div className="lf-row ka-segments arpBar">
               <b>ARP</b>
               {(["↑", "↓", "↕"] as const).map((d, i) => (
-                <button
+                <Segment
                   key={d}
                   aria-label={["Ascendente", "Descendente", "Ida y vuelta"][i]}
                   aria-pressed={(g.arp ?? "↑") === d}
                   onClick={() => save({ ...g, arp: d })}
                 >
                   {d}
-                </button>
+                </Segment>
               ))}
               {[4, 2, 1].map((d) => (
-                <button
+                <Segment
                   key={d}
                   aria-pressed={g.tracks[0].division === d}
                   onClick={() => edit(0, { division: d })}
                 >
                   1/{16 / d}
-                </button>
+                </Segment>
               ))}
             </div>
           ) : (

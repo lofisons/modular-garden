@@ -1,6 +1,6 @@
 import { finishWebM } from "./webm";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Button } from "./components/lofisounds/react/ui/keys";
+import { Button } from "./kinu/parts";
 import {
   createRoom,
   layouts,
@@ -116,8 +116,7 @@ type Props = {
   player: Player;
   toggle: () => void;
   arrange: (once?: boolean) => void;
-  dark: boolean;
-  themeColors?: string[];
+  themeColors: string[];
 };
 export function Greenhouse({
   paused,
@@ -130,7 +129,6 @@ export function Greenhouse({
   player,
   toggle,
   arrange,
-  dark,
   themeColors,
 }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -142,9 +140,7 @@ export function Greenhouse({
         ? "1:1"
         : "16:9",
   );
-  const [palette, tint] = useState<Palette>(
-    themeColors ? "Tema" : dark ? "Ultramar" : "Papel",
-  );
+  const [palette, tint] = useState<Palette>("Tema");
   const [movie, record] = useState(false);
   const [clean, hide] = useState(false);
   const [message, say] = useState("");
@@ -161,7 +157,7 @@ export function Greenhouse({
     scene,
     palette,
     themeColors,
-    themeDark: dark,
+    themeDark: true,
     layout,
     still: matchMedia("(prefers-reduced-motion: reduce)").matches,
   };
@@ -265,9 +261,7 @@ export function Greenhouse({
       }}
       style={{
         backgroundColor:
-          palette === "Tema"
-            ? (themeColors?.[0] ?? prints.Papel[0])
-            : prints[palette][0],
+          palette === "Tema" ? themeColors[0] : prints[palette][0],
       }}
     >
       <button
@@ -302,6 +296,7 @@ export function Greenhouse({
               </Button>
             )}
             <select
+              className="ka-select"
               aria-label="Formato de pantalla"
               disabled={movie}
               value={layout}
@@ -315,6 +310,7 @@ export function Greenhouse({
               ))}
             </select>
             <select
+              className="ka-select"
               aria-label="Tamaño de imagen y vídeo"
               title="El tamaño ligero usa menos memoria y conserva el mismo audio"
               disabled={movie}
@@ -332,6 +328,7 @@ export function Greenhouse({
               </option>
             </select>
             <select
+              className="ka-select"
               aria-label="Paleta de pantalla"
               value={palette}
               onChange={(e) => {
@@ -339,9 +336,7 @@ export function Greenhouse({
                 e.currentTarget.blur();
               }}
             >
-              {(themeColors || palette === "Tema") && (
-                <option value="Tema">Tema</option>
-              )}
+              <option value="Tema">Tema</option>
               {Object.keys(prints).map((s) => (
                 <option key={s}>{s}</option>
               ))}

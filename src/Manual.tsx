@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import lessons from "./lessons.json";
 import { Diagram } from "./Diagram";
-import { Button } from "./components/lofisounds/react/ui/keys";
+import { Button } from "./kinu/parts";
 import "./manual.css";
 const number = (n: number) => String(n + 1).padStart(2, "0");
 function line(text: string) {
@@ -68,7 +68,7 @@ export function Manual({
   const current = lessons[index];
   return (
     <dialog
-      className="guideBook"
+      className="lf-dialog guideBook"
       ref={ref}
       onKeyDown={(e) => e.stopPropagation()}
       onCancel={(e) => {
@@ -78,8 +78,9 @@ export function Manual({
       aria-label="Manual de Modular Garden"
     >
       <div className="guideTop">
-        <b>Manual</b>
+        <h2>Manual</h2>
         <select
+          className="ka-select"
           aria-label="Tema del manual"
           value={index}
           onChange={(e) => choose(+e.target.value)}
@@ -96,6 +97,7 @@ export function Manual({
         <div className="guideMenu">
           {lessons.map((l, i) => (
             <button
+              type="button"
               aria-current={index === i ? "page" : undefined}
               key={l.key}
               onClick={() => choose(i)}
@@ -150,7 +152,7 @@ export function Exercise({
   const lesson = lessons[index];
   const done = step === lesson.steps.length - 1;
   return (
-    <aside className="exercise" aria-label="Ejercicio del manual">
+    <aside className="lf-notice exercise" aria-label="Ejercicio del manual">
       <button
         className="exerciseTitle"
         onClick={read}

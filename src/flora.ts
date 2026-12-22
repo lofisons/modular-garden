@@ -1,4 +1,4 @@
-import { SCOPE, shape, lean } from "./components/lofisounds/core/scope";
+import { SCOPE, shape, lean } from "./drawing/scope";
 import type { Player } from "./player";
 type Pen = CanvasRenderingContext2D;
 

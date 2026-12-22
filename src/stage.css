@@ -1,0 +1,188 @@
+/* Focus mode. The very same keyboard stays mounted during a take, so nothing
+   here may unmount or cover it, whatever the size of the window. */
+.stageLogo {
+  margin-left: auto;
+  font: 400 19px/1.1 var(--display);
+}
+main.onStage {
+  margin-block: 8px;
+}
+.onStage > header,
+.onStage > footer,
+.onStage > .transportBar > label:not(.bpm) {
+  display: none;
+}
+.onStage .transportBar .count {
+  margin-left: 0;
+}
+.onStage .stageSwitch {
+  order: -1;
+}
+.onStage .liveKeys {
+  --key-height: clamp(151px, 28svh, 315px);
+}
+.onStage .recordDock .lf-button[aria-pressed="true"] {
+  --fill: var(--alert);
+  --fg: #1d0c0e;
+}
+@media (max-width: 840px), (max-height: 580px) {
+  main.onStage {
+    --gap: 6px;
+    margin-block: 6px;
+    gap: 6px;
+  }
+  .onStage .transportBar {
+    --ka-pad: 6px 8px;
+    gap: 6px;
+  }
+  .onStage .transportBar > :is(.bpm, .hands, .count),
+  .onStage .transportBar > button:not(:first-child):not(.stageSwitch) {
+    display: none;
+  }
+  .onStage .transportBar .lf-button {
+    --btn-height: 36px;
+  }
+  .onStage .livePanel > .ka-rack {
+    --ka-pad: 8px;
+    gap: 6px;
+  }
+  .onStage .livePanel > :first-child .ka-strip,
+  .onStage .livePanel p,
+  .onStage .playBed > p {
+    display: none;
+  }
+  .onStage .livePanel .lf-button {
+    --btn-height: 36px;
+  }
+  .onStage .livePanel .ka-segments .lf-button {
+    min-height: 32px;
+    --btn-height: 32px;
+  }
+  .onStage .playBed {
+    --ka-pad: 7px;
+    gap: 6px;
+  }
+  .onStage .playBed .ka-strip .lf-button {
+    --btn-height: 32px;
+  }
+  .onStage .liveKeys {
+    --key-height: clamp(113px, 24svh, 254px);
+  }
+  .onStage .modifiers .ka-pad {
+    aspect-ratio: auto;
+    height: clamp(40px, 6.6svh, 74px);
+  }
+}
+@media (max-width: 580px) {
+  .onStage .stageLogo {
+    display: none;
+  }
+  .onStage .recordDock {
+    margin-left: auto;
+  }
+  .onStage .livePanel .voicePick .ka-select {
+    min-height: 34px;
+    padding-block: 2px;
+  }
+  .onStage .livePanel .mix .ka-value {
+    min-height: 24px;
+    padding: 0;
+  }
+  .onStage .livePanel .mix .ka-control {
+    gap: 2px;
+  }
+  .onStage .takeControls > b {
+    display: none;
+  }
+  .onStage .livePanel .display {
+    width: min(100%, 25svh);
+  }
+}
+@media (max-width: 580px) and (max-height: 760px) {
+  .onStage .livePanel > :nth-child(3) .choices:last-child,
+  .onStage .modifiers small {
+    display: none;
+  }
+}
+@media (max-width: 580px) and (max-height: 655px) {
+  .onStage .livePanel > :nth-child(3) .choices:nth-last-child(2) {
+    display: none;
+  }
+  .onStage .livePanel .readout strong {
+    font-size: 17px;
+  }
+  .onStage .livePanel .readout {
+    min-height: 34px;
+  }
+  .onStage .livePanel .mix .ka-control {
+    --dial: 42px;
+  }
+  .onStage .liveKeys {
+    --key-height: clamp(88px, 19svh, 125px);
+  }
+}
+@media (min-width: 581px) and (max-height: 580px) {
+  .onStage .livePanel {
+    grid-template-columns: 31fr 35fr 34fr;
+  }
+  .onStage .livePanel > .ka-rack {
+    display: flex;
+    grid-row: 1;
+    grid-column: auto;
+  }
+  .onStage .livePanel .ka-strip,
+  .onStage .livePanel > :nth-child(3) .choices:last-child,
+  .onStage .modifiers small {
+    display: none;
+  }
+  .onStage .livePanel .lf-button {
+    --btn-height: 30px;
+    --btn-text: 12px;
+    --btn-pad: 4px;
+  }
+  .onStage .livePanel .ka-segments .lf-button {
+    min-height: 26px;
+    --btn-height: 26px;
+  }
+  .onStage .livePanel .choices {
+    flex-wrap: nowrap;
+  }
+  .onStage .livePanel .mix .ka-control {
+    --dial: 40px;
+  }
+  .onStage .modifiers .ka-pad {
+    height: clamp(34px, 12svh, 62px);
+  }
+  .onStage .livePanel .display {
+    width: min(100%, 48svh);
+  }
+  .onStage .livePanel .readout {
+    flex-direction: row;
+    flex-wrap: wrap;
+    min-height: 28px;
+  }
+  .onStage .livePanel .readout strong {
+    font-size: 18px;
+  }
+  .onStage .livePanel .readout span {
+    font-size: 10px;
+  }
+  .onStage .playBed .ka-strip {
+    padding: 0;
+    min-height: 0;
+  }
+  .onStage .playBed .ka-strip .lf-button {
+    --btn-height: 26px;
+  }
+  .onStage .liveKeys {
+    --key-height: clamp(76px, 25svh, 160px);
+  }
+}
+@media (min-width: 581px) and (max-height: 430px) {
+  .onStage .livePanel > :nth-child(3) .choices:nth-last-child(2) {
+    display: none;
+  }
+  .onStage .livePanel .display {
+    width: min(100%, 38svh);
+  }
+}

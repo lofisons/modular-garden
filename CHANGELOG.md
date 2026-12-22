@@ -1,5 +1,17 @@
 # Ediciones de Modular Garden
 
+## 0.10.0 · Piezas de Kinu
+
+Toda la interfaz pasa a Kinu, el sistema de diseño de lofisons. El motor de sonido y el formato `.garden` no cambian.
+
+- La mezcla es una consola con cinco canales, faders, perillas de paneo y medidores. Bloom y Ritmo usan pads y pasos con luz. Las teclas tienen volumen y se hunden al tocarlas.
+- Los cuatro cables del panel de sonido son objetos con clavijas. Al cruzarlos se siguen intercambiando.
+- El piano roll suma vista general, selección múltiple, cuantización con intensidad, duplicado y un carril de velocidad.
+- La envolvente se edita arrastrando sus puntos sobre un eje de tiempo real.
+- El instrumento es oscuro y ofrece tres acabados, **Plata**, **Orchid** y **Frosted**. Sustituyen a las paletas de lofisounds, a la mezcla propia de papel, tinta y acento y al modo claro. Los colores que guardaste siguen en el navegador, pero esta edición no los usa.
+- En el móvil, los conectores ya no se mueven mientras llevas un cable en el dedo.
+- Se retiran lofisounds, Audio UI, Remix Icon y UI SDK.
+
 ## 0.9.0 · El jardín en el navegador
 
 Esta edición reúne el instrumento, su manual y tres proyectos para tocar. Se puede servir desde una carpeta estática y también abrir desde un único HTML. La interfaz y el manual están en español.

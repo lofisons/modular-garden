@@ -1,20 +1,15 @@
-import { StereoMeter } from "./components/lofisounds/react/StereoMeter";
-import { useLevels } from "./levels";
-import { VoicePick } from "./kit";
-import { original } from "./instruments";
-import { useState, useRef, type CSSProperties } from "react";
+import { useState, useRef } from "react";
 import { variation, cellAt } from "./score";
-import type { PanelProps } from "./kit";
-import { Button } from "./components/lofisounds/react/ui/keys";
-import { Knob } from "./components/lofisounds/react/Knob";
-import { Keys } from "./components/lofisounds/react/Keys";
-import { Envelope } from "./components/lofisounds/react/Envelope";
+import { useLevels } from "./levels";
+import { VoicePick, type PanelProps } from "./kit";
+import { original } from "./instruments";
+import { Button, Dial, Envelope, Piano, StereoMeter, tone } from "./kinu/parts";
+import { Jack, Leads, leads } from "./kinu/PatchLead";
+import { StepKey } from "./kinu/Steps";
 import { Monitor } from "./Monitor";
-import { Jack, Lead } from "./PatchLead";
 import { inputs, sources, note, phrase, route } from "./music";
-const hues = ["orange", "sky", "pink", "green"];
-const tone = (i: number) =>
-  ({ "--tone": "var(--" + hues[i] + ")" }) as CSSProperties;
+
+const hue = (i: number) => (i < 0 ? undefined : tone(leads[i].tone));
 const setAt = (values: number[], i: number, v: number) =>
   values.map((x, j) => (i === j ? v : x));
 const labels = ["Seno", "Triángulo", "Sierra", "Cuadrada"];
@@ -54,9 +49,9 @@ function Patchbay({
     } else choose(index);
   }
   return (
-    <section className="bay">
-      <div className="caption">
-        <b>04 / PATCH BAY</b>
+    <section className="ka-rack bay">
+      <header className="ka-strip">
+        <h2>Patch bay</h2>
         <span aria-live="polite">
           {chosen === null
             ? "Elige una fuente y un destino. Repite para soltar."
@@ -64,7 +59,7 @@ function Patchbay({
               ? sources[chosen] + " → elige destino"
               : "Elige fuente → " + inputs[chosen - 4]}
         </span>
-      </div>
+      </header>
       <div
         className="jacks"
         ref={zone}
@@ -109,49 +104,14 @@ function Patchbay({
           choose(null);
         }}
       >
-        <div className="kinuLead" style={tone(0)}>
-          <Lead
-            from={6.25}
-            to={
-              drag !== null && chosen === 0
-                ? drag
-                : routes[0] < 0
-                  ? null
-                  : (4 + routes[0] + 0.5) * 12.5
-            }
-            held={drag !== null && chosen === 0}
-          />
-        </div>
-        <svg
-          viewBox="0 0 100 100"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          {routes.map((d, i) => {
-            if (i === 0) return null;
-            const moving = drag !== null && chosen === i;
-            if (d < 0 && !moving) return null;
-            const x = (i + 0.5) * 12.5,
-              y = moving ? drag! : (4 + d + 0.5) * 12.5;
-            const sag = 71 + (y - x) * 0.54;
-            return (
-              <g key={i} style={tone(i)}>
-                {["var(--ground)", "var(--ink)", "var(--tone)"].map(
-                  (stroke, k) => (
-                    <path
-                      key={k}
-                      vectorEffect="non-scaling-stroke"
-                      stroke={stroke}
-                      strokeWidth={[11, 8, 5][k]}
-                      fill="none"
-                      d={`M${x} 1 C ${x} ${sag}, ${y} ${sag}, ${y} ${moving ? 24 : 1}`}
-                    />
-                  ),
-                )}
-              </g>
-            );
-          })}
-        </svg>
+        <Leads
+          routes={routes}
+          held={
+            drag !== null && chosen !== null && chosen < 4
+              ? { source: chosen, at: drag }
+              : null
+          }
+        />
         {[...sources, ...inputs].map((name, i) => {
           const c = i < 4 ? i : routes.indexOf(i - 4),
             attached = i < 4 ? routes[i] !== -1 : c !== -1;
@@ -159,7 +119,7 @@ function Patchbay({
             <button
               key={name}
               data-jack={i}
-              style={tone(c)}
+              style={hue(c)}
               aria-pressed={chosen === i}
               aria-label={
                 name +
@@ -179,11 +139,11 @@ function Patchbay({
               }}
             >
               {name}
-              {c === 0 ? (
-                <Jack direction={i < 4 ? "out" : "in"} connected={attached} />
-              ) : (
-                <i className={attached ? "plug" : ""} />
-              )}
+              <Jack
+                direction={i < 4 ? "out" : "in"}
+                source={c}
+                connected={attached}
+              />
             </button>
           );
         })}
@@ -200,9 +160,8 @@ export function Sound({
   change,
   begin,
   end,
-  dark,
   openDrums,
-}: PanelProps & { dark: boolean; openDrums: () => void }) {
+}: PanelProps & { openDrums: () => void }) {
   const [output] = useLevels(player, "output");
   const running = index >= 0;
   const trackPosition = (id: number) => {
@@ -224,38 +183,29 @@ export function Sound({
     step = 1,
   ) {
     return (
-      <Knob
-        onGestureStart={begin}
-        onValueCommitted={end}
-        label={label}
-        value={value}
-        size={51}
-        min={min}
-        max={max}
-        step={step}
-        scale={min === 100 ? "log" : "linear"}
-        format={format}
-        showValue
-        onValueChange={set}
+      <Dial
+        {...{ begin, end, label, value, set, format, step }}
+        lo={min}
+        hi={max}
+        log={min === 100}
       />
     );
   }
   return (
-    <article>
-      <section className="voicingBank">
+    <article className="sound">
+      <section className="ka-rack voicingBank">
         {[0, 1, 2, 4].map((id) => (
           <VoicePick key={id} p={p} change={change} id={id} />
         ))}
         <span>La forma de onda elige VCO.</span>
       </section>
       <div className="rack">
-        <section className="voice">
-          <div className="caption">
-            <b>01 / VOCES</b>
-            <span>DUAL VCO</span>
-          </div>
+        <section className="ka-rack voice">
+          <header className="ka-strip">
+            <h2>Voces</h2>
+          </header>
           {[0, 1].map((i) => (
-            <div key={i} style={tone(i)} className="osc">
+            <div key={i} style={hue(i)} className="osc">
               <button
                 className="wave"
                 aria-label={
@@ -305,39 +255,25 @@ export function Sound({
                   )}
             </div>
           ))}
-          <div className="env">
-            <Envelope
-              onGestureStart={begin}
-              onValueCommitted={end}
-              label="ADSR"
-              value={p.env}
-              onValueChange={(env) => change({ env })}
-              format={(s, v) =>
-                s === "sustain"
-                  ? fmt(v * 100)
-                  : Math.round(
-                      1000 *
-                        (s === "attack"
-                          ? 0.006 + 0.95 * v * v
-                          : s === "decay"
-                            ? 0.01 + 0.55 * v * v
-                            : 0.05 + 2.3 * v * v),
-                    ) + " ms"
-              }
-            />
-          </div>
+          <Envelope
+            {...{ begin, end }}
+            value={p.env}
+            set={(env) => change({ env })}
+          />
         </section>
-        <section className="center">
-          <div className="caption">
-            <b>02 / FLORA</b>
-            <span>VECTOR · X/Y</span>
+        <section className="ka-rack center">
+          <header className="ka-strip">
+            <h2>Flora</h2>
+          </header>
+          <div className="scope">
+            <div className="display">
+              <Monitor player={player} />
+              <span className="lamp" data-lit={running}>
+                {running ? "Sonando" : "Listo"}
+              </span>
+            </div>
+            <StereoMeter source={output} />
           </div>
-          <div className="display">
-            <Monitor player={player} dark={dark} />
-            <span>{running ? "● PLAY" : "○ READY"}</span>
-            <span>MG–01</span>
-          </div>
-          <StereoMeter source={output} label="L/R" length="fill" />
           <div className="mix">
             {dial(
               "Res",
@@ -353,14 +289,13 @@ export function Sound({
             {dial("Máster", p.volume, (v) => change({ volume: v }))}
           </div>
         </section>
-        <section className="seq">
-          <div className="caption">
-            <b>03 / SECUENCIA</b>
+        <section className="ka-rack seq">
+          <header className="ka-strip">
+            <h2>Secuencia</h2>
             <span>1/{16 / (p.garden?.tracks[0]?.division ?? 2)}</span>
-          </div>
-          <div className="orbit">
-            <div className="circle" />
-            <div className="tempo">
+          </header>
+          <div className="ka-orbit orbit">
+            <div className="ka-orbit-center">
               {dial(
                 "Tempo",
                 p.bpm,
@@ -386,7 +321,9 @@ export function Sound({
               return (
                 <button
                   key={i}
-                  className={i === lead ? "active" : ""}
+                  type="button"
+                  aria-current={i === lead ? "step" : undefined}
+                  data-rest={pitch === null}
                   style={{
                     left: 50 + 38 * Math.sin((i * Math.PI) / 4) + "%",
                     top: 50 - 38 * Math.cos((i * Math.PI) / 4) + "%",
@@ -398,8 +335,8 @@ export function Sound({
                     shift(-1);
                   }}
                 >
-                  <small>0{i + 1}</small>
-                  {pitch === null ? "—" : note(pitch)}
+                  <b>{pitch === null ? "—" : note(pitch)}</b>
+                  <small>{i + 1}</small>
                 </button>
               );
             })}
@@ -426,11 +363,10 @@ export function Sound({
       </div>
       <Patchbay routes={p.routes} change={(routes) => change({ routes })} />
       <div className="lower">
-        <section className="beats">
-          <div className="caption">
-            <b>05 / RITMO</b>
-            <span>8 STEPS</span>
-          </div>
+        <section className="ka-rack beats">
+          <header className="ka-strip">
+            <h2>Ritmo</h2>
+          </header>
           {p.kit ? (
             <>
               <p>
@@ -441,14 +377,14 @@ export function Sound({
             </>
           ) : (
             p.drums.map((mask, j) => (
-              <div key={j} className="lane" style={tone(j)}>
+              <div key={j} className="kps-steps lane" style={hue(j)}>
                 <b>{["BD", "SD", "HH"][j]}</b>
                 {Array.from({ length: 8 }, (_, i) => (
-                  <button
+                  <StepKey
                     key={i}
-                    aria-label={["Bombo", "Caja", "Hi-hat"][j] + " " + (i + 1)}
-                    aria-pressed={!!(mask & (1 << i))}
-                    className={drums === i ? "current" : ""}
+                    label={["Bombo", "Caja", "Hi-hat"][j] + " " + (i + 1)}
+                    step={{ on: !!(mask & (1 << i)) }}
+                    playing={drums === i}
                     onClick={() =>
                       change({ drums: setAt(p.drums, j, mask ^ (1 << i)) })
                     }
@@ -458,24 +394,22 @@ export function Sound({
             ))
           )}
         </section>
-        <section className="piano">
-          <div className="caption">
-            <b>06 / TECLADO</b>
+        <section className="ka-rack hand">
+          <header className="ka-strip">
+            <h2>Teclado</h2>
             <span>A W S E D F T G Y H U J K</span>
-          </div>
+          </header>
           <div className="manual">
-            <div className="levels">
-              {[2, 3].map((i) => (
-                <div key={i} style={tone(i)}>
-                  {dial(sources[i], p.levels[i], (v) =>
-                    change({ levels: setAt(p.levels, i, v) }),
-                  )}
-                </div>
-              ))}
-            </div>
-            <Keys
+            {[2, 3].map((i) => (
+              <div key={i} style={hue(i)}>
+                {dial(sources[i], p.levels[i], (v) =>
+                  change({ levels: setAt(p.levels, i, v) }),
+                )}
+              </div>
+            ))}
+            <Piano
               low={48}
-              octaves={2}
+              name={note}
               held={player
                 .sounding()
                 .filter((e) => e.id === 0)

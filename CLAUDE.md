@@ -1,6 +1,6 @@
 # Claude Code · Modular Garden
 
-Empieza por [la brújula y la hoja de ruta](ROADMAP.md), el [manual](MANUAL.md) y el [historial](CHANGELOG.md). La edición web 0.9.0 ya funciona en [lofisons.com](https://lofisons.com/modular-garden/app/). Algunas secciones del roadmap describen versiones anteriores o propuestas. Verifica el código antes de implementar una función desde cero.
+Empieza por [la brújula y la hoja de ruta](ROADMAP.md), el [manual](MANUAL.md) y el [historial](CHANGELOG.md). La edición de este repo es la 0.10.0. Hay una edición publicada en [lofisons.com](https://lofisons.com/modular-garden/app/). Algunas secciones del roadmap describen versiones anteriores o propuestas. Verifica el código antes de implementar una función desde cero.
 
 ## Antes de editar
 
@@ -10,7 +10,7 @@ Abre Sesión → Café al sol → Tocar canción. Espera la entrada del ritmo y 
 - ¿Hace más interesante escuchar?
 - ¿Hace más hermoso observar?
 
-El instrumento público debe poder tocarse sin cuenta, conexión, controlador, agente ni modelo. Mantén la geometría y las paletas de lofisounds, controles táctiles, atajos y navegación por teclado. Conserva los proyectos de usuarios y su biblioteca local.
+El instrumento público debe poder tocarse sin cuenta, conexión, controlador, agente ni modelo. La interfaz usa Kinu. Parte de la forma de sus piezas y sigue [la guía de adopción](docs/kinu.md). Mantén los controles táctiles, atajos y navegación por teclado. Conserva los proyectos de usuarios y su biblioteca local.
 
 ## Mapa de trabajo
 
@@ -19,6 +19,7 @@ El instrumento público debe poder tocarse sin cuenta, conexión, controlador, a
 | Acordes y acompañamiento | src/Bloom.tsx, roots.ts, harmony.ts, score.ts | Cambiar acorde en directo, alternar Manual, Follow y Grow y respetar las pistas bloqueadas. |
 | Ritmos y arreglos | rhythm.ts, Drums.tsx, RollEditor.tsx, Session.tsx, motion.ts | Hacer un arreglo de más de ocho compases y cambiar de escena sin notas colgadas. |
 | Sonido y grabación | engine.ts, player.ts, instruments.ts, harvest.ts, exports.ts | Comparar la interpretación con el WAV, incluidos silencios y colas. Comprobar que el máster se graba sin micrófono. |
+| Piezas y acabados | kinu/, Look.tsx, garden.css, screens.css, stage.css | Tocar con dedo, teclado y ratón en los tres acabados y a 320 px. Un gesto deja un solo paso en Deshacer. |
 | Semillas y documentación | project.ts, files.ts, examples.ts, lessons.json | Abrir un .garden anterior, exportarlo y volverlo a abrir. Conservar enlaces existentes y regenerar la guía si cambian los pasos. |
 | MIDI e imagen | midi.ts, Hands.tsx, Greenhouse.tsx, webm.ts | Desconectar el controlador durante una nota. Comprobar la sincronía de imagen y audio al final de la toma. |
 
