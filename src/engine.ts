@@ -1,5 +1,5 @@
 import { locate, samplesPerStep, type Point } from "./motion";
-import { voicesFor } from "./instruments";
+import { quick, voicesFor } from "./instruments";
 import { pcmBlock, waveHeader } from "./harvest";
 import { VoiceBudget, releaseTime } from "./polyphony";
 import { plan, modulation, type Voice } from "./score";
@@ -156,11 +156,7 @@ export function rack(
       attack =
         0.006 +
         env.attack ** 2 *
-          (tone === "Madera"
-            ? 0.16
-            : tone === "Junco" || tone === "Cristal"
-              ? 0.32
-              : 0.95),
+          (quick[tone] ?? 0.95),
       decay = 0.01 + env.decay ** 2 * 0.55,
       release = releaseTime(p, id);
     const a = out.gain;

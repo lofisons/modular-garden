@@ -1,5 +1,6 @@
 //! The musical orders an agent may give. Each one is a pure step from a patch
 //! to the next. Nothing here knows about the network, the window or the sound.
+use crate::looks::{look, looks};
 use garden_core::{
     harmony::modes_for,
     music::{Env, Growth, NOTES, Patch, Scale, Timbre},
@@ -330,7 +331,11 @@ fn shape(op: &str) -> Option<(Shape, &'static str)> {
         ),
         "track.sound" => (
             vec![pitched(), ("sound", One(Timbre::ALL.iter().map(|t| t.name()).collect()))],
-            "Junco electric piano, Cristal bell, Bruma pad, Cinta tape, Madera plucked, VCO raw oscillator.",
+            "Junco electric piano, Cristal bell, Bruma pad, Cinta tape, Madera plucked, VCO raw oscillator. The warm ones: Fieltro felt piano, Cajita music box, Lana soft strings, Fuelle harmonium.",
+        ),
+        "sound.dress" => (
+            vec![("name", One(looks().iter().map(|l| l.name.as_str()).collect())), bars()],
+            "Dress the whole sound in one of the warm looks: voices, contour, filter, space, levels of what is already heard, and sleigh bells on the shaker. The notes stay. chimenea felt piano and strings, cajita music box, chocolate electric piano and harmonium for a slow beat, posada harmonium sings, nevada far and still, cobija the softest.",
         ),
         "mix.set" => (
             vec![track(), ("level", Num(0., TOP_LEVEL)), bars()],
@@ -373,7 +378,7 @@ fn shape(op: &str) -> Option<(Shape, &'static str)> {
         _ => return None,
     })
 }
-pub const ORDERS: [&str; 23] = [
+pub const ORDERS: [&str; 24] = [
     "tempo.set",
     "key.set",
     "chords.set",
@@ -386,6 +391,7 @@ pub const ORDERS: [&str; 23] = [
     "carol.set",
     "track.mode",
     "track.sound",
+    "sound.dress",
     "mix.set",
     "mix.pan",
     "filter.set",
@@ -455,6 +461,7 @@ impl Action {
                 vec![self.track()]
             }
             "envelope.set" => vec![0, 1, 2],
+            "sound.dress" => vec![0, 1, 2, 3, 4],
             "seed.load" => vec![0, 1, 2, 3, 4],
             "motif.recall" => self
                 .parts()
@@ -747,6 +754,20 @@ fn run(from: &Patch, a: &Action, bar: i64) -> Read<Step> {
             let sound = *Timbre::ALL.iter().find(|t| t.name() == a.word("sound")).expect("read before");
             p.timbres.get_or_insert_with(|| vec![Timbre::Vco; 5])[i] = sound;
             s.say = format!("{} suena a {}", SPANISH[i], sound.name())
+        }
+        "sound.dress" => {
+            let l = look(a.word("name")).expect("read before");
+            for (dial, to) in [(Dial::Cutoff, l.cutoff), (Dial::Echo, l.echo), (Dial::Room, l.room)] {
+                s.glides.push(Glide { dial, to, bars })
+            }
+            for i in 0..5 {
+                if let Some(to) = l.level(&p, i) {
+                    s.glides.push(Glide { dial: Dial::Level(i), to, bars })
+                }
+            }
+            p.levels.resize(5, 46.);
+            l.wear(&mut p);
+            s.say = format!("sonido {}{}", l.title, over(bars))
         }
         "mix.set" => {
             let (i, level) = (a.track(), a.num("level"));

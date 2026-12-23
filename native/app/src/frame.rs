@@ -9,6 +9,7 @@ use crate::{
     parts::{Item, menu, words},
     seeds, shelf, sound,
 };
+use garden_agents::looks::looks;
 use garden_core::{
     music::{NOTES, Scale, presets},
     project::RELEASE,
@@ -173,6 +174,7 @@ fn transport(s: &Studio, k: Kit, w: f32) -> El {
     let off = s.locked();
     let known = p.kit.is_none() && p.garden.is_none() && p.print.is_none();
     let preset = known.then(|| presets().into_iter().find(|x| x.1 == *p).map(|x| x.0)).flatten();
+    let preset = preset.or_else(|| looks().iter().find(|l| l.worn(p)).map(|l| l.title.as_str()));
     let all = |v: &[&str]| v.iter().map(|n| n.to_string()).collect::<Vec<_>>();
     let tick = s.g.tick.max(0);
     let play = if s.g.running { "■ Detener" } else { "▶ Tocar" };
@@ -181,13 +183,29 @@ fn transport(s: &Studio, k: Kit, w: f32) -> El {
         controls::typed(s, "Tempo", bpm.clone(), tx)
     });
     let tempo = el().size(62., 34.).child(tempo);
-    let patches = pick_in(k, "patch", "Patch", "Patch", preset.unwrap_or("Personalizado"), 160., presets().iter().map(|p| p.0.to_owned()).collect(), off, |s, i| {
-        let patch = presets()[i].1.clone();
+    // Whole gardens, and then the looks: they change the sound and leave the notes.
+    let named = preset.map(str::to_owned);
+    let list = move |_: &Studio| {
+        let item = |n: &str| Item::new(n).on(named.as_deref() == Some(n));
+        let gardens = presets().iter().map(|p| item(p.0)).collect::<Vec<_>>();
+        [Item::head("Jardines")].into_iter().chain(gardens).chain([Item::head("Sonidos cálidos")]).chain(looks().iter().map(|l| item(&l.title))).collect()
+    };
+    let shown = preset.unwrap_or("Personalizado");
+    let patches = k.select("patch", "Patch", shown, [0., 0., 160., 34.], list, |s, _, i| {
+        if let Some(i) = i.checked_sub(presets().len() + 2) {
+            let l = &looks()[i];
+            s.change(|p| l.put_on(p));
+            return s.with(|g| g.status = format!("{} Tus notas siguen igual.", l.about));
+        }
+        let patch = presets()[i - 1].1.clone();
         s.with(|g| {
             g.seal();
             g.change(|p| *p = patch)
         })
     });
+    let patches = el().size(160., 34.).child(patches);
+    let patches = if off { patches.disabled(true).opacity(0.45) } else { patches };
+    let patches = row().gap(8.).items_center().child(words("Patch", 13., 450., k.muted)).child(patches);
     let roots = pick_in(k, "tonic", "Raíz", "Raíz", NOTES[p.root as usize % 12], 66., all(&NOTES), off, |s, i| {
         s.change(|p| p.root = i as i32)
     });

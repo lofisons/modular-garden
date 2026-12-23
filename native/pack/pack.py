@@ -148,7 +148,7 @@ Terminal=false
 """)
     # Goes up with every package of the same version. Plain 0.10.0 was Electron.
     (root / "DEBIAN/control").write_text(f"""Package: modular-garden
-Version: {VERSION}-4
+Version: {VERSION}-5
 Architecture: amd64
 Maintainer: lofisons <noreply@lofisons.com>
 Section: sound

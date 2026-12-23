@@ -203,7 +203,7 @@ fn library(s: &Studio, k: Kit, w: f32) -> (El, f32) {
     }
     let titles = CAROLS.iter().map(|c| c.title.clone()).collect();
     second = second.child(pick_in(k, "carol", "Villancicos", "Villancicos", "Elegir", 250., titles, off, |s, i| {
-        s.open_book(Ok(carols::book(&CAROLS[i], &carols::DRESSES[i % 3])))
+        s.open_book(Ok(carols::book(&CAROLS[i], &carols::DRESSES[i % carols::DRESSES.len()])))
     }));
     second = second.child(words("Abrir una copia se puede deshacer.", 12.5, 440., k.muted));
     let n = d.entries.len();

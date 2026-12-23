@@ -49,12 +49,26 @@ pub enum Timbre {
     Bruma,
     Madera,
     Cinta,
+    Fieltro,
+    Cajita,
+    Lana,
+    Fuelle,
 }
 impl Timbre {
-    pub const ALL: [Timbre; 6] =
-        [Timbre::Vco, Timbre::Junco, Timbre::Cristal, Timbre::Bruma, Timbre::Madera, Timbre::Cinta];
+    pub const ALL: [Timbre; 10] = [
+        Timbre::Vco,
+        Timbre::Junco,
+        Timbre::Cristal,
+        Timbre::Bruma,
+        Timbre::Madera,
+        Timbre::Cinta,
+        Timbre::Fieltro,
+        Timbre::Cajita,
+        Timbre::Lana,
+        Timbre::Fuelle,
+    ];
     pub fn name(self) -> &'static str {
-        ["VCO", "Junco", "Cristal", "Bruma", "Madera", "Cinta"][self as usize]
+        ["VCO", "Junco", "Cristal", "Bruma", "Madera", "Cinta", "Fieltro", "Cajita", "Lana", "Fuelle"][self as usize]
     }
     pub fn about(self) -> &'static str {
         [
@@ -64,6 +78,10 @@ impl Timbre {
             "Dos osciladores ligeramente separados y un filtro suave.",
             "Cuerda pulsada con cuerpo grave y ataque corto.",
             "Teclas cálidas con una oscilación lenta de afinación.",
+            "Piano con fieltro entre el martillo y la cuerda. Oscuro y cercano.",
+            "Caja de música. Una lámina pequeña que brilla al golpe y se queda sonando.",
+            "Cuerdas suaves. Dos arcos que se separan y se juntan despacio.",
+            "Armonio de fuelle, con una segunda lámina una octava arriba.",
         ][self as usize]
     }
 }

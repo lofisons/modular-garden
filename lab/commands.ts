@@ -1,7 +1,8 @@
 /* The musical orders an agent may give. Each one is a pure step from a patch to
    the next. Nothing here knows about the network, React or Web Audio. */
+import wardrobe from "../native/agents/looks.json";
 import carols from "../native/agents/carols.json";
-import { sounds } from "../src/instruments";
+import { sounds, type Timbre } from "../src/instruments";
 import { modesFor } from "../src/harmony";
 import {
   growth,
@@ -512,7 +513,7 @@ export const orders: Record<string, Order> = {
   }),
   "track.sound": order({
     about:
-      "Junco electric piano, Cristal bell, Bruma pad, Cinta tape, Madera plucked, VCO raw oscillator.",
+      "Junco electric piano, Cristal bell, Bruma pad, Cinta tape, Madera plucked, VCO raw oscillator. The warm ones: Fieltro felt piano, Cajita music box, Lana soft strings, Fuelle harmonium.",
     shape: { track: one(["lead", "pad", "bass", "air"]), sound: one(sounds) },
     touches: (a) => [id(a.track)],
     run: (p, a) => {
@@ -525,6 +526,39 @@ export const orders: Record<string, Order> = {
           ),
         },
         say: `${spanish[i]} suena a ${a.sound}`,
+      };
+    },
+  }),
+  "sound.dress": order({
+    about:
+      "Dress the whole sound in one of the warm looks: voices, contour, filter, space, levels of what is already heard, and sleigh bells on the shaker. The notes stay. chimenea felt piano and strings, cajita music box, chocolate electric piano and harmonium for a slow beat, posada harmonium sings, nevada far and still, cobija the softest.",
+    shape: { name: one(wardrobe.looks.map((l) => l.name)), bars },
+    touches: () => [0, 1, 2, 3, 4],
+    run: (p, a) => {
+      const l = wardrobe.looks.find((l) => l.name === a.name)!,
+        kit = structuredClone(p.kit ?? kitFrom(p.drums)),
+        levels = Array.from({ length: 5 }, (_, j) => p.levels[j] ?? 46),
+        glide = (key: string, to: number) => ({ key, to, bars: a.bars ?? 0 });
+      // A sample of somebody's stays. A voice that is silent stays silent.
+      kit.rows[7].clip ??= wardrobe.bell;
+      return {
+        patch: {
+          ...p,
+          kit,
+          levels,
+          timbres: l.timbres as Timbre[],
+          env: l.env,
+          q: l.q,
+        },
+        glides: [
+          glide("cutoff", l.cutoff),
+          glide("echo", l.echo),
+          glide("room", l.room),
+          ...levels.flatMap((now, i) =>
+            i === 3 || !now ? [] : [glide("levels." + i, l.levels[i])],
+          ),
+        ],
+        say: `sonido ${l.title}${over(a.bars)}`,
       };
     },
   }),

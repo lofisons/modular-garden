@@ -190,7 +190,7 @@ fn carols_are_songs() {
     use garden_agents::{carols, orders::CAROLS};
     let keep = std::env::var_os("GARDEN_KEEP").map(std::path::PathBuf::from);
     for (i, c) in CAROLS.iter().enumerate() {
-        let book = carols::book(c, &carols::DRESSES[i % 3]);
+        let book = carols::book(c, &carols::DRESSES[i % carols::DRESSES.len()]);
         let text = garden_core::project::encode(&book).unwrap();
         assert_eq!(garden_core::project::decode(&text).unwrap(), book);
         for (k, scene) in book.scenes.iter().enumerate() {

@@ -90,8 +90,11 @@ struct Voice {
     from: f64,
     phase: f64,
     other: f64,
+    /// A slow sway, for the voice that needs its twin and a sway too.
+    third: f64,
     filter: Biquad,
     range: (usize, f32),
+    twin: (usize, f32),
     step: u32,
     attack: f64,
     decay: f64,
@@ -129,16 +132,26 @@ impl Voice {
         let sin = |x: f64| (std::f64::consts::TAU * x).sin();
         let mut gain = 1.;
         match n.timbre {
-            Timbre::Junco | Timbre::Cristal => {
-                let reed = n.timbre == Timbre::Junco;
-                let (ratio, high, low, fall) =
-                    if reed { (1.998, 0.48, 0.024, 0.085) } else { (3.51, 1.65, 0.003, 0.22) };
-                let high = high * n.v.powf(1.65);
-                let deep = low + (high - low) * (-(t - 0.003).max(0.) / fall).exp();
+            Timbre::Junco | Timbre::Cristal | Timbre::Cajita => {
+                // How the hammer rings: ratio, depth at the strike and after, how
+                // force counts, when it starts to fall and how fast. Then the body.
+                let (ratio, high, low, force, from, fall, body) = match n.timbre {
+                    Timbre::Junco => (1.998, 0.48, 0.024, 1.65, 0.003, 0.085, (1.3, 0.24, 1.4)),
+                    Timbre::Cristal => (3.51, 1.65, 0.003, 1.65, 0.003, 0.22, (1.15, 0.06, 0.7)),
+                    // A tine held at one end: its second mode is 6.27 times the first.
+                    _ => (6.27, 2.7, 0.02, 1.4, 0.002, 0.045, (1.5, 0.05, 0.85)),
+                };
+                let high = high * n.v.powf(force);
+                let deep = low + (high - low) * (-(t - from).max(0.) / fall).exp();
                 freq += base * deep * sin(self.other);
                 self.other = (self.other + base * ratio / rate).fract();
-                let (top, rest, fall) = if reed { (1.3, 0.24, 1.4) } else { (1.15, 0.06, 0.7) };
+                let (top, rest, fall) = body;
                 gain = rest + (top - rest) * (-(t - 0.005).max(0.) / fall).exp();
+            }
+            Timbre::Fieltro => gain = 0.2 + 1.25 * (-(t - 0.005).max(0.) / 1.1).exp(),
+            Timbre::Lana => {
+                cents += 6. * sin(self.third);
+                self.third = (self.third + 0.23 / rate).fract();
             }
             Timbre::Madera => freq *= 1.014f64.powf((1. - t / 0.039).max(0.)),
             Timbre::Cinta => {
@@ -152,6 +165,13 @@ impl Voice {
         }
         if self.step % 16 == 0 {
             self.range = waves.range(freq as f32);
+            let ratio = if n.timbre == Timbre::Fuelle { 2.0035 } else { 1. };
+            self.twin = waves.range((base * ratio) as f32);
+            if n.timbre == Timbre::Fieltro {
+                let (rest, top) = (n.freq * 1.45, n.freq * (2. + 2.6 * n.v));
+                let f = rest + (top - rest) * (-t / 0.26).exp();
+                self.filter.set(Shape::Low, f.min(20000.) as f32, 1., rate as f32);
+            }
             if n.timbre == Timbre::Madera {
                 let (rest, top) = (n.freq * 2.35, (n.freq * (7. + 10. * n.v)).min(15000.));
                 let f = rest + (top - rest) * (-t / 0.065).exp();
@@ -165,6 +185,15 @@ impl Voice {
             Timbre::Bruma => {
                 y = self.filter.run(0.72 * (y + table.read(self.other as f32, self.range)));
                 self.other = (self.other + base * 1.0038 / rate).fract();
+            }
+            Timbre::Fieltro | Timbre::Lana | Timbre::Fuelle => {
+                let (ratio, own, twin) = match n.timbre {
+                    Timbre::Fieltro => (1.0011, 0.66, 0.66),
+                    Timbre::Lana => (1.0046, 0.68, 0.68),
+                    _ => (2.0035, 0.95, 0.95 * 0.3),
+                };
+                y = self.filter.run(own * y + twin * table.read(self.other as f32, self.twin));
+                self.other = (self.other + base * ratio / rate).fract();
             }
             Timbre::Cinta => y = self.filter.run(1.05 * y),
             Timbre::Madera => y = self.filter.run(y),
@@ -254,13 +283,15 @@ impl Synth {
         match cmd.what {
             What::On(note) => {
                 let quick = match note.timbre {
-                    Timbre::Madera => 0.16,
-                    Timbre::Junco | Timbre::Cristal => 0.32,
+                    Timbre::Madera | Timbre::Cajita => 0.16,
+                    Timbre::Junco | Timbre::Cristal | Timbre::Fieltro => 0.32,
                     _ => 0.95,
                 };
                 let f = match note.timbre {
                     Timbre::Bruma => (note.freq * (3. + note.v)).min(16000.),
                     Timbre::Cinta => (note.freq * (4. + 3. * note.v)).min(16000.),
+                    Timbre::Lana => (note.freq * (1.8 + 0.9 * note.v)).min(16000.),
+                    Timbre::Fuelle => (note.freq * (2.6 + 1.4 * note.v)).min(16000.),
                     _ => 1000.,
                 };
                 let mut voice = Voice {
@@ -269,8 +300,10 @@ impl Synth {
                     from: 0.,
                     phase: 0.,
                     other: 0.,
+                    third: 0.,
                     filter: Biquad::new(Shape::Low, f as f32, 1., self.rate as f32),
                     range: (0, 0.),
+                    twin: (0, 0.),
                     step: 0,
                     attack: 0.006 + note.env.attack.powi(2) * quick,
                     decay: 0.01 + note.env.decay.powi(2) * 0.55,

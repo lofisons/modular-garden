@@ -2,7 +2,11 @@
 
 ## 0.10.0 · Dos caras, un jardín
 
-La web conserva la impresión de lofisounds. El mismo instrumento tiene ahora otra cara, en Kinu, para la aplicación de escritorio y el plugin. El motor de sonido y el formato `.garden` no cambian.
+La web conserva la impresión de lofisounds. El mismo instrumento tiene ahora otra cara, en Kinu, para la aplicación de escritorio y el plugin. El formato `.garden` no cambia. Hay cuatro timbres nuevos, y un archivo que los use necesita esta edición.
+
+El sonido
+
+- **Fieltro** es un piano apagado, **Cajita** una caja de música, **Lana** unas cuerdas suaves y **Fuelle** un armonio. Los seis de antes suenan igual.
 
 En la web
 

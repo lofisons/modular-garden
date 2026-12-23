@@ -211,7 +211,7 @@ Elige un pad, pulsa **Cargar audio** y ajusta los extremos. Se toman los primero
 
 **Elige una voz**
 
-**Junco** es un piano eléctrico. **Cristal** suena a campana. **Bruma** junta dos osciladores. **Madera** es una cuerda corta y **Cinta** oscila suavemente de afinación. Al cambiar la onda eliges **VCO**.
+**Junco** es un piano eléctrico. **Cristal** suena a campana. **Bruma** junta dos osciladores. **Madera** es una cuerda corta y **Cinta** oscila suavemente de afinación. **Fieltro** es un piano apagado, **Cajita** una caja de música, **Lana** unas cuerdas suaves y **Fuelle** un armonio. Al cambiar la onda eliges **VCO**.
 
 **ADSR**
 

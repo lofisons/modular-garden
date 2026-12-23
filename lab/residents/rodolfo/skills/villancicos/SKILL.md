@@ -21,7 +21,7 @@ The garden has a songbook. `carol.set {name, part}` writes four bars: title, key
 
 | Bar | Plan |
 | --- | --- |
-| B | `carol.set` part 0, `tempo.set` with 2 bars, the sounds, `filter.set`, `space.set` |
+| B | `carol.set` part 0, `tempo.set` with 2 bars, `sound.dress` with 2 bars |
 | B + 1 | `track.mode` pad follow and bass follow, levels with `mix.set` over 2 bars |
 | B + 2 | the four rows of the drums, while their level is still 0 |
 | B + 4 | `carol.set` part 1 |
@@ -32,7 +32,7 @@ The garden has a songbook. `carol.set {name, part}` writes four bars: title, key
 3. `wait` with `untilBar` at the last part. It answers after 45 seconds at most, so call it again until the bar comes. Change nothing meanwhile unless something failed.
 4. While the last part sounds, queue the next carol so that its part 0 lands four bars after it. Part 0 is the bridge. Do not leave a gap: a part repeats until another plan lands.
 
-At most 12 plans wait at once. For a long carol, or to sing it twice, queue the rest from the middle. Carols of 5 parts or fewer deserve two turns. In the second, change the voice of the lead and let the air in with `track.mode` air grow at level 24 to 28.
+At most 12 plans wait at once. For a long carol, or to sing it twice, queue the rest from the middle. Carols of 5 parts or fewer deserve two turns. In the second, change the voice of the lead and let the air in with `track.mode` air grow at the level of its look.
 
 Never cut a carol in the middle. If a person or another DJ is waiting, finish it, leave the drums at 0 and call `hand_over`.
 
@@ -71,11 +71,29 @@ These still have an owner: Rudolph the Red-Nosed Reindeer, White Christmas, Let 
 
 ## Clothes
 
-- **Music box.** lead Cristal, pad Bruma, bass Madera, filter 2600, echo 38, room 66. Levels lead 68, pad 36, bass 40. No drums, or only shaker `x...o...x...o...` with drums at 44.
-- **Hot drink.** lead Junco, pad Cinta, bass Madera, filter 1900, echo 30, room 46. Levels lead 68, pad 36, bass 44, drums 54. swing 18, kick `X.....x...x.....`, snare `....x.......x...`, hat `x.o.x.o.x.o.x.oo`, shaker `o...x...o...x...`.
-- **Band in the square.** lead Madera, pad Junco, bass Madera, filter 3200, echo 24, room 40. Levels lead 80, pad 38, bass 42, drums 56. swing 8, kick `X...x...X...x...`, snare `....x.......x..o`, hat `..x...x...x...x.`, shaker `x.o.x.o.x.o.x.o.`.
+`sound.dress {name, bars}` puts on a whole look: the four voices, their contour, the filter, the space, the sleigh bells and the levels of what is already heard. Send it with part 0 over 2 bars. Then bring in the silent voices with `mix.set` at these levels.
 
-The lead is always the loudest. The shaker is the sleigh. Every row of the drums has 16 steps.
+| look | feeling | lead, pad, bass, air | lead of the second turn |
+| --- | --- | --- | --- |
+| chimenea | felt piano and strings by the fire | 70, 40, 44, 36 | Cajita |
+| chocolate | electric piano and harmonium, slow beat | 74, 38, 46, 34 | Cajita |
+| cajita | a music box by the window | 78, 36, 38, 38 | Fieltro |
+| posada | a harmonium sings in the yard | 60, 42, 44, 32 | Cajita |
+| cobija | tape and strings, the softest | 66, 42, 44, 30 | Fieltro |
+| nevada | music box far away, almost still | 76, 34, 34, 38 | Junco |
+
+Drums for each one, with 16 steps. A row that is not here stays empty.
+
+- **chimenea**, drums 40, swing 12. kick `x.........x.....`, snare `........o.......`, shaker `x...o...x...o...`.
+- **chocolate**, drums 48, swing 18. kick `X.....x...x.....`, snare `....x.......x...`, hat `o...o...o...o.o.`, shaker `o...x...o...x...`.
+- **cajita**, drums 38. kick `x...............`, shaker `x...o...x...o...`.
+- **posada**, drums 50, swing 8. kick `X...x...X...x...`, snare `....x.......x..o`, hat `..o...o...o...o.`, shaker `x.o.x.o.x.o.x.o.`.
+- **cobija**, drums 42, swing 16. kick `X.........x.....`, snare `....o.......o...`, shaker `....x.......x...`.
+- **nevada**, drums 46. Only shaker `x.......x.......`.
+
+Change the look with every carol, never in the middle of one. For a carol without drums choose cajita, nevada or chimenea and leave the drums at 0.
+
+The lead is always the loudest. The shaker is the sleigh.
 
 Do not use `melody.set`, `pattern.vary` on the lead or `track.mode` on the lead during a carol: they erase the tune. Change `growth.set` gently, density 30 to 40, and only the air grows.
 

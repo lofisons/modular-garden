@@ -5,6 +5,10 @@ export const sounds = [
   "Bruma",
   "Madera",
   "Cinta",
+  "Fieltro",
+  "Cajita",
+  "Lana",
+  "Fuelle",
 ] as const;
 export type Timbre = (typeof sounds)[number];
 export const original: Timbre[] = ["VCO", "VCO", "VCO", "VCO", "VCO"];
@@ -16,7 +20,19 @@ export const descriptions = [
   "Dos osciladores ligeramente separados y un filtro suave.",
   "Cuerda pulsada con cuerpo grave y ataque corto.",
   "Teclas cálidas con una oscilación lenta de afinación.",
+  "Piano con fieltro entre el martillo y la cuerda. Oscuro y cercano.",
+  "Caja de música. Una lámina pequeña que brilla al golpe y se queda sonando.",
+  "Cuerdas suaves. Dos arcos que se separan y se juntan despacio.",
+  "Armonio de fuelle, con una segunda lámina una octava arriba.",
 ];
+/** Struck or blown: they speak sooner than a tape or a pad. */
+export const quick: Partial<Record<Timbre, number>> = {
+  Madera: 0.16,
+  Junco: 0.32,
+  Cristal: 0.32,
+  Fieltro: 0.32,
+  Cajita: 0.16,
+};
 
 export function voicesFor(c: BaseAudioContext) {
   const cache = new Map<Timbre, PeriodicWave>();
@@ -50,6 +66,66 @@ export function voicesFor(c: BaseAudioContext) {
     };
     const v = Math.max(0.04, Math.min(1, strength));
     if (name === "VCO") osc.connect(output);
+    if (name === "Cajita") {
+      // A tine held at one end: its second mode is 6.27 times the first.
+      osc.setPeriodicWave(wave(name, [0, 0.6, 1, 0.03, 0.1]));
+      const mod = start(6.27),
+        amount = c.createGain(),
+        damper = c.createGain();
+      amount.gain.setValueAtTime(freq * 2.7 * v ** 1.4, at);
+      amount.gain.setTargetAtTime(freq * 0.02, at + 0.002, 0.045);
+      mod.connect(amount).connect(osc.frequency);
+      damper.gain.setValueAtTime(1.5, at);
+      damper.gain.setTargetAtTime(0.05, at + 0.005, 0.85);
+      osc.connect(damper).connect(output);
+    }
+    if (name === "Fieltro") {
+      const table = wave(name, [0, 1, 0.36, 0.13, 0.07, 0.03, 0.015]);
+      osc.setPeriodicWave(table);
+      const blend = c.createGain(),
+        lpf = c.createBiquadFilter(),
+        damper = c.createGain();
+      blend.gain.value = 0.66;
+      lpf.frequency.setValueAtTime(freq * (2 + 2.6 * v), at);
+      lpf.frequency.setTargetAtTime(freq * 1.45, at, 0.26);
+      damper.gain.setValueAtTime(1.45, at);
+      damper.gain.setTargetAtTime(0.2, at + 0.005, 1.1);
+      const twin = start(1.0011);
+      twin.setPeriodicWave(table);
+      osc.connect(blend);
+      twin.connect(blend).connect(lpf).connect(damper).connect(output);
+    }
+    if (name === "Lana") {
+      const table = wave(name, [0, 1, 0.5, 0.27, 0.13, 0.09, 0.05, 0.02]);
+      osc.setPeriodicWave(table);
+      const blend = c.createGain(),
+        lpf = c.createBiquadFilter(),
+        depth = c.createGain();
+      blend.gain.value = 0.68;
+      lpf.frequency.value = Math.min(16000, freq * (1.8 + 0.9 * v));
+      const twin = start(1.0046),
+        sway = start(0.23 / freq);
+      twin.setPeriodicWave(table);
+      depth.gain.value = 6;
+      sway.connect(depth).connect(osc.detune);
+      osc.connect(blend);
+      twin.connect(blend).connect(lpf).connect(output);
+    }
+    if (name === "Fuelle") {
+      const table = wave(name, [0, 1, 0.42, 0.36, 0.17, 0.14, 0.06, 0.04]);
+      osc.setPeriodicWave(table);
+      const blend = c.createGain(),
+        high = c.createGain(),
+        lpf = c.createBiquadFilter();
+      blend.gain.value = 0.95;
+      high.gain.value = 0.3;
+      lpf.frequency.value = Math.min(16000, freq * (2.6 + 1.4 * v));
+      const twin = start(2.0035);
+      twin.setPeriodicWave(table);
+      osc.connect(blend);
+      twin.connect(high).connect(blend);
+      blend.connect(lpf).connect(output);
+    }
     if (name === "Junco" || name === "Cristal") {
       const reed = name === "Junco";
       if (reed) osc.setPeriodicWave(wave(name, [0, 1, 0.13, 0.09, 0.02, 0.01]));

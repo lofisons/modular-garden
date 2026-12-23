@@ -586,3 +586,25 @@ fn dresses_for_christmas() {
         }
     }
 }
+/// A look changes the sound of what is there and leaves its notes. One step undoes it.
+#[test]
+fn wears_a_warm_sound() {
+    use garden_agents::looks::looks;
+    let mut h = Hand::new("looks", 1440, 1640);
+    lock(&h.rt.state.shared).open(examples()[0].clone());
+    h.spin(300);
+    let before = h.rt.state.p().clone();
+    h.click("patch");
+    h.picture("looks-menu");
+    // Up from the first garden is the last look.
+    h.press("up");
+    h.press("enter");
+    let (p, l) = (h.rt.state.p().clone(), looks().last().unwrap());
+    assert!(l.worn(&p), "{:?}", p.timbres);
+    assert_eq!((&p.garden, &p.steps, p.bpm, p.root), (&before.garden, &before.steps, before.bpm, before.root));
+    assert_eq!(p.kit.as_ref().unwrap().rows[7].clip.as_ref().unwrap().name, "Cascabel");
+    h.go(Page::Sound);
+    h.picture("looks-sound");
+    undo(&mut h);
+    assert_eq!(*h.rt.state.p(), before)
+}

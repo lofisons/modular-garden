@@ -16,6 +16,10 @@ pub struct Waves {
     mist: Table,
     wood: Table,
     tape: Table,
+    felt: Table,
+    tine: Table,
+    wool: Table,
+    bellows: Table,
     lowest: f32,
 }
 impl Table {
@@ -75,6 +79,10 @@ impl Waves {
             mist: Table::list(&[0., 1., 0.49, 0.32, 0.18, 0.145, 0.13, 0.1, 0.09, 0.07, 0.04]),
             wood: Table::list(&[0., 1., 0.38, 0.17, 0.1, 0.13, 0.07, 0.025, 0.04, 0.024, 0.02]),
             tape: Table::list(&[0., 1., 0.22, 0.32, 0.07, 0.08, 0.03, 0.028, 0.02]),
+            felt: Table::list(&[0., 1., 0.36, 0.13, 0.07, 0.03, 0.015]),
+            tine: Table::list(&[0., 0.6, 1., 0.03, 0.1]),
+            wool: Table::list(&[0., 1., 0.5, 0.27, 0.13, 0.09, 0.05, 0.02]),
+            bellows: Table::list(&[0., 1., 0.42, 0.36, 0.17, 0.14, 0.06, 0.04]),
             lowest: rate as f32 / 2. / PARTIALS as f32,
         }
     }
@@ -84,6 +92,10 @@ impl Waves {
             Timbre::Bruma => &self.mist,
             Timbre::Madera => &self.wood,
             Timbre::Cinta => &self.tape,
+            Timbre::Fieltro => &self.felt,
+            Timbre::Cajita => &self.tine,
+            Timbre::Lana => &self.wool,
+            Timbre::Fuelle => &self.bellows,
             Timbre::Cristal | Timbre::Vco => &self.plain[wave],
         }
     }
