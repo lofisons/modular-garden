@@ -1,4 +1,5 @@
 // Let the clock run longer than the audio history. Use SOAK=900 for a 15 minute rehearsal.
+import { html } from "./face.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -14,7 +15,7 @@ try {
     errors.push(e.message);
   });
   await p.route("http://localhost/", (r) =>
-    r.fulfill({ path: "dist/Modular-Garden.html", contentType: "text/html" }),
+    r.fulfill({ path: html, contentType: "text/html" }),
   );
   await p.addInitScript(() => {
     window.observation = { started: 0, ended: 0 };

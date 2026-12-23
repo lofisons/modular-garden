@@ -1,3 +1,4 @@
+import { html, by } from "./face.mjs";
 import { chromium } from "playwright";
 import { readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -25,7 +26,7 @@ try {
   const url = process.env.GARDEN_URL ?? "http://localhost/";
   if (!process.env.GARDEN_URL)
     await page.route(url, (r) =>
-      r.fulfill({ path: "dist/Modular-Garden.html", contentType: "text/html" }),
+      r.fulfill({ path: html, contentType: "text/html" }),
     );
   await page.goto(url);
   const click = (name) =>
@@ -130,9 +131,9 @@ try {
     .setInputFiles("dist/harvest.wav");
   await page.getByLabel("Recortar muestra", { exact: true }).first().waitFor();
   await page
-    .locator(".beatGrid .kps-steps")
+    .locator(by("[data-slot=step-lane]", ".beatGrid .kps-steps"))
     .last()
-    .locator(".kps-step")
+    .locator(by("[data-slot=step]", ".kps-step"))
     .first()
     .click();
   await page.getByLabel("Condición del golpe").selectOption("4");

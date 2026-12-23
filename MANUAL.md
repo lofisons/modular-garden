@@ -37,7 +37,7 @@ La raíz y la escala orientan las notas nuevas. Los BPM marcan la velocidad. Esc
 
 **Si te pierdes**
 
-**Deshacer** vuelve un cambio atrás. La flecha a la derecha lo recupera. Con **Esc** puedes cortar el sonido. Al pie eliges el acabado del instrumento, **Plata**, **Orchid** o **Frosted**.
+**Deshacer** vuelve un cambio atrás. La flecha a la derecha lo recupera. Con **Esc** puedes cortar el sonido. Para cambiar la tinta pulsa la muestra de color al pie. **Seguir a lofisons** recupera el tema del sitio.
 
 ### Pruébalo
 
@@ -159,7 +159,7 @@ Pulsa su cuadro y elige otro acorde o una pausa. **Quitar** borra el seleccionad
 
 **Mezcla**
 
-El fader cambia el nivel. La columna a su lado mide la señal. La perilla de arriba la mueve entre izquierda y derecha. **M** silencia una pista y **S** deja sonar solo las elegidas.
+El deslizador cambia el nivel. La columna a su lado mide la señal. **Pan** la mueve entre izquierda y derecha. **M** silencia una pista y **S** deja sonar solo las elegidas.
 
 **Patrón**
 
@@ -167,7 +167,7 @@ Elige de 1 a 64 **Pasos** y su duración. **Giro** cambia la dirección, **Inici
 
 **Piano roll**
 
-Con **Escribir**, toca un espacio y arrastra para darle duración a la nota. Muévela con el dedo o alarga su borde derecho. En **VEL** ajustas la fuerza. **Borrar** o Supr elimina la elegida.
+Toca un espacio para escribir. Arrastra una nota para moverla o su borde derecho para alargarla. La barra inferior ajusta la fuerza. Supr elimina la elegida.
 
 ### Pruébalo
 

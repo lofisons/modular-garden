@@ -1,0 +1,6 @@
+/* Films use lofisounds' pixel face on their screens. */
+@font-face {
+  font-family: "Geist Pixel";
+  src: url("../../node_modules/@lofisons/kinu/tipografia/geist-pixel.woff2")
+    format("woff2");
+}

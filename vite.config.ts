@@ -1,15 +1,28 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { fileURLToPath } from "node:url";
+
+// One instrument, two faces. The web edition and its offline HTML are drawn in
+// lofisounds. --mode desktop draws the same instrument in Kinu.
+const face = (mode: string) =>
+  fileURLToPath(
+    new URL(
+      mode === "desktop" ? "src/desktop/face.tsx" : "src/web/face.tsx",
+      import.meta.url,
+    ),
+  );
 
 export default defineConfig(({ mode }) => ({
   plugins: [react()],
+  resolve: { alias: { "#face": face(mode) } },
   base: "./",
   build: {
-    outDir: mode === "web" ? "web-dist" : "dist",
+    outDir: { web: "web-dist", desktop: "dist-desktop" }[mode] ?? "dist",
     // Portable HTML must inline a single script. On the web keep the runtime
     // stable across patch releases so the browser can reuse it.
     chunkSizeWarningLimit: mode === "web" ? 500 : 700,
     rolldownOptions: {
+      input: mode === "desktop" ? "desktop.html" : "index.html",
       output: {
         codeSplitting:
           mode === "web"

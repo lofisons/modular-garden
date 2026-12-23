@@ -45,8 +45,8 @@ Los tres ejemplos vienen dentro del instrumento y en la carpeta `ejemplos` del Z
 - **Cosecha** conserva hasta 160 segundos del máster en memoria. Para rescatar una vuelta aunque hayas parado tarde, elige **A compás**. Se toman hasta 32 compases completos del reloj. El WAV respeta los cambios de tempo y las notas se ajustan al tempo del jardín. **Libre** recorta hacia atrás desde el último instante y funciona sin reloj. Guarda el audio antes de volver a tocar después de detener. La copia editable recupera las notas con los sonidos actuales. El WAV en vivo conserva el audio capturado. Si el navegador pierde fragmentos bajo carga, Cosecha avisa cuántos milisegundos faltaron y conserva el pulso con silencio. Para una mezcla del patrón o la canción sin depender del tiempo real, elige **Mezcla WAV**.
 - **Mezcla WAV** vuelve a tocar el patrón o una selección de escenas. Admite ocho minutos, estéreo a 44.1 kHz y 16 bits, con 2.5 segundos extra para las colas. El ajuste de pico a −1 dB es opcional. **Pistas ZIP** da cinco WAV alineados hasta cuatro minutos. El compresor de la mezcla puede hacer que su suma difiera del máster. **Archivo MIDI** exporta notas, velocidades, tempos y marcas de escena.
 - **Web MIDI** requiere permiso y un navegador compatible. Prueba Chrome o Edge por HTTPS o localhost. Puedes tocar con pantalla, ratón o teclado sin controlador.
-- Al pie eliges el acabado del instrumento, **Plata**, **Orchid** o **Frosted**. El cambio viste solo el instrumento.
-- **Invernadero** es impresión de lofisounds. En **Paletas** eliges entre todas las suyas, claras y oscuras, o mezclas papel, tinta y acento. Esa elección se guarda aparte y es la que sale en imágenes y vídeos.
+- Pulsa la muestra de color al pie para elegir una paleta o inventar la tuya en **make your own**. Ajusta el papel (*paper*), la tinta (*ink*) y el acento (*accent*). El cambio se guarda solo en este instrumento. **Seguir a lofisons** recupera la paleta del sitio.
+- **Invernadero** empieza con esa misma tinta. En **Paletas** puedes darle otra. Esa elección se guarda aparte y es la que sale en imágenes y vídeos.
 - En **Invernadero** deja visible la pestaña mientras grabas. **Ligero** reduce la imagen y conserva el mismo audio. En horizontal puedes elegir 1920 × 1080 o 1280 × 720. El navegador determina si ofrece WebM o MP4. Para tomas largas usa la pantalla completa con una capturadora. Los clips se cierran alrededor de 240 MB.
 
 ## Quick start in English
@@ -65,9 +65,10 @@ pnpm dev
 | Comando | Resultado |
 | --- | --- |
 | `pnpm test` | Pruebas de música, proyectos, MIDI, reloj, mezcla y límites de reproducción. |
-| `pnpm test:ui` | Geometría de los dibujos propios, la tornamesa, el osciloscopio y el teclado de Invernadero. |
+| `pnpm test:ui` | Geometría y comportamiento de los componentes de lofisounds. |
 | `pnpm build` | Compila TypeScript y crea `dist/Modular-Garden.html` con sus fuentes integradas. |
 | `pnpm build:web` | Genera `web-dist/` con rutas relativas, licencias, manifiesto y caché para volver sin conexión. Sirve esa carpeta completa por HTTPS, con barra final en la ruta. |
+| `pnpm build:desktop` | Crea `dist-desktop/Modular-Garden-Desktop.html`, el mismo instrumento en Kinu. Es la referencia para la aplicación de escritorio y el plugin. `pnpm test:desktop` lo prueba en Chromium. |
 | `pnpm test:browser` | Con ambos builds presentes, prueba el instrumento en Chromium. Instala Chromium con `pnpm exec playwright install chromium` o define `CHROMIUM`. Requiere `unzip` y `ffprobe`. |
 | `pnpm guide` | Regenera el PDF y la guía de texto a partir de `src/lessons.json` y las ilustraciones del instrumento. Requiere Chromium. |
 | `pnpm package` | Construye las dos versiones web y dos archivos de distribución, instrumento y código fuente. Usa un shell POSIX, `zip` y `unzip`. |
@@ -88,4 +89,6 @@ Antes de añadir una función, probémosla tocando. Si no mejora ninguna de las 
 
 [Historial de la edición web](CHANGELOG.md) · [Licencia MIT](LICENSE) · lofisons
 
-La interfaz usa [Kinu](docs/kinu.md), el sistema de diseño de lofisons. El paquete va incluido en `vendor/` con [su aviso](vendor/LICENSE-kinu.txt) y no forma parte de la licencia MIT. Las fuentes y demás dependencias mantienen sus propias licencias, incluidas en `NOTICES.txt` en las dos distribuciones.
+Los componentes de lofisounds incluyen primitivas de Audio UI bajo su [licencia MIT](src/components/lofisounds/primitives/LICENSE-audio-ui.txt). Los trazos de [Remix Icon 4.8.0](https://www.npmjs.com/package/remixicon/v/4.8.0) se incluyen con [Apache 2.0](src/components/lofisounds/core/LICENSE-remixicon.txt). Las fuentes y demás dependencias mantienen sus propias licencias, incluidas en `NOTICES.txt` en las dos distribuciones.
+
+La cara de escritorio usa [Kinu](docs/kinu.md), el sistema de diseño de lofisons. El paquete va incluido en `vendor/` con [su aviso](vendor/LICENSE-kinu.txt) y no forma parte de la licencia MIT.

@@ -1,12 +1,12 @@
-// The Kinu pilot in the patch bay. HTML=<file> compares another build,
-// SHOTS=<dir> keeps the screenshots and OLD=1 skips the checks of the new parts.
+// The patch bay in both faces. HTML=<file> compares another build and
+// SHOTS=<dir> keeps the screenshots.
+import { by, desktop as kinu, html as built } from "./face.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
 
-const html = process.env.HTML ?? "dist/Modular-Garden.html";
+const html = process.env.HTML ?? built;
 const shots = process.env.SHOTS ?? "dist/patchbay";
-const kinu = !process.env.OLD;
 mkdirSync(shots, { recursive: true });
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM,
@@ -34,32 +34,37 @@ async function open(options) {
     .locator(".bar select")
     .first()
     .selectOption({ label: "Jardín de lluvia" });
-  await page.getByRole("button", { name: /Panel de sonido/ }).first().click();
+  await page
+    .getByRole("button", { name: /Panel de sonido/ })
+    .first()
+    .click();
   const jack = (i) => page.locator(`[data-jack="${i}"]`);
   await jack(0).scrollIntoViewIfNeeded();
   const labels = () =>
     page
       .locator("[data-jack]")
       .evaluateAll((all) => all.map((n) => n.getAttribute("aria-label")));
-  // One canvas draws every lead, and each lead fills two sockets.
+  // Kinu paints every lead on one canvas, lofisounds draws one group for each.
+  // In both, a lead fills two sockets.
   const leads = async () => {
     const routed = (await labels()).slice(0, 4).filter((s) => !/libre/.test(s));
-    const painted = await page
-      .locator(".jacks canvas")
-      .evaluate((c) =>
-        c
-          .getContext("2d")
-          .getImageData(0, 0, c.width, c.height)
-          .data.some((v) => v),
-      );
+    if (!kinu)
+      assert.equal(await page.locator(".jacks svg g").count(), routed.length);
+    const painted = !kinu
+      ? routed.length > 0
+      : await page.locator(".jacks canvas").evaluate((c) =>
+          c
+            .getContext("2d")
+            .getImageData(0, 0, c.width, c.height)
+            .data.some((v) => v),
+        );
     assert.equal(painted, routed.length > 0);
-    const ends = await page.locator("[data-jack]").evaluateAll(
-      (all) =>
-        all.filter((n) =>
-          n.querySelector('.kh-socket[data-connected="true"]'),
-        ).length,
+    const ends = await page
+      .locator(by("[data-jack] .plug", '.kh-socket[data-connected="true"]'))
+      .count();
+    const targets = new Set(
+      routed.map((s) => s.split(/conectado a|·|→/).pop()),
     );
-    const targets = new Set(routed.map((s) => s.split(/conectado a|·|→/).pop()));
     assert.equal(ends, routed.length + targets.size);
   };
   const shot = (name) =>
@@ -158,7 +163,10 @@ async function desktop() {
         });
     });
     assert(ends.length >= 2);
-    assert(ends.every((a) => a > 0), "lead misses a socket: " + ends);
+    assert(
+      ends.every((a) => a > 0),
+      "lead misses a socket: " + ends,
+    );
     // Kinu's art is inside the document.
     assert.match(
       await page
@@ -191,7 +199,8 @@ async function desktop() {
           last = now;
           if (now < end) return requestAnimationFrame(tick);
           times.sort((a, b) => a - b);
-          const at = (q) => +times[Math.floor(q * (times.length - 1))].toFixed(1);
+          const at = (q) =>
+            +times[Math.floor(q * (times.length - 1))].toFixed(1);
           done({ n: times.length, p50: at(0.5), p95: at(0.95), max: at(1) });
         });
       }),
@@ -210,8 +219,14 @@ async function desktop() {
   }
   console.log("frames", JSON.stringify(await frames));
   assert(seen.size > 4, "the flower stopped");
-  assert.match(await page.locator(".display").innerText(), /Sonando/);
-  await page.getByText(/Detener/).first().click();
+  assert.match(
+    await page.locator(".display").innerText(),
+    by(/PLAY/, /Sonando/),
+  );
+  await page
+    .getByText(/Detener/)
+    .first()
+    .click();
   assert.deepEqual(t.errors, []);
 }
 
@@ -247,13 +262,13 @@ async function phone() {
     await drag();
     // The hint gets shorter during the gesture. The target must stay put.
     // In 0.9.0 it moved up and one finger missed it.
-    if (kinu) assert.deepEqual(await centre(jack(0)), rest);
+    assert.deepEqual(await centre(jack(0)), rest);
     await touch("touchCancel", []);
     assert.match((await labels())[0], /ECO/);
     await leads();
     await drag();
     await touch("touchEnd", []);
-    if (kinu) assert.match((await labels())[0], /SALA/);
+    assert.match((await labels())[0], /SALA/);
     await leads();
     assert.equal(
       await page.evaluate(() => document.documentElement.scrollWidth),

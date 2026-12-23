@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Button } from "./kinu/parts";
+import { Button } from "#face";
 import { type PanelProps } from "./kit";
 import {
   knobs,

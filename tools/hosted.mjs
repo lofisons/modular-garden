@@ -1,3 +1,4 @@
+import { html } from "./face.mjs";
 import { chromium, firefox, webkit } from "playwright";
 import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
@@ -60,7 +61,7 @@ try {
   await click(p, "▶ Tocar");
   // Wait on captured audio. A browser can spend the first second or more
   // opening its output device while the transport is already running.
-  const hasAudio = /0:(?:0[1-9]|[1-5][0-9]) en memoria/;
+  const hasAudio = /0:(?:0[1-9]|[1-5][0-9]) en memoria/i;
   await p.getByText(hasAudio).waitFor({ timeout: 15000 });
   await click(p, "■ Detener");
   await p.getByText(hasAudio).waitFor();
@@ -91,10 +92,10 @@ try {
   const intercept = !!process.env.ISOLATE_HTML;
   if (intercept) {
     await file.route(url, (r) =>
-      r.fulfill({ path: "dist/Modular-Garden.html", contentType: "text/html" }),
+      r.fulfill({ path: html, contentType: "text/html" }),
     );
     await file.goto(url);
-  } else await file.goto(pathToFileURL("dist/Modular-Garden.html").href);
+  } else await file.goto(pathToFileURL(html).href);
   await click(file, "Manual");
   await click(file, "Ir a Sesión");
   await click(file, "Marea baja");

@@ -1,8 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import lessons from "./lessons.json";
-import { Diagram } from "./Diagram";
-import { Button } from "./kinu/parts";
-import "./manual.css";
+import { Button, Diagram, lessons } from "#face";
 const number = (n: number) => String(n + 1).padStart(2, "0");
 function line(text: string) {
   return text

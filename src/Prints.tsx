@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { Button, Segment } from "./kinu/parts";
+import { Button, Segment } from "#face";
 import {
   customReads,
   cardOn,
@@ -11,11 +11,12 @@ import {
   withMode,
   type SchemeChoice,
   type SchemeMode,
-} from "./drawing/schemes";
+} from "./components/lofisounds/core/schemes";
 
 /* Invernadero is what an audience sees: films, stills, and a performance that
    nobody is holding. It is always printed by lofisounds, in lofisounds'
-   schemes. The palette of the instrument (Look.tsx) never reaches it. */
+   schemes. On the web a film starts in the ink of
+   the instrument. A finish of Kinu never reaches it. */
 
 /** Paper, ink, orange, sky, lilac, green and the register, as printRoom reads them. */
 export type Print = { colors: string[]; dark: boolean; name: string };
@@ -59,7 +60,7 @@ function saved(): Choice {
         ...still(readChoice(kept)),
         ...(own[kept.own] && { own: kept.own }),
       };
-    // Up to 0.9.0 the garden had one ink for the panel and its films.
+    // On the web, films follow the ink of the instrument until one is chosen here.
     const before = JSON.parse(localStorage.getItem("mg-ink") ?? "null");
     if (before) return still(readChoice(before));
   } catch {

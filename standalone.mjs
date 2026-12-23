@@ -1,7 +1,9 @@
 import { writeNotices } from "./tools/notices.mjs";
 import { readFileSync, writeFileSync } from "node:fs";
-const read = (path) => readFileSync("dist/" + path, "utf8");
-const html = read("index.html")
+const desktop = process.argv[2] === "desktop";
+const out = desktop ? "dist-desktop/" : "dist/";
+const read = (path) => readFileSync(out + path, "utf8");
+const html = read(desktop ? "desktop.html" : "index.html")
   .replace(
     /href="(\.\/assets\/garden-[^"]+\.svg)"/,
     (_, src) =>
@@ -25,6 +27,9 @@ if (html.includes("./assets/")) throw Error("External asset in offline build");
 const bytes = Buffer.byteLength(html);
 if (bytes > 1_250_000)
   throw Error(`Offline instrument exceeds 1.25 MB (${bytes} bytes)`);
-writeFileSync("dist/Modular-Garden.html", html);
+writeFileSync(
+  out + (desktop ? "Modular-Garden-Desktop.html" : "Modular-Garden.html"),
+  html,
+);
 
-writeNotices("dist");
+writeNotices(out, desktop);

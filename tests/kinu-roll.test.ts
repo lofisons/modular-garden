@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { merge, show } from "../src/kinu/Roll";
+import { merge, show } from "../src/desktop/kinu/Roll";
 import type { RollNote } from "../src/roll";
 
 const note = (id: string, pitch: number, start: number, length = 1) =>

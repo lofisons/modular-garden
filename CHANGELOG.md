@@ -1,19 +1,20 @@
 # Ediciones de Modular Garden
 
-## 0.10.0 · Piezas de Kinu
+## 0.10.0 · Dos caras, un jardín
 
-Toda la interfaz pasa a Kinu, el sistema de diseño de lofisons. El motor de sonido y el formato `.garden` no cambian.
+La web conserva la impresión de lofisounds. El mismo instrumento tiene ahora otra cara, en Kinu, para la aplicación de escritorio y el plugin. El motor de sonido y el formato `.garden` no cambian.
 
-- La mezcla es una consola con cinco canales, faders, perillas de paneo y medidores. Bloom y Ritmo usan pads y pasos con luz. Las teclas tienen volumen y se hunden al tocarlas.
-- Los cuatro cables del panel de sonido son objetos con clavijas. Al cruzarlos se siguen intercambiando.
-- El piano roll suma vista general, selección múltiple, cuantización con intensidad, duplicado y un carril de velocidad.
-- La envolvente se edita arrastrando sus puntos sobre un eje de tiempo real.
-- El instrumento es oscuro y ofrece tres acabados de Kinu, **Plata**, **Orchid** y **Frosted**.
-- Los pads son los táctiles de Kinu. Se asientan en su hueco, llevan una luz engastada y brillan por dentro al tocar. Son de Niebla, y de Arcilla en Orchid.
-- Invernadero, las imágenes y los vídeos son de lofisounds. Ofrecen todas sus paletas, claras y oscuras, además de Ume, Pino y tu mezcla de papel, tinta y acento. La primera vez usan los colores que ya habías guardado. El acabado del instrumento no los cambia.
+En la web
+
+- Invernadero, las imágenes y los vídeos ofrecen todas las paletas de lofisounds, claras y oscuras, además de Ume, Pino y tu mezcla de papel, tinta y acento. Empiezan con la tinta del instrumento y puedes darles otra.
 - El título queda sin la flor. El icono de la app es ahora una piedra en arena rastrillada.
-- En el móvil, los conectores ya no se mueven mientras llevas un cable en el dedo.
-- El panel deja de usar los controles de lofisounds. Se retiran Audio UI, Remix Icon y UI SDK.
+- En el móvil, los conectores ya no se mueven mientras llevas un cable en el dedo y aceptan el toque un poco por debajo del anillo.
+
+La cara de escritorio, `pnpm build:desktop`
+
+- Funciona todavía dentro de un navegador. Es la referencia para la aplicación nativa y no va en la descarga pública.
+- La mezcla es una consola con cinco canales, faders, perillas de paneo y medidores. Los cables son objetos con clavijas y el piano roll suma vista general, selección múltiple y carril de velocidad.
+- Los pads son los táctiles de Kinu, de Niebla, y de Arcilla en Orchid. Tres acabados, **Plata**, **Orchid** y **Frosted**. Ninguno cambia una grabación.
 
 ## 0.9.0 · El jardín en el navegador
 

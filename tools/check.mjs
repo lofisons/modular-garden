@@ -1,4 +1,6 @@
 import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { desktop } from "./face.mjs";
 const scripts = [
   "live",
   "ensemble",
@@ -18,8 +20,12 @@ const scripts = [
   "watch",
 ];
 for (const name of scripts) {
+  // Only the web edition is hosted.
+  if (desktop && name === "hosted") continue;
+  const own = "tools/desktop/" + name + ".mjs";
+  const file = desktop && existsSync(own) ? own : "tools/" + name + ".mjs";
   console.log("\n• " + name);
-  execFileSync(process.execPath, ["tools/" + name + ".mjs"], {
+  execFileSync(process.execPath, [file], {
     stdio: "inherit",
   });
   if (name === "cut" && process.env.LONG) {

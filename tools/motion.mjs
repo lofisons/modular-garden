@@ -1,3 +1,4 @@
+import { html } from "./face.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const b = await chromium.launch({
@@ -10,19 +11,17 @@ try {
   p.on("pageerror", (e) => errors.push(String(e)));
   p.setDefaultTimeout(5500);
   await p.route("http://localhost/", (r) =>
-    r.fulfill({ path: "dist/Modular-Garden.html", contentType: "text/html" }),
+    r.fulfill({ path: html, contentType: "text/html" }),
   );
   await p.goto("http://localhost/");
   const click = (name) => p.getByRole("button", { name, exact: true }).click();
   await click("Cultivo");
   await p.getByLabel("Duración del trazo").selectOption("1");
   await p.locator(".strokeGrid").scrollIntoViewIfNeeded();
-  const handle = p.locator(".strokeGrid .ka-plane canvas");
-  const box = await handle.boundingBox();
-  const x = box.x + box.width / 2,
-    y = box.y + box.height / 2;
+  const handle = p.locator(".strokeGrid [data-slot=envelope-point]");
+  const { x, y } = await handle.boundingBox();
   await click("● Grabar trazo");
-  await p.mouse.move(x, y);
+  await p.mouse.move(x + 4, y + 4);
   await p.mouse.down();
   for (const [u, v] of [
     [90, -32],

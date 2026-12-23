@@ -1,3 +1,4 @@
+import { html, by } from "./face.mjs";
 import { chromium } from "playwright";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
@@ -19,7 +20,7 @@ try {
   });
   await page.route("http://localhost/", (route) =>
     route.fulfill({
-      path: "dist/Modular-Garden.html",
+      path: html,
       contentType: "text/html",
     }),
   );
@@ -106,7 +107,9 @@ try {
     .locator(".bar select")
     .first()
     .selectOption({ label: "Nubes de papel" });
-  await page.getByRole("button", { name: "Orchid", exact: true }).click();
+  await page
+    .getByRole("button", { name: by("Ultramar", "Orchid"), exact: true })
+    .click();
   await page.setViewportSize({ width: 390, height: 800 });
   await page.screenshot({ path: "dist/mobile.png", fullPage: true });
   assert.equal(

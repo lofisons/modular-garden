@@ -1,5 +1,7 @@
+import { html, by } from "./face.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
+const key = (n) => by(`[data-live-key="${n}"]`, `[data-note="${n}"]`);
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM,
   args: ["--no-sandbox"],
@@ -15,7 +17,7 @@ try {
   page.on("pageerror", (e) => errors.push(e.message));
   page.setDefaultTimeout(5100);
   await page.route("http://localhost/", (r) =>
-    r.fulfill({ path: "dist/Modular-Garden.html", contentType: "text/html" }),
+    r.fulfill({ path: html, contentType: "text/html" }),
   );
   await page.goto("http://localhost/");
   await page.evaluate(() => document.fonts.ready);
@@ -69,8 +71,8 @@ try {
     await page.waitForTimeout(80);
   };
   const modifier = await finger(page.locator(".modifiers button").nth(2), 1),
-    c = await finger(page.locator('[data-note="48"]'), 2),
-    f = await finger(page.locator('[data-note="53"]'), 2),
+    c = await finger(page.locator(key(48)), 2),
+    f = await finger(page.locator(key(53)), 2),
     ninth = await finger(page.locator(".modifiers button").last(), 3);
   await touch("touchStart", modifier);
   await touch("touchStart", modifier, c);
@@ -96,7 +98,11 @@ try {
   assert.equal(await read(), "—");
   await page.keyboard.press("ArrowRight");
   assert.equal(
-    await page.evaluate(() => document.activeElement.dataset.note),
+    await page.evaluate(
+      () =>
+        document.activeElement.dataset.liveKey ??
+        document.activeElement.dataset.note,
+    ),
     "49",
   );
   await click("Sesión");

@@ -2,9 +2,8 @@ import { original, sounds, descriptions, type Timbre } from "./instruments";
 import { names } from "./roots";
 import type { Player } from "./player";
 import type { Patch } from "./music";
-export type PanelProps = {
-  begin: () => void;
-  end: () => void;
+export type Gesture = { begin: () => void; end: () => void };
+export type PanelProps = Gesture & {
   locked?: boolean;
   p: Patch;
   player: Player;

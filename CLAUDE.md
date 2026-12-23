@@ -10,25 +10,26 @@ Abre Sesión → Café al sol → Tocar canción. Espera la entrada del ritmo y 
 - ¿Hace más interesante escuchar?
 - ¿Hace más hermoso observar?
 
-El instrumento público debe poder tocarse sin cuenta, conexión, controlador, agente ni modelo. La interfaz usa Kinu. Parte de la forma de sus piezas y sigue [la guía de adopción](docs/kinu.md). Hay dos caras y no se mezclan. Kinu viste el instrumento que toca una persona, en la web y en el futuro plugin. lofisounds dibuja lo que ve un público: Invernadero, imágenes, vídeos y sesiones dirigidas por agentes. Un acabado de Kinu nunca cambia una grabación. Mantén los controles táctiles, atajos y navegación por teclado. Conserva los proyectos de usuarios y su biblioteca local.
+El instrumento público debe poder tocarse sin cuenta, conexión, controlador, agente ni modelo. Hay dos caras y no se mezclan. La web usa lofisounds (`src/web`), con su geometría y sus paletas. La aplicación de escritorio y el plugin usan Kinu (`src/desktop`). Ahí parte de la forma de sus piezas y sigue [la guía de adopción](docs/kinu.md). Invernadero, las imágenes, los vídeos y las sesiones dirigidas por agentes son siempre de lofisounds, en las dos. Un acabado de Kinu nunca cambia una grabación. La música, los archivos y la sesión (`src/useGarden.ts`) se comparten. Un cambio de comportamiento va ahí o en las dos caras. Mantén los controles táctiles, atajos y navegación por teclado. Conserva los proyectos de usuarios y su biblioteca local.
 
 ## Mapa de trabajo
 
 | Área | Dónde empezar | Prueba de salida |
 | --- | --- | --- |
-| Acordes y acompañamiento | src/Bloom.tsx, roots.ts, harmony.ts, score.ts | Cambiar acorde en directo, alternar Manual, Follow y Grow y respetar las pistas bloqueadas. |
+| Acordes y acompañamiento | web/Bloom.tsx, desktop/Bloom.tsx, roots.ts, harmony.ts, score.ts | Cambiar acorde en directo, alternar Manual, Follow y Grow y respetar las pistas bloqueadas. |
 | Ritmos y arreglos | rhythm.ts, Drums.tsx, RollEditor.tsx, Session.tsx, motion.ts | Hacer un arreglo de más de ocho compases y cambiar de escena sin notas colgadas. |
 | Sonido y grabación | engine.ts, player.ts, instruments.ts, harvest.ts, exports.ts | Comparar la interpretación con el WAV, incluidos silencios y colas. Comprobar que el máster se graba sin micrófono. |
-| Piezas y acabados | kinu/, Look.tsx, pads.css, garden.css, screens.css, stage.css | Tocar con dedo, teclado y ratón en los tres acabados y a 320 px. Un gesto deja un solo paso en Deshacer. |
+| Cara web | web/, components/lofisounds/, styles/ | Tocar con dedo, teclado y ratón en claro, oscuro y a 320 px. Un gesto deja un solo paso en Deshacer. |
+| Cara de escritorio | desktop/, desktop/kinu/ | Lo mismo en los tres acabados. Pasar `pnpm test:desktop`. Un gesto deja un solo paso en Deshacer. |
 | Semillas y documentación | project.ts, files.ts, examples.ts, lessons.json | Abrir un .garden anterior, exportarlo y volverlo a abrir. Conservar enlaces existentes y regenerar la guía si cambian los pasos. |
 | MIDI e imagen | midi.ts, Hands.tsx, Greenhouse.tsx, Prints.tsx, printRoom.ts, webm.ts | Desconectar el controlador durante una nota. Comprobar la sincronía de imagen y audio al final de la toma. |
 
-Los archivos de la tabla están en src/. Añade pruebas de regresión en tests/ y usa tools/ para flujos del navegador.
+Los archivos de la tabla están en src/. Los paneles (Drums, RollEditor, Session y los demás) existen en web/ y en desktop/. `#face` elige los controles que usan las piezas compartidas. Añade pruebas de regresión en tests/ y usa tools/ para flujos del navegador.
 
 ## Trabajo propuesto, en orden
 
 1. **First Harvest, 1.0.** Terminar las cinco piezas del EP de ROADMAP.md. Guardar una semilla editable por tema. Usar los problemas encontrados al tocar para priorizar timbres, dinámica, articulación, armonía y MIDI. Una segunda persona debería poder abrir cada semilla y modificar una parte sin perder las demás.
-2. **Escritorio y plugins.** Separar el plan musical del reloj y la salida Web Audio. Crear pruebas con las mismas semillas, tempos y eventos antes de elegir un motor nativo. Probar primero una aplicación independiente y luego VST3 y CLAP. Integrar transporte del anfitrión, restauración de estado, MIDI de entrada y salida y buses por pista. Verificar el exportador MIDI existente. Probar un sintetizador externo y reabrir el proyecto del DAW.
+2. **Escritorio y plugins.** Separar el plan musical del reloj y la salida Web Audio. Crear pruebas con las mismas semillas, tempos y eventos antes de escribir el motor nativo. La ruta propuesta, con Rust y Rune, está en ROADMAP.md. Probar primero una aplicación independiente y luego VST3 y CLAP. Integrar transporte del anfitrión, restauración de estado, MIDI de entrada y salida y buses por pista. Verificar el exportador MIDI existente. Probar un sintetizador externo y reabrir el proyecto del DAW.
 3. **M-VAVE FM1.** Empezar por MIDI Learn y los mensajes documentados del equipo. Probar acordes, inversiones, cambios de pista, filtros, crecimiento y escenas sin mirar la pantalla. Guardar un mapa y dibujar una plantilla imprimible. Validar con hardware antes de prometer compatibilidad. Mantener el firmware fuera de esta etapa.
 4. **Lowkey.** Capturar eventos ejecutados y sus posiciones de muestra junto al máster y la semilla. Empezar con una toma y un cambio de tempo. Comparar primer y último ataque en Lowkey, añadir controles, cables y escenas y conservar la reproducción determinista. Reutilizar el renderizador y el diseño de Invernadero.
 5. **Laboratorio privado.** Mantener The Gardener, la integración de agentes, Radio y los experimentos opcionales en un entorno independiente. Usar la nota interna de Notion. La prueba de integración es poder retirar todo el laboratorio sin alterar la reproducción, los archivos ni las descargas públicas. No publicar credenciales, prompts ni servicios internos.
@@ -46,6 +47,7 @@ pnpm test:ui
 pnpm package
 sha256sum -c SHA256SUMS
 pnpm test:browser
+pnpm test:desktop
 ```
 
 Revisa los ZIP, las licencias, las semillas y los cambios de versión. Sigue [la guía de integración de lofisons](https://github.com/lofisons/lofisons/blob/main/CLAUDE.md) para copiar la distribución, compilar Astro y comprobar Cloudflare Pages. El Site de ChatGPT es una copia privada separada. Actualizar GitHub no lo modifica.

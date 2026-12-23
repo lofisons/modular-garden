@@ -1,0 +1,445 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { seedByName, examples } from "./examples";
+import { exportMusic } from "./bounce";
+import { presets, type Patch } from "./music";
+import { empty } from "./roots";
+import { lengthOf, titleOf, type Book } from "./project";
+import {
+  restore,
+  loadLarge,
+  fromHash,
+  autosave,
+  previousKey,
+  putBook,
+} from "./files";
+import { Player } from "./player";
+
+/* The session behind both faces: the web in lofisounds (web/) and the desktop
+   in Kinu (desktop/). Each face only draws it. */
+
+export const views = [
+  "Bloom en vivo",
+  "Jardín",
+  "Ritmo",
+  "Panel de sonido",
+  "Cultivo",
+  "Sesión",
+] as const;
+export type View = (typeof views)[number];
+export const guides: Record<View, string> = {
+  "Bloom en vivo":
+    "Mantén E y 1. Añade F para una novena y S para una séptima mayor. Conecta Ensamble para sumar instrumentos.",
+  Jardín:
+    "Pulsa Capturar → 6 · 4 · 1 · 5 → Terminar → Tocar. Elige una pista en el mezclador para tocar encima.",
+  Ritmo:
+    "Pulsa un paso, ajusta su acento o repártelo con Giro. Z X C V y A S D F tocan los pads.",
+  "Panel de sonido":
+    "Conecta dos jacks o arrastra desde una fuente. Clic sube la nota del círculo, Mayús la baja.",
+  Cultivo:
+    "Escucha cuatro compases, fija lo que te gusta y pulsa Variar motivo.",
+  Sesión:
+    "Guarda copias independientes. Las escenas se reproducen en orden, de arriba hacia abajo.",
+};
+function saved(name: string) {
+  try {
+    return localStorage.getItem(name);
+  } catch {
+    return null;
+  }
+}
+function store(name: string, value: string) {
+  try {
+    localStorage.setItem(name, value);
+  } catch {
+    /* A local file may have no storage. */
+  }
+}
+function initialView() {
+  const view = saved("mg-page");
+  return views.find((x) => x === view) ?? "Bloom en vivo";
+}
+export function useGarden() {
+  const [boot] = useState(restore);
+  const [ready, loaded] = useState(!boot.large);
+  const [book, setBook] = useState(boot.book);
+  const latest = useRef(book);
+  const [player] = useState(() => new Player(boot.book.patch));
+  const [page, setPage] = useState<View>(initialView);
+  const [scene, selectScene] = useState(-1);
+  const [queued, queue] = useState(-1);
+  const [index, tick] = useState(-1),
+    [running, run] = useState(false);
+  const [paused, pause] = useState(false);
+  const [recordDock, dock] = useState<HTMLDivElement | null>(null);
+  const [focused, focusKeys] = useState(false);
+  const stage = focused && scene < 0 && page === "Bloom en vivo";
+  const [guide, read] = useState(false);
+  const [exercise, practice] = useState<number>();
+  const [watch, screen] = useState(false);
+  const [busy, wait] = useState("");
+  const [incoming, preview] = useState<Book>();
+  const [status, say] = useState(boot.warning ?? "");
+  const [bars, setBars] = useState(Math.max(8, lengthOf(book.patch)));
+  const [history, remember] = useState<Book[]>([]),
+    [redo, forward] = useState<Book[]>([]);
+  const gesture = useRef(false);
+  const p = scene >= 0 ? (book.scenes[scene]?.patch ?? book.patch) : book.patch;
+  const patchPreset = useMemo(
+    () =>
+      p.kit || p.garden || p.print
+        ? undefined
+        : presets.find(
+            (x) =>
+              x.patch === p || JSON.stringify(x.patch) === JSON.stringify(p),
+          ),
+    [p],
+  );
+  const length = lengthOf(p);
+  useEffect(() => {
+    if (length > bars) setBars(length);
+  }, [length]);
+  useEffect(() => {
+    if (!boot.large) return;
+    loadLarge()
+      .then((value) => {
+        latest.current = value;
+        setBook(value);
+        player.set(value.patch);
+      })
+      .catch(() =>
+        say("No pude abrir la sesión anterior. Prueba con tu copia .garden."),
+      )
+      .finally(() => loaded(true));
+  }, [boot]);
+  useEffect(() => {
+    function share() {
+      const hash = location.hash;
+      preview(undefined);
+      if (hash === "#manual") {
+        read(true);
+        return;
+      }
+      if (hash.startsWith("#seed=")) {
+        preview(seedByName(hash.slice(6)));
+        return;
+      }
+      if (hash.startsWith("#garden="))
+        fromHash(hash)
+          .then((value) => {
+            if (location.hash === hash) preview(value);
+          })
+          .catch(() => {
+            if (location.hash === hash)
+              say(
+                typeof DecompressionStream === "undefined"
+                  ? "Este navegador no abre enlaces comprimidos. Pide una copia .garden."
+                  : "El enlace no se pudo leer. Tu sesión está intacta.",
+              );
+          });
+    }
+    share();
+    window.addEventListener("hashchange", share);
+    return () => window.removeEventListener("hashchange", share);
+  }, []);
+  useEffect(() => {
+    if (!ready) return;
+    if (book === boot.book && !history.length && !redo.length) return;
+    const write = () =>
+      void autosave(latest.current).catch(() =>
+        say("Guarda una copia .garden. No hay espacio para el autoguardado."),
+      );
+    const handle = setTimeout(write, 180);
+    window.addEventListener("pagehide", write);
+    return () => {
+      clearTimeout(handle);
+      window.removeEventListener("pagehide", write);
+    };
+  }, [ready, book]);
+  useEffect(() => {
+    player.onAudioPause = pause;
+    player.onOverload = () =>
+      say("Hay demasiadas voces a la vez. Acorta las notas o baja Release.");
+    return () => {
+      player.onAudioPause = undefined;
+      player.onOverload = undefined;
+      player.stop();
+    };
+  }, [player]);
+  function commit(next: Book) {
+    latest.current = next;
+    player.set(next.patch);
+    setBook(next);
+  }
+  function begin() {
+    if (gesture.current) return;
+    const before = latest.current;
+    remember((h) => [...h.slice(-49), before]);
+    forward([]);
+    gesture.current = true;
+  }
+  function end() {
+    gesture.current = false;
+  }
+  function edit(fields: Partial<Book>) {
+    if (scene >= 0) {
+      say("Detén la canción para editar el jardín.");
+      return;
+    }
+    if (!gesture.current) {
+      begin();
+      end();
+    }
+    if (fields.scenes && queued >= 0) {
+      queue(-1);
+      player.cancelCue();
+    }
+    commit({ ...latest.current, ...fields });
+    say("");
+  }
+  function change(fields: Partial<Patch>) {
+    edit({ patch: { ...latest.current.patch, ...fields } });
+  }
+  function seal() {
+    if (!player.recorder) return;
+    const take = player.finishRecording();
+    if (take) {
+      change({
+        garden: {
+          ...(latest.current.patch.garden ?? empty()),
+          take,
+          useTake: true,
+        },
+      });
+      say("Toma guardada al salir de Bloom.");
+    }
+  }
+  function stop() {
+    seal();
+    player.stop();
+    run(false);
+    tick(-1);
+    queue(-1);
+    selectScene(-1);
+    player.set(latest.current.patch);
+  }
+  function go(view: View) {
+    if (page === view) return;
+    seal();
+    end();
+    player.engine?.releaseAll();
+    setPage(view);
+    focusKeys(false);
+    store("mg-page", view);
+  }
+  function toggle() {
+    if (running) stop();
+    else {
+      player.run(tick);
+      run(true);
+    }
+  }
+  function open(value: Book) {
+    stop();
+    end();
+    const before = latest.current;
+    // A single, removable point of return survives reload. Browsing several
+    // untouched examples in succession must not overwrite the player's work.
+    if (
+      before !== value &&
+      !examples.includes(before) &&
+      (before.patch !== presets[0].patch ||
+        before.scenes.length ||
+        before.title !== "Mi jardín")
+    ) {
+      void putBook(before, previousKey).catch(() =>
+        say(
+          "No pude guardar el respaldo local. Deshacer recupera la sesión anterior.",
+        ),
+      );
+    }
+    remember((h) => [...h.slice(-49), before]);
+    forward([]);
+    commit(value);
+    setBars(lengthOf(value.patch));
+    say("Abierto · " + value.title + " · pulsa Tocar");
+  }
+  function undo(next = false) {
+    const target = (next ? redo : history).at(-1);
+    if (!target || player.recorder) return;
+    if (scene >= 0 || queued >= 0) stop();
+    end();
+    const current = latest.current;
+    if (next) {
+      forward((h) => h.slice(0, -1));
+      remember((h) => [...h, current]);
+    } else {
+      remember((h) => h.slice(0, -1));
+      forward((h) => [...h, current]);
+    }
+    commit(target);
+    say(next ? "Cambio recuperado" : "Cambio deshecho");
+  }
+  function arrange(once = false) {
+    if (scene >= 0) {
+      stop();
+      return;
+    }
+    stop();
+    startSong(latest.current, once);
+  }
+  function startSong(book: Book, once = false) {
+    if (!book.scenes.length) return;
+    const { scenes, repeat } = book;
+    player.run(tick, {
+      scenes,
+      repeat: once ? false : repeat,
+      select: selectScene,
+      done: () => {
+        stop();
+        say("Canción terminada.");
+      },
+    });
+    run(true);
+  }
+  function cue(i: number, division: number) {
+    if (queued === i) {
+      queue(-1);
+      player.cancelCue();
+      return;
+    }
+    const s = book.scenes[i];
+    function recall() {
+      queue(-1);
+      edit({ patch: s.patch });
+      say("Escena · " + s.title);
+    }
+    if (!running) recall();
+    else {
+      queue(i);
+      player.cue(s, recall, division);
+    }
+  }
+  const [epoch, restart] = useState(0);
+  useEffect(() => {
+    function keys(e: KeyboardEvent) {
+      if (!(e.target instanceof Element) || e.defaultPrevented) return;
+      if (
+        e.key !== "Escape" &&
+        e.target.closest("input,select,textarea,[contenteditable]")
+      )
+        return;
+      if (e.key === "?" && !watch && !guide) {
+        e.preventDefault();
+        read(true);
+        return;
+      }
+      if (e.key === "Escape") {
+        if (document.querySelector("dialog[open]")) return;
+        stop();
+        restart((n) => n + 1);
+        say("Silencio · Esc");
+        return;
+      }
+      if (
+        !watch &&
+        !guide &&
+        scene < 0 &&
+        (e.ctrlKey || e.metaKey) &&
+        e.key.toLowerCase() === "z"
+      ) {
+        e.preventDefault();
+        undo(e.shiftKey);
+      }
+      if (
+        !e.defaultPrevented &&
+        e.code === "Space" &&
+        !e.repeat &&
+        !(e.target as HTMLElement).closest("button,[role=button],[role=slider]")
+      ) {
+        e.preventDefault();
+        toggle();
+      }
+    }
+    window.addEventListener("keydown", keys);
+    return () => window.removeEventListener("keydown", keys);
+  });
+  async function save() {
+    wait("Render…");
+    try {
+      say(
+        await exportMusic(
+          [{ title: book.title, patch: p, bars, repeats: 1 }],
+          titleOf(book.title) + "-" + p.bpm + "bpm",
+          "wav",
+          wait,
+        ),
+      );
+    } catch (e) {
+      say(e instanceof Error ? e.message : "Error de exportación");
+    } finally {
+      wait("");
+    }
+  }
+  function closeIncoming() {
+    preview(undefined);
+    try {
+      window.history.replaceState(
+        null,
+        "",
+        location.pathname + location.search,
+      );
+    } catch {}
+  }
+  return {
+    arrange,
+    bars,
+    begin,
+    book,
+    busy,
+    change,
+    closeIncoming,
+    cue,
+    dock,
+    edit,
+    end,
+    epoch,
+    exercise,
+    focusKeys,
+    focused,
+    go,
+    guide,
+    history,
+    incoming,
+    index,
+    open,
+    p,
+    page,
+    patchPreset,
+    paused,
+    player,
+    practice,
+    queued,
+    read,
+    ready,
+    recordDock,
+    redo,
+    restart,
+    run,
+    running,
+    save,
+    say,
+    scene,
+    screen,
+    seal,
+    setBars,
+    stage,
+    startSong,
+    status,
+    stop,
+    tick,
+    toggle,
+    undo,
+    wait,
+    watch,
+  };
+}

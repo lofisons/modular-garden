@@ -1,9 +1,4 @@
-/* The film is lofisounds': its schemes and its pixel face for the screens. */
-@font-face {
-  font-family: "Geist Pixel";
-  src: url("../node_modules/@lofisons/kinu/tipografia/geist-pixel.woff2")
-    format("woff2");
-}
+/* The shelf of palettes in Invernadero, in both faces. */
 .prints {
   display: grid;
   gap: 10px;

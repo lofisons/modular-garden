@@ -1,0 +1,275 @@
+.guideBook[open] {
+  background: var(--ground);
+  color: var(--ink);
+  border: 2px solid;
+  padding: 0;
+  width: min(986px, 96vw);
+  height: min(838px, 94dvh);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  max-height: none;
+  max-width: none;
+  font-family: var(--font-heading);
+}
+.guideBook::backdrop {
+  background: color-mix(in oklab, var(--ink) 32%, transparent);
+}
+.guideTop,
+.guideBottom {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 12px 18px;
+  border-bottom: 1px solid;
+  font: 600 13px var(--mono);
+}
+.guideTop h2 {
+  margin-right: auto;
+  font: 400 24px/1.32 var(--display);
+}
+.guideTop select {
+  display: none;
+  max-width: calc(100% - 85px);
+}
+.guideBottom {
+  border-top: 1px solid;
+  border-bottom: none;
+}
+.guideBottom button:last-child {
+  margin-left: auto;
+}
+.guideBody {
+  display: grid;
+  grid-template-columns: 228px minmax(0, 1fr);
+  min-height: 0;
+}
+.guideMenu,
+.guidePage {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.guideMenu {
+  border-right: 1px solid;
+}
+.guideMenu button {
+  font: 550 14px var(--font-heading);
+  padding: 12px 8px;
+  text-align: left;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  align-items: baseline;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+}
+.guideMenu button span {
+  font: 12px var(--mono);
+}
+.guideMenu button[aria-current="page"] {
+  background: var(--ink);
+  color: var(--ground);
+}
+.guideMenu button:hover {
+  box-shadow: inset 0 -3px var(--orange);
+}
+.guideMenu button:focus-visible {
+  outline-offset: -2px;
+}
+.guidePage {
+  padding: 24px 36px;
+}
+.guidePage:focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: -2px;
+}
+.lesson {
+  font: 15px/1.4 var(--font-heading);
+  color: var(--ink);
+  letter-spacing: 0.001em;
+}
+.lesson .chapter {
+  font: 650 12px var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.045em;
+}
+.lesson h2 {
+  font: 400 clamp(24px, 3vw, 38px)/1.18 var(--display);
+  letter-spacing: -0.038em;
+  margin: 9px 0 10px;
+}
+.lesson .intro {
+  font-size: 1.09em;
+  margin: 0 0 10px;
+}
+.lesson .diagram {
+  display: block;
+  width: 100%;
+  max-height: 136px;
+  margin: 16px auto;
+  overflow: visible;
+}
+.lesson dl {
+  margin: 0 0 18px;
+}
+.lesson dl > div {
+  display: grid;
+  grid-template-columns: 23% 1fr;
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+.lesson dt {
+  font-weight: 700;
+}
+.lesson dd {
+  margin: 0;
+}
+.lesson strong {
+  font-weight: 680;
+}
+.lesson .try {
+  border: 1.5px solid;
+  padding: 10px 16px 12px;
+}
+.lesson h3 {
+  margin: 0 0 6px;
+  font: 400 18px var(--display);
+  letter-spacing: -0.015em;
+}
+.lesson ol {
+  margin: 0;
+  padding-left: 23px;
+}
+.lesson li + li {
+  margin-top: 0.34em;
+}
+.lesson li::marker {
+  font-family: var(--mono);
+  font-weight: 700;
+}
+.lesson .advice {
+  font-size: 0.94em;
+  padding-left: 12px;
+  border-left: 4px solid var(--orange);
+  margin: 16px 0 0;
+}
+@media (max-width: 800px) {
+  .guideMenu,
+  .guideTop h2 {
+    display: none;
+  }
+  .guideTop select {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    height: 42px;
+  }
+  .guideBody {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .guidePage {
+    padding: 18px 22px;
+  }
+  .guideTop,
+  .guideBottom {
+    padding: 9px;
+  }
+  .guideBottom {
+    gap: 6px;
+    justify-content: space-between;
+  }
+  .guideBottom b {
+    font-size: 11px;
+  }
+  .guideBook [data-slot="button"] {
+    min-height: 41px;
+  }
+}
+@media (max-width: 520px) {
+  .guideBook[open] {
+    width: 100vw;
+    height: 100dvh;
+  }
+  .guideBottom b {
+    display: none;
+  }
+  .guidePage {
+    padding: 16px;
+  }
+  .lesson dl > div {
+    display: block;
+  }
+  .lesson dd {
+    margin-top: 0.25em;
+  }
+  .lesson .try {
+    padding: 10px;
+  }
+}
+
+.exercise {
+  display: grid;
+  grid-template-columns: minmax(120px, auto) 1fr auto;
+  align-items: center;
+  gap: 8px 14px;
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  margin: 0 -1px;
+  padding: 6px 10px;
+  border: 1px solid;
+  border-top-width: 2px;
+  background:
+    linear-gradient(color-mix(in srgb, var(--sky) 17%, transparent) 0 0),
+    var(--ground);
+  color: var(--ink);
+}
+.exercise p {
+  font: 500 14px / 1.35 var(--font-heading);
+  margin: 0;
+  text-wrap: pretty;
+}
+.exercise p b {
+  font: 600 12px/1 var(--mono);
+  margin-right: 0.4em;
+}
+.exerciseTitle {
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: 600 12px/1.25 var(--mono);
+  color: inherit;
+}
+.exercise > div {
+  display: flex;
+  gap: 4px;
+}
+.exercise button[data-slot] {
+  min-width: 36px;
+}
+@media (max-width: 760px) {
+  .exercise {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 6px;
+    padding: 6px 8px 9px;
+  }
+  .exercise > div {
+    grid-area: 1/2;
+  }
+  .exercise button[data-slot] {
+    min-width: 39px;
+    min-height: 38px;
+  }
+  .exercise p {
+    grid-column: 1/-1;
+    font-size: 13px;
+  }
+}
+@media (max-height: 580px) {
+  .exercise {
+    position: static;
+  }
+}

@@ -1,6 +1,6 @@
 import { finishWebM } from "./webm";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Button } from "./kinu/parts";
+import { Button } from "#face";
 import { createRoom, layouts, type Layout, type RoomState } from "./printRoom";
 import { Prints, usePrint } from "./Prints";
 import { titleOf, type Book } from "./project";

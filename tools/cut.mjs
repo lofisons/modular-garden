@@ -1,5 +1,6 @@
 // Play into bar three. Keep the first two bars with exactly the same
 // start and end for the stereo recording and the notes in the piano roll.
+import { html } from "./face.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -45,7 +46,7 @@ try {
     });
   }
   await page.route("http://localhost/", (r) =>
-    r.fulfill({ path: "dist/Modular-Garden.html", contentType: "text/html" }),
+    r.fulfill({ path: html, contentType: "text/html" }),
   );
   await page.goto("http://localhost/");
   const button = (name) =>

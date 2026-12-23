@@ -118,6 +118,7 @@ for (const f of [
   ".gitignore",
   "LICENSE",
   "index.html",
+  "desktop.html",
   "package.json",
   "pnpm-lock.yaml",
   "vite.config.ts",

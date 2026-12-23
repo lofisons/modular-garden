@@ -43,13 +43,26 @@ Durante varios días, anotar cada interrupción del proceso creativo. Guardar la
 ### Desktop y escenario
 
 Primero explorar una aplicación independiente y los formatos VST3 y CLAP. En el DAW, probar entrada MIDI, sincronización de tempo y transporte, salidas de audio separadas y exportación MIDI. Con MIDI Out, usar la armonía del jardín para tocar un sintetizador de Arturia o un bajo externo.
+
+La cara de escritorio ya se puede tocar en un navegador con `pnpm build:desktop`. Sirve de referencia para la nativa. Falta lo siguiente, en orden.
+
+1. **Plan musical en Rust.** Portar `score`, `harmony`, `rhythm`, `roots`, `motion` y `project`. Solo la lectura de muestras usa hoy Web Audio. La prueba es que cada semilla dé los mismos eventos, en los mismos tiempos, que la versión TypeScript.
+2. **Motor de sonido en Rust.** Voces, percusión, muestras, filtro, eco, sala y compresor. Web Audio aporta hoy el filtro, el compresor y la convolución. Comparar cada timbre con el WAV de la web, por medida y de oído.
+3. **Aplicación independiente.** Ventana en [Rune](https://github.com/anomalyco/rune) con Kinu, audio y MIDI del sistema, archivos `.garden`.
+4. **Plugin CLAP y VST3.** El mismo motor y la misma ventana. Tempo y transporte del anfitrión, estado guardado en el proyecto, MIDI de entrada y salida y un bus por pista.
+5. **Entrega.** Instaladores, firma en Mac y Windows y pruebas en varios DAW.
+
+Rune puede dibujar en una ventana ajena con `LayerHost`, y su documentación menciona el editor de un plugin CLAP o VST3. Nadie lo ha probado aún con Garden. Antes del paso 3, abrir una perilla de Kinu dentro de un DAW real, cerrarla y volverla a abrir. Si falla, conservar el motor y cambiar solo la ventana.
+
+Las órdenes compartidas de la sección Intelligence van sobre el plan musical, no sobre la ventana. Se pueden empezar antes que la aplicación.
+
 Después, diseñar un modo de interpretación para M-VAVE FM1. Elegir acordes e inversiones, cultivar patrones, abrir filtros, tocar melodías y cambiar de escena sin mirar la computadora. Probar una plantilla física imprimible con la identidad de lofisons.
 
 ## Punto de partida
 
 La versión 0.1 genera audio en el navegador. El patrón circular tiene ocho pasos. VCO A toca la melodía, VCO B construye acordes, SUB sigue la armonía y BEAT toca tres máscaras rítmicas. El teclado dispara A y B juntos. Los cables reparten cuatro fuentes entre filtro, eco, sala y salida directa. La reproducción sigue indefinidamente. El WAV reconstruye ocho compases desde el inicio y añade la cola de efectos. La opción Evolución combina una secuencia armónica fija y variaciones de melodía. Variar todavía usa azar sin guardar todas las decisiones del proceso.
 
-Todo lo siguiente es una propuesta de producto. Las versiones indican orden y dependencias, sin fechas comprometidas. Mantener el instrumento local, utilizable sin cuenta, red, modelos ni controlador externo. Usar las piezas de Kinu en el instrumento, con sus acabados y la forma natural de cada control. La impresión de lofisounds, con grano, tinta y todas sus paletas, es la cara de Invernadero, los vídeos y cualquier emisión que dirija un agente. Una vista general para tocar y un panel dedicado al instrumento seleccionado.
+Todo lo siguiente es una propuesta de producto. Las versiones indican orden y dependencias, sin fechas comprometidas. Mantener el instrumento local, utilizable sin cuenta, red, modelos ni controlador externo. La impresión de lofisounds, con grano, tinta y todas sus paletas, es la cara de la web, de Invernadero, los vídeos y cualquier emisión que dirija un agente. Kinu, con sus acabados y la forma natural de cada control, es la de la aplicación de escritorio y el plugin. Una vista general para tocar y un panel dedicado al instrumento seleccionado.
 
 ## Hitos y pruebas musicales
 

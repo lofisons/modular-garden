@@ -1,3 +1,4 @@
+import { html } from "./face.mjs";
 import { chromium } from "playwright";
 import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
@@ -15,7 +16,7 @@ try {
   const errors = [];
   p.on("pageerror", (e) => errors.push(String(e)));
   await p.route("http://localhost/", (r) =>
-    r.fulfill({ path: "dist/Modular-Garden.html", contentType: "text/html" }),
+    r.fulfill({ path: html, contentType: "text/html" }),
   );
   await p.goto("http://localhost/");
   await p.evaluate(() => document.fonts.ready);

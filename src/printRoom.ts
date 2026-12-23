@@ -1,6 +1,11 @@
-import { keyboard, knob, envelopePoints, levelShare } from "./drawing/geometry";
-import { disc } from "./drawing/disc";
-import { sand } from "./drawing/scope";
+import {
+  keyboard,
+  knob,
+  envelopePoints,
+  levelShare,
+} from "./components/lofisounds/core/geometry";
+import { disc } from "./components/lofisounds/core/disc";
+import { sand } from "./components/lofisounds/core/scope";
 import { Flora, lattice } from "./flora";
 import { note, notes, type Patch } from "./music";
 import type { Played, Rack } from "./engine";
@@ -71,7 +76,7 @@ const time = (t: number) =>
 const db = (v: number) => 20 * Math.log10(Math.max(1e-6, v));
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 const display = '"Dela Gothic One",sans-serif',
-  type = '"Geist Mono",monospace',
+  type = '"Geist Mono Variable","Geist Mono",monospace',
   pixel = '"Geist Pixel",monospace';
 function grain(g: CanvasRenderingContext2D, ink: string, paper: string) {
   const tile = document.createElement("canvas");

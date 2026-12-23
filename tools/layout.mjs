@@ -1,3 +1,4 @@
+import { html, by } from "./face.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({
@@ -25,13 +26,14 @@ try {
     page.setDefaultTimeout(4200);
     page.on("pageerror", (e) => errors.push(e.message));
     await page.route("http://localhost/", (r) =>
-      r.fulfill({ path: "dist/Modular-Garden.html", contentType: "text/html" }),
+      r.fulfill({ path: html, contentType: "text/html" }),
     );
     await page.goto("http://localhost/");
     await page.evaluate(() => document.fonts.ready);
     const click = (name) =>
       page.getByRole("button", { name, exact: true }).click();
-    if (width === 412 || width === 1024) await click(width === 412 ? "Orchid" : "Frosted");
+    if (width === 412 || width === 1024)
+      await click(by("Ultramar", width === 412 ? "Orchid" : "Frosted"));
     await click("Sesión");
     await click("Café al sol");
     for (const [i, label] of pages.entries()) {

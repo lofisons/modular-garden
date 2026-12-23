@@ -1,3 +1,4 @@
+import { html } from "./face.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({
@@ -23,7 +24,7 @@ try {
   });
   await page.route("http://localhost/", (route) =>
     route.fulfill({
-      path: "dist/Modular-Garden.html",
+      path: html,
       contentType: "text/html",
     }),
   );

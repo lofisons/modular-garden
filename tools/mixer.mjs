@@ -1,3 +1,4 @@
+import { html } from "./face.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -14,36 +15,39 @@ try {
   p.setDefaultTimeout(9000);
   p.on("pageerror", (e) => errors.push(e.message));
   await p.route("http://localhost/", (r) =>
-    r.fulfill({ path: "dist/Modular-Garden.html", contentType: "text/html" }),
+    r.fulfill({ path: html, contentType: "text/html" }),
   );
   await p.goto("http://localhost/");
   const click = (name) =>
     p.getByRole("button", { name, exact: true }).first().click();
   await click("Jardín");
-  const bars = ".strips .km-meter meter";
-  const stereo = ".stereo meter";
-  const sizes = async (s) =>
+  const bars = ".strips .lofi-level .bar";
+  const stereo = '[data-slot="stereo-meter-bar"]';
+  const slots = async (s) =>
     p
       .locator(s)
-      .evaluateAll((els) => els.map((e) => [e.offsetHeight, e.offsetWidth]));
-  // Kinu's meters read −60 dBFS when nothing sounds.
+      .evaluateAll((els) =>
+        els.map((e) => [e.offsetHeight, e.offsetWidth, e.style.transform]),
+      );
   const read = async (s, condition) =>
     p.waitForFunction(
       ([s, condition]) => {
-        const values = [...document.querySelectorAll(s)].map((e) => e.value);
+        const values = [...document.querySelectorAll(s)].map((e) =>
+          parseFloat(e.style.transform.slice(7)),
+        );
         return (
           values.length > 0 &&
           (condition === "on"
-            ? values.some((v) => v > -48)
+            ? values.some((v) => v > 0.08)
             : condition === "stereo"
-              ? values.length === 2 && values.every((v) => v > -48)
-              : values.every((v) => v === -60))
+              ? values.length === 2 && values.every((v) => v > 0.08)
+              : values.every((v) => v === 0))
         );
       },
       [s, condition],
     );
   await read(bars, "off");
-  const levels = await sizes(bars);
+  const levels = await slots(bars);
   assert.equal(levels.length, 5);
   for (const [height, width] of levels)
     assert.ok(
@@ -57,8 +61,8 @@ try {
     (s) =>
       [...document.querySelectorAll(s)].every((e, i) =>
         i === 1
-          ? e.value > -54
-          : e.value === -60,
+          ? parseFloat(e.style.transform.slice(7)) > 0.03
+          : e.style.transform === "scaleY(0)",
       ),
     bars,
   );
@@ -76,7 +80,7 @@ try {
   const normalize = p.getByRole("checkbox", { name: /Pico WAV/ });
   assert.equal(await normalize.isChecked(), false);
   const bounds = await normalize.boundingBox();
-  assert.ok(bounds.width >= 40 && bounds.height >= 22);
+  assert.equal(bounds.width, bounds.height);
   await normalize.check();
   const downloading = p.waitForEvent("download", { timeout: 30000 });
   await click("Mezcla WAV");

@@ -1,0 +1,576 @@
+.topgrid {
+  display: grid;
+  grid-template-columns: 31% 39% 30%;
+}
+.topgrid section {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  gap: 9px;
+}
+.roots .caption {
+  margin: 0;
+}
+.roots button {
+  font-weight: 600;
+  min-height: 28px;
+  padding: 3px;
+}
+.roots button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--ground);
+}
+.roots button:not(:disabled):hover {
+  outline: 2px solid var(--orange);
+  outline-offset: -2px;
+}
+.flower,
+.mixer {
+  border-left: 1px solid;
+}
+.choices,
+.sequence,
+.controls,
+.sequenceCells,
+.keyboard02,
+.readout {
+  display: flex;
+  align-items: center;
+}
+.choices button {
+  flex: 1;
+  min-width: 0;
+  font-size: 11px;
+}
+.choices button + button {
+  border-left: none;
+}
+.harmony p {
+  margin: 0;
+  text-align: center;
+  font-size: 11px;
+}
+.harmony .mix {
+  margin: 0;
+}
+.chordPads,
+.slots,
+.strips {
+  display: grid;
+  gap: 5px;
+}
+.chordPads button,
+.slots button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(12px, 1.25vw, 17px);
+  min-height: 49px;
+  gap: 2px;
+}
+.chordPads small,
+.slots small {
+  font: 10px var(--mono);
+}
+.chordPads button {
+  border-bottom: 4px solid var(--orange);
+}
+.chordPads .rest {
+  border-color: var(--line);
+}
+.flower .display {
+  margin: auto;
+  width: 100%;
+}
+.readout {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 6px 0;
+  border-top: 1px solid;
+}
+.readout strong {
+  font: 32px var(--display);
+  line-height: 1.25;
+}
+.readout span {
+  font-size: 13px;
+}
+.strips {
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0;
+  flex: 1;
+}
+.strips > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  border: 1px solid;
+  border-top: 4px solid var(--tone);
+}
+.strips > div + div {
+  border-left: none;
+}
+.strips > div > button,
+.strips .choices {
+  width: 100%;
+}
+.strips button {
+  border: 0;
+}
+.strips .choices button {
+  border-top: 1px solid;
+}
+.strips .choices button + button {
+  border-left: 1px solid;
+}
+.progression {
+  border-block: 1px solid;
+}
+.sequence,
+.controls,
+.keyboard02 {
+  gap: 14px;
+  margin-top: 10px;
+}
+.slots {
+  flex: 1;
+  grid-template-columns: repeat(auto-fit, minmax(85px, 1fr));
+}
+.slots button {
+  flex-direction: row;
+  gap: 10px;
+  min-height: 40px;
+}
+.slots button:disabled {
+  border: 1px dashed var(--soft);
+}
+.roots .now {
+  box-shadow: inset 0 -5px var(--orange);
+}
+.controls {
+  margin: 0;
+  flex-wrap: wrap;
+  font-size: 11px;
+}
+.controls span {
+  margin-left: auto;
+}
+.sequenceCells {
+  gap: 3px;
+  margin-top: 10px;
+}
+.sequenceCells button {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: var(--peach);
+  color: var(--ultramarine);
+  font-size: 10px;
+}
+.sequenceCells button:disabled {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--line);
+  cursor: auto;
+}
+.keyboard02 > :nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  height: 108px;
+}
+@media (max-width: 1050px) {
+  .topgrid {
+    grid-template-columns: 34% 33% 33%;
+  }
+  .strips {
+    font-size: 10px;
+  }
+  .readout span {
+    font-size: 11px;
+  }
+  .roots .choices button {
+    padding: 2px;
+    font-size: 10px;
+  }
+}
+@media (max-width: 900px) {
+  .topgrid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .mixer {
+    grid-column: 1/-1;
+    border: 0;
+    border-top: 1px solid;
+  }
+  .strips {
+    font-size: 12px;
+  }
+  .slots {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .sequence {
+    flex-wrap: wrap;
+  }
+  .slots {
+    order: 3;
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 620px) {
+  .topgrid {
+    display: block;
+  }
+  .flower,
+  .mixer {
+    border: 0;
+    border-top: 1px solid;
+  }
+  .keyboard02 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    justify-items: center;
+  }
+  .keyboard02 > :nth-child(2) {
+    grid-row: 1;
+    grid-column: 1/-1;
+    width: 100%;
+  }
+  .controls {
+    gap: 6px;
+  }
+  .controls span {
+    display: none;
+  }
+  .slots button {
+    gap: 4px;
+  }
+  .progression .caption {
+    align-items: start;
+    flex-direction: column;
+  }
+  .harmony .chordPads button {
+    font-size: 14px;
+  }
+  .sequenceCells {
+    flex-wrap: wrap;
+  }
+  .sequenceCells button {
+    min-width: 26px;
+  }
+  .transportBar {
+    gap: 6px;
+  }
+}
+@media (max-width: 460px) {
+  .actions {
+    gap: 5px;
+  }
+  .actions select {
+    font-size: 11px;
+  }
+  .actions button {
+    padding-inline: 6px !important;
+  }
+  .roots .choices button {
+    font-size: 10px;
+    padding: 1px;
+  }
+  .chordPads button {
+    padding: 1px;
+    font-size: 12px !important;
+  }
+}
+.bloomMode {
+  display: flex;
+  border-bottom: 1px solid;
+  gap: 0;
+}
+.bloomMode button {
+  padding: 7px 18px;
+  border-width: 0 1px 0 0;
+}
+.bloomMode [aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--ground);
+}
+.livePanel {
+  display: grid;
+  grid-template-columns: 30% 40% 30%;
+  padding: 0;
+}
+.livePanel > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  min-width: 0;
+  padding: 18px;
+}
+.livePanel > div + div {
+  border-left: 1px solid;
+}
+.livePanel .display {
+  width: 100%;
+  margin: auto;
+}
+.livePanel .readout {
+  min-height: 62px;
+}
+.livePanel .mix {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+}
+.instrument p {
+  font: 11px/1.6 var(--mono);
+  margin: 0;
+  text-align: center;
+}
+.modifiers {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+.modifiers button,
+.liveKeys button {
+  touch-action: none;
+  user-select: none;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  font: 600 14px var(--mono);
+  padding: 7px 2px;
+}
+.modifiers button {
+  aspect-ratio: 1;
+  border-bottom: 3px solid var(--orange);
+}
+.instrument small {
+  font: 10px var(--mono);
+}
+.liveKeys {
+  position: relative;
+  height: clamp(144px, 17vw, 226px);
+  margin: 12px 0;
+  border-right: 1px solid;
+}
+.liveKeys button {
+  position: absolute;
+  width: 12.5%;
+  height: 100%;
+  justify-content: end;
+  gap: 5px;
+  border-right: 0;
+}
+.liveKeys .black {
+  width: 7.5%;
+  transform: translateX(-50%);
+  height: 61%;
+  background: var(--ink);
+  color: var(--ground);
+  border: 1px solid var(--ink);
+  z-index: 1;
+}
+.liveKeys button[aria-pressed="true"] {
+  background: var(--orange);
+  color: var(--ink);
+}
+@media (max-width: 800px) {
+  .livePanel {
+    grid-template-columns: 1fr 1fr;
+  }
+  .livePanel > div:nth-child(2) {
+    grid-column: 1/-1;
+    grid-row: 1;
+    border: 0;
+    border-bottom: 1px solid;
+  }
+  .livePanel .display {
+    max-width: 320px;
+  }
+  .livePanel > div {
+    padding: 10px;
+  }
+}
+@media (max-width: 580px) {
+  .livePanel {
+    display: flex;
+    flex-direction: column;
+  }
+  .livePanel > div + div {
+    border-left: 0;
+  }
+  .livePanel > div:nth-child(2) {
+    order: -1;
+    gap: 4px;
+  }
+  .livePanel .display {
+    max-width: 200px;
+  }
+  .liveKeys button {
+    font-size: 10px;
+  }
+}
+.shared {
+  border-top: 1px solid;
+  padding-block: 9px;
+}
+.shared .caption button {
+  font: 600 11px var(--mono);
+  padding-inline: 10px;
+}
+.busName {
+  text-align: center;
+  font: 600 11px var(--mono);
+  margin: 5px auto 0;
+}
+.busName:after {
+  content: "";
+  display: block;
+  height: 10px;
+  border-left: 1px solid;
+  margin-left: 50%;
+}
+.routesLive {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 9px;
+  position: relative;
+}
+.routesLive:before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: calc(12.5% - 4px);
+  right: calc(12.5% - 4px);
+  border-top: 1px solid;
+}
+.routesLive > div {
+  position: relative;
+  padding: 6px 9px;
+  border: 1px solid;
+  margin-top: 14px;
+  min-width: 0;
+}
+.routesLive > div:before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  height: 14px;
+  border-left: 1px dashed;
+  opacity: 0.4;
+}
+.routesLive [data-linked="true"]:before {
+  border-left-style: solid;
+  opacity: 1;
+}
+.routesLive [data-playing="true"]:before {
+  border-left: 3px solid var(--orange);
+}
+.routeLabel {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+}
+.routeLabel select {
+  font-size: 12px;
+  max-width: 68%;
+}
+.routesLive output {
+  display: block;
+  min-height: 16px;
+  font: 11px var(--mono);
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+.arpBar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font: 12px var(--mono);
+}
+.arpBar button {
+  min-width: 38px;
+}
+@media (max-width: 760px) {
+  .routesLive {
+    grid-template-columns: 1fr 1fr;
+  }
+  .routesLive:before {
+    left: 24%;
+    right: 24%;
+  }
+  .routesLive > div {
+    padding: 5px;
+  }
+  .shared .caption {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+}
+.takeStrip {
+  border-block: 1px solid;
+  padding-block: 10px;
+}
+.takeControls {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  font-size: 11px;
+}
+.takeControls span {
+  margin-left: auto;
+}
+.tapeScroll {
+  overflow-x: auto;
+  margin-top: 9px;
+  margin-bottom: 4px;
+}
+.chordTape {
+  position: relative;
+  height: 54px;
+  border: 1px solid;
+}
+.chordTape i,
+.chordTape button,
+.chordTape em {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  font: 11px var(--mono);
+}
+.chordTape i {
+  padding-left: 4px;
+  border-left: 1px dotted;
+}
+.chordTape button {
+  top: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 1px;
+  background: color-mix(in oklab, var(--sky) 35%, var(--ground));
+}
+.chordTape button.sounding {
+  background: var(--orange);
+  color: var(--ink);
+}
+.chordTape em {
+  border-left: 2px solid var(--orange);
+  pointer-events: none;
+}
