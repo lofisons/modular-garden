@@ -13,6 +13,9 @@ export class Player {
   private stopSong?: () => void;
   metronome = false;
   onOverload?: () => void;
+  /** Asked on every beat of an open jam, just before its notes are planned.
+      A patch it returns sounds from that beat, and the count goes on. */
+  conductor?: (step: number) => Patch | undefined;
   onAudioPause?: (paused: boolean) => void;
   private checkAudio?: number;
   private monitorAudio(c: AudioContext) {
@@ -191,6 +194,13 @@ export class Player {
             draw(() => playing?.select(which), this.next);
           }
           this.index = 0;
+        }
+        if (!playing && this.index % 4 === 0) {
+          const next = this.conductor?.(this.index);
+          if (next) {
+            this.patch = next;
+            engine.update(next, false, this.next);
+          }
         }
         const i = this.index++;
         if (this.metronome && i % 4 === 0) this.click(this.next, i);

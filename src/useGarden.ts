@@ -58,6 +58,7 @@ function initialView() {
   const view = saved("mg-page");
   return views.find((x) => x === view) ?? "Bloom en vivo";
 }
+export type GardenSession = ReturnType<typeof useGarden>;
 export function useGarden() {
   const [boot] = useState(restore);
   const [ready, loaded] = useState(!boot.large);
@@ -168,6 +169,16 @@ export function useGarden() {
   function commit(next: Book) {
     latest.current = next;
     player.set(next.patch);
+    setBook(next);
+  }
+  /** Take a book that the player's conductor is already playing. */
+  function adopt(next: Book, undoable: boolean) {
+    const before = latest.current;
+    if (undoable) {
+      remember((h) => [...h.slice(-49), before]);
+      forward([]);
+    }
+    latest.current = next;
     setBook(next);
   }
   function begin() {
@@ -391,6 +402,7 @@ export function useGarden() {
     } catch {}
   }
   return {
+    adopt,
     arrange,
     bars,
     begin,
@@ -411,6 +423,7 @@ export function useGarden() {
     history,
     incoming,
     index,
+    latest,
     open,
     p,
     page,

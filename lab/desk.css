@@ -1,0 +1,87 @@
+.desk {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0;
+  padding: 12px;
+  border: 2px solid var(--ink);
+  font: 13px/1.4 var(--font-mono);
+}
+.desk .line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.desk .who {
+  font:
+    400 20px/1.2 "Dela Gothic One",
+    sans-serif;
+}
+.desk .push {
+  flex: 1;
+}
+.desk code {
+  font: inherit;
+  font-weight: 700;
+  user-select: all;
+}
+.deskLists {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 24px;
+  border-top: 1px solid;
+  padding-top: 8px;
+}
+.deskLists ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.deskLists li {
+  display: flex;
+  gap: 10px;
+}
+.deskLists span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.deskLists [data-failed] span {
+  white-space: normal;
+}
+@media (max-width: 760px) {
+  .deskLists {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+dialog.onAir[open] {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  cursor: none;
+}
+.onAir canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.onAir p {
+  position: absolute;
+  inset: auto 0 0;
+  margin: 0;
+  padding: 14px;
+  background: var(--ink);
+  color: var(--ground);
+  font: 600 16px var(--font-mono);
+  text-align: center;
+}

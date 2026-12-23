@@ -54,7 +54,7 @@ La cara de escritorio ya se puede tocar en un navegador con `pnpm build:desktop`
 
 Rune puede dibujar en una ventana ajena con `LayerHost`, y su documentación menciona el editor de un plugin CLAP o VST3. Nadie lo ha probado aún con Garden. Antes del paso 3, abrir una perilla de Kinu dentro de un DAW real, cerrarla y volverla a abrir. Si falla, conservar el motor y cambiar solo la ventana.
 
-Las órdenes compartidas de la sección Intelligence van sobre el plan musical, no sobre la ventana. Se pueden empezar antes que la aplicación.
+Las órdenes compartidas de la sección Intelligence van sobre el plan musical, no sobre la ventana. Ya hay una primera versión en [`lab/`](lab/README.md), con su puerta MCP local. La aplicación nativa debería conservar las mismas órdenes.
 
 Después, diseñar un modo de interpretación para M-VAVE FM1. Elegir acordes e inversiones, cultivar patrones, abrir filtros, tocar melodías y cambiar de escena sin mirar la computadora. Probar una plantilla física imprimible con la identidad de lofisons.
 
@@ -156,7 +156,7 @@ Los experimentos de Intelligence quedan fuera de las versiones públicas y de lo
 
 ### Intelligence · El DJ residente y el estudio local
 
-**Una interfaz de órdenes compartida** para la app, CLI, MIDI y MCP. El motor mantiene el reloj y sintetiza. El agente trabaja por frases. Diseño propuesto, aún sin comandos instalables.
+**Una interfaz de órdenes compartida** para la app, CLI, MIDI y MCP. El motor mantiene el reloj y sintetiza. El agente trabaja por frases. La primera versión está en [`lab/`](lab/README.md). Falta enviar los eventos a Lowkey.
 
 1. Leer estado resumido con versión, compás, tempo, tonalidad, energía medida, motivos recientes, pistas bloqueadas, intervenciones humanas y próxima ventana de cambio.
 2. Proponer una semilla o una modificación acotada. Preescuchar, validar y comparar con la toma actual. En modo asistente esperar aceptación. En modo residente aplicar solo las acciones delegadas.

@@ -21,6 +21,7 @@ El instrumento público debe poder tocarse sin cuenta, conexión, controlador, a
 | Sonido y grabación | engine.ts, player.ts, instruments.ts, harvest.ts, exports.ts | Comparar la interpretación con el WAV, incluidos silencios y colas. Comprobar que el máster se graba sin micrófono. |
 | Cara web | web/, components/lofisounds/, styles/ | Tocar con dedo, teclado y ratón en claro, oscuro y a 320 px. Un gesto deja un solo paso en Deshacer. |
 | Cara de escritorio | desktop/, desktop/kinu/ | Lo mismo en los tres acabados. Pasar `pnpm test:desktop`. Un gesto deja un solo paso en Deshacer. |
+| Agentes | lab/ (fuera de src/), player.conductor | Pasar las pruebas de [lab/README.md](lab/README.md). Borrar lab/ no cambia el instrumento ni las descargas. |
 | Semillas y documentación | project.ts, files.ts, examples.ts, lessons.json | Abrir un .garden anterior, exportarlo y volverlo a abrir. Conservar enlaces existentes y regenerar la guía si cambian los pasos. |
 | MIDI e imagen | midi.ts, Hands.tsx, Greenhouse.tsx, Prints.tsx, printRoom.ts, webm.ts | Desconectar el controlador durante una nota. Comprobar la sincronía de imagen y audio al final de la toma. |
 

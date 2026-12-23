@@ -22,7 +22,7 @@ import {
 export type Print = { colors: string[]; dark: boolean; name: string };
 
 /** Two prints that were born in the garden. Both are light. */
-const own: Record<string, string[]> = {
+export const own: Record<string, string[]> = {
   Ume: [
     "#fbe5e3",
     "#6b174c",
