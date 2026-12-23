@@ -47,8 +47,6 @@ export function Air({
   const dialog = useRef<HTMLDialogElement>(null);
   const surface = useRef<HTMLCanvasElement>(null);
   const { player } = garden;
-  const leave = useRef(close);
-  leave.current = close;
   const state = useRef<RoomState>(undefined!);
   state.current = {
     player,
@@ -63,15 +61,7 @@ export function Air({
   useLayoutEffect(() => {
     const root = dialog.current!;
     root.showModal();
-    // The first Esc of a full screen belongs to the browser. One is enough.
-    const left = () => {
-      if (!document.fullscreenElement) leave.current();
-    };
-    document.addEventListener("fullscreenchange", left);
-    return () => {
-      document.removeEventListener("fullscreenchange", left);
-      root.close();
-    };
+    return () => root.close();
   }, []);
   useEffect(() => {
     // A show lasts longer than the patience of a screen.

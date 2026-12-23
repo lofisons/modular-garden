@@ -64,7 +64,7 @@ export async function openDoor(dir: string, port: number, tries = 10) {
   function ask(name: string, args: unknown): Promise<Reply> {
     if (!page)
       return Promise.resolve({
-        error: `The garden is not open. Ask the person to open ${home()} in a browser.`,
+        error: `The garden is not open. Ask the person to open Modular Garden (${home()}).`,
       });
     const id = randomUUID();
     const { res } = page;

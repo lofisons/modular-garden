@@ -7,7 +7,7 @@ const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 export default defineConfig({
   root: at("."),
   plugins: [react()],
-  resolve: { alias: { "#face": at("../src/web/face.tsx") } },
+  resolve: { alias: { "#face": at("../src/desktop/face.tsx") } },
   logLevel: "warn",
   build: {
     outDir: at("dist/app"),

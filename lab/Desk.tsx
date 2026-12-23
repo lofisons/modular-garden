@@ -1,5 +1,5 @@
 import { useEffect, useReducer, useRef, useState } from "react";
-import { Button } from "../src/components/lofisounds/react/ui/keys";
+import { Button } from "#face";
 import {
   readChoice,
   SCHEMES,
@@ -118,15 +118,13 @@ export function Desk({ garden }: { garden: GardenSession }) {
   function show(on: boolean) {
     broadcast(on);
     history.replaceState(null, "", on ? "#aire" : location.pathname);
-    if (on) void document.documentElement.requestFullscreen?.().catch(() => {});
-    else if (document.fullscreenElement)
-      void document.exitFullscreen().catch(() => {});
   }
   const { onAir, queue, open } = deck;
   const bar = deck.bar();
   return (
-    <section className="desk" aria-label="Agentes">
+    <section className="ka-rack desk" aria-label="Agentes">
       <div className="line">
+        <span className="deskLamp" data-on={(open && !!onAir) || undefined} />
         <b className="who">
           {!open
             ? "El jardín es tuyo"
@@ -174,9 +172,7 @@ export function Desk({ garden }: { garden: GardenSession }) {
             </Button>
           </>
         ) : (
-          <span role="status">
-            Buscando la puerta. Revisa que lab/run.mjs siga abierto.
-          </span>
+          <span role="status">Buscando la puerta de los agentes.</span>
         )}
       </div>
       {(deck.plans.length > 0 || deck.log.length > 0) && (

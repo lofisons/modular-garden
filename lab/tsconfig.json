@@ -1,5 +1,5 @@
 {
   "extends": "../tsconfig.json",
-  "compilerOptions": { "paths": { "#face": ["../src/web/face.tsx"] } },
-  "include": [".", "../src/web"]
+  "compilerOptions": { "paths": { "#face": ["../src/desktop/face.tsx"] } },
+  "include": [".", "../src/desktop"]
 }
