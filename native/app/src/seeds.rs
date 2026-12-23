@@ -85,7 +85,7 @@ impl Studio {
             self.seeds.title = TextEdit::new(self.g.book.title.clone())
         }
     }
-    fn open_book(&mut self, book: Result<Book, String>) {
+    pub fn open_book(&mut self, book: Result<Book, String>) {
         match book {
             Ok(b) => {
                 self.quiet();
@@ -182,6 +182,18 @@ fn library(s: &Studio, k: Kit, w: f32) -> (El, f32) {
                     s.open_book(read(&path).map_err(|_| "Archivo inválido o incompatible. Se conserva la sesión actual.".into()))
                 }
             })
+        }))
+        .child(k.push("open-link", "", "Abrir enlace", Look::Plain, false, |s, tx| {
+            s.field = TextEdit::default();
+            s.modal = Modal::Link;
+            tx.focus("field", false)
+        }))
+        .child(k.push("share", "", "Copiar enlace", Look::Plain, false, |s, tx| match crate::links::share(&s.g.book) {
+            Ok(link) => {
+                tx.copy(link);
+                s.say("Enlace copiado. Quien lo abra en la web decide si guarda la copia.")
+            }
+            Err(e) => s.say(e),
         }))
         .child(k.push("new-garden", "", "Nueva", Look::Plain, false, |s, _| s.open_book(Ok(Book::default()))));
     let mut second = line(w).child(words("Prueba", 13., 560., k.ink));

@@ -6,7 +6,7 @@ use crate::{
     frame::pick_in,
     kit::*,
     parts::*,
-    prints, riso,
+    prints,
     session::Session,
 };
 use garden_agents::deck::{Entry, bar_of};
@@ -76,17 +76,12 @@ pub fn view(s: &Studio, k: Kit, w: f32) -> (El, f32) {
     }
     let open = d.open;
     line = line.child(k.push("lend", "", if open { "Tomar el control" } else { "Devolver a los agentes" }, if open { Look::Plain } else { Look::Lit }, false, move |s, _| s.with(|g| g.lend(!open))));
-    let names = riso::names();
+    let names = prints::names();
     line = line
-        .child(pick_in(k, "palette", "", "Colores al aire", riso::print(&s.g.palette).label, 168., prints::PRINTS.iter().map(|p| p.label.into()).collect(), false, move |s, i| {
-            let name = names[i].clone();
-            s.with(|g| {
-                g.palette = name;
-                g.version += 1
-            });
-            s.keep()
+        .child(pick_in(k, "palette", "", "Colores al aire", prints::find(&s.g.palette, s.g.mix).label, 168., names.iter().map(|n| prints::find(n, s.g.mix).label.into()).collect(), false, move |s, i| {
+            crate::air::paint(s, &names[i])
         }))
-        .child(k.push("air", "", "Al aire", Look::Primary, false, riso::open));
+        .child(k.push("air", "", "Al aire", Look::Primary, false, crate::air::live));
     let lists = !d.plans.is_empty() || !d.log.is_empty();
     let h = if lists { 48. + 88. } else { 48. };
     let mut r = k.rack([0., 0., w, h], "").child(line.absolute(14., 0.));

@@ -110,6 +110,22 @@ fn start(source: &Arc<Mutex<Source>>, rate: f64, broken: &Arc<AtomicBool>) -> Op
         _ => None,
     }
 }
+/// Sound without a clock of its own: whoever holds it turns the handle.
+pub struct Hand(Source);
+impl Hand {
+    pub fn turn(&mut self, frames: u64) {
+        self.0.listen();
+        for _ in 0..frames {
+            self.0.synth.next();
+        }
+    }
+}
+pub fn by_hand(rate: f64) -> (Audio, Hand) {
+    let tape = Arc::new(Tape::new(rate, 6.));
+    let (send, inbox) = channel();
+    let source = Source { synth: Synth::new(tape.clone()), inbox, at: 0., pair: [[0.; 2]; 2] };
+    (Audio { tape, send, heard: Arc::new(AtomicBool::new(true)) }, Hand(source))
+}
 /// `quiet` never touches the sound of the computer.
 pub fn open(quiet: bool) -> Audio {
     let rate = if quiet { None } else { device().map(|d| d.1.sample_rate.0 as f64) };

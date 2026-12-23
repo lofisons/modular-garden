@@ -162,6 +162,180 @@ fn goes_on_air() {
     assert!(h.rt.state.air.is_none());
     assert!(h.rt.state.g.running, "leaving the air does not stop the music")
 }
+/// A whole song on film, in the three shapes: `GARDEN_PICTURES` keeps them.
+#[test]
+fn films_a_song() {
+    use crate::{film, prints, riso::LAYOUTS};
+    let mut h = Hand::new("film", 1440, 900);
+    let shared = h.rt.state.shared.clone();
+    let mut book = examples()[0].clone();
+    book.scenes.truncate(2);
+    for s in &mut book.scenes {
+        s.bars = 1;
+        s.repeats = 1
+    }
+    let dir = std::env::var_os("GARDEN_PICTURES").map_or_else(|| h.root.clone(), PathBuf::from);
+    let _ = std::fs::create_dir_all(&dir);
+    let library = lock(&shared).library.clone();
+    let long = crate::export::seconds(&book.scenes) + 1.6;
+    for (i, (name, light)) in [("lofisons", true), ("lofisons:dark", true), ("custom", true)].into_iter().enumerate() {
+        let look = film::Look { print: prints::find(name, Default::default()), layout: &LAYOUTS[i], light };
+        let path = dir.join(format!("film-{i}.mp4"));
+        let began = Instant::now();
+        film::song(&shared, library.clone(), book.clone(), None, look, path.clone());
+        while !lock(&shared).filming.is_empty() {
+            h.spin(50)
+        }
+        println!("{:.1} s of film in {:.1} s · {}", long, began.elapsed().as_secs_f64(), lock(&shared).status);
+        assert!(lock(&shared).status.starts_with("Vídeo guardado"));
+        assert!(std::fs::metadata(&path).unwrap().len() > 100_000)
+    }
+}
+#[test]
+fn reads_the_manual() {
+    let raw = include_str!("../../../src/lessons.json");
+    for (from, _) in crate::manual::HERE {
+        assert_eq!(raw.matches(from).count(), 1, "The lessons changed: {from}")
+    }
+    let mut h = Hand::new("manual", 1440, 940);
+    h.key("?", true);
+    let all = crate::manual::lessons();
+    assert_eq!(h.rt.state.lesson, Some(0));
+    for i in 0..all.len() {
+        h.click(&format!("lesson-{i}"));
+        h.picture(&format!("manual-{i}"))
+    }
+    h.click("lesson-3");
+    h.click("lesson-go");
+    assert!(h.rt.state.page == Page::Bloom && h.rt.state.exercise == Some((3, 0)) && h.rt.state.lesson.is_none());
+    h.picture("exercise");
+    for _ in 1..all[3].steps.len() {
+        h.click("exercise-next")
+    }
+    h.click("exercise-next");
+    assert!(h.rt.state.exercise.is_none());
+    h.click("manual");
+    h.press("esc");
+    assert!(h.rt.state.lesson.is_none())
+}
+#[test]
+fn shares_a_garden() {
+    use crate::links;
+    let book = examples()[0].clone();
+    let link = links::share(&book).unwrap();
+    assert!(link.starts_with("https://lofisons.com/modular-garden/app/#garden="));
+    assert!(*links::open(&format!("mira {link} \n")).as_ref().unwrap() == book);
+    assert!(links::open("https://lofisons.com/modular-garden/app/#seed=cafe").is_ok());
+    assert!(links::open(&link[..link.len() - 40]).is_err() && links::open("hola").is_err());
+    let mut h = Hand::new("links", 1440, 940);
+    h.go(Page::Seeds);
+    h.click("open-link");
+    h.rt.update(|s, _| s.field = rune::TextEdit::new(link));
+    h.press("enter");
+    assert_eq!(h.rt.state.g.book.title, book.title);
+    h.picture("links")
+}
+#[test]
+fn keeps_its_own_colours() {
+    let mut h = Hand::new("colours", 1440, 940);
+    let shared = h.rt.state.shared.clone();
+    lock(&shared).open(examples()[0].clone());
+    h.click("page-air");
+    h.picture("house");
+    h.click("air-shelf");
+    h.picture("house-shelf");
+    h.click("mix");
+    h.click("mix-0");
+    h.drag("mix-plane", [0.5, 0.5], [0.2, 0.9]);
+    h.drag("mix-hue", [0.1, 0.5], [0.5, 0.5]);
+    let mix = h.rt.state.g.mix;
+    assert!(h.rt.state.g.palette == "custom" && mix != Default::default());
+    h.rt.update(|s, tx| {
+        s.air.as_mut().unwrap().hex = rune::TextEdit::new("#102030");
+        app::poll(s, 0., tx);
+    });
+    h.spin(40);
+    assert_eq!(h.rt.state.g.mix.paper, 0x102030);
+    h.picture("house-mix");
+    let again = Studio::new(shared.clone());
+    assert!(again.g.mix.paper == 0x102030 && again.g.palette == "custom");
+    for i in 1..3 {
+        h.rt.update(|s, tx| {
+            s.air.as_mut().unwrap().layout = i;
+            tx.instant()
+        });
+        h.click("screen");
+        h.picture(&format!("bare-{i}"));
+        h.click("screen")
+    }
+    h.press("esc");
+    h.press("esc");
+    assert!(h.rt.state.air.is_none())
+}
+/// What is played while the film runs, with its sound.
+#[test]
+fn films_what_is_played() {
+    let mut h = Hand::new("clip", 1200, 800);
+    let shared = h.rt.state.shared.clone();
+    lock(&shared).open(examples()[1].clone());
+    h.click("page-air");
+    h.rt.update(|s, _| s.air.as_mut().unwrap().light = true);
+    h.click("air-record");
+    h.spin(2500);
+    let place = std::env::var_os("GARDEN_PICTURES").map_or_else(|| h.root.clone(), PathBuf::from).join("clip.mp4");
+    let to = place.clone();
+    h.rt.update(move |s, _| s.air.as_mut().unwrap().clip.take().unwrap().end(Some(to)));
+    let began = Instant::now();
+    while !lock(&shared).filming.is_empty() {
+        h.spin(50);
+        assert!(began.elapsed().as_secs() < 100)
+    }
+    assert!(lock(&shared).status.starts_with("Vídeo guardado"), "{}", lock(&shared).status);
+    assert!(std::fs::metadata(place).unwrap().len() > 100_000)
+}
+#[test]
+fn stops_a_film() {
+    let mut h = Hand::new("stop", 1130, 720);
+    let shared = h.rt.state.shared.clone();
+    lock(&shared).open(examples()[0].clone());
+    h.click("page-air");
+    h.picture("house-narrow");
+    h.click("air-shelf");
+    h.click("mix");
+    h.picture("shelf-narrow");
+    let look = crate::film::Look { print: crate::prints::find("lofisons", Default::default()), layout: &crate::riso::LAYOUTS[0], light: true };
+    let library = lock(&shared).library.clone();
+    let path = h.root.join("half.mp4");
+    crate::film::song(&shared, library, examples()[0].clone(), None, look, path.clone());
+    h.spin(600);
+    h.picture("filming-narrow");
+    crate::film::cancel(&shared);
+    let began = Instant::now();
+    while !lock(&shared).filming.is_empty() {
+        h.spin(30);
+        assert!(began.elapsed().as_secs() < 20)
+    }
+    assert!(!path.exists() && !lock(&shared).status.starts_with("Vídeo guardado"), "{}", lock(&shared).status);
+    let left = std::fs::read_dir(&h.root).unwrap().flatten().filter(|f| f.file_name().to_string_lossy().contains("half")).count();
+    assert_eq!(left, 0)
+}
+/// How fast a frame of full size is made. Only worth asking of a release.
+#[test]
+#[ignore]
+fn times_a_film() {
+    use crate::{film, prints, riso::LAYOUTS};
+    let h = Hand::new("time", 400, 300);
+    let shared = h.rt.state.shared.clone();
+    let look = film::Look { print: prints::find("lofisons", Default::default()), layout: &LAYOUTS[0], light: false };
+    let library = lock(&shared).library.clone();
+    let path = std::env::temp_dir().join("garden-time.mp4");
+    let began = Instant::now();
+    film::song(&shared, library, examples()[1].clone(), Some(2), look, path);
+    while !lock(&shared).filming.is_empty() {
+        std::thread::sleep(Duration::from_millis(20))
+    }
+    println!("{:.1} s · {}", began.elapsed().as_secs_f64(), lock(&shared).status)
+}
 fn midi(h: &mut Hand, bytes: [u8; 3]) {
     let m = crate::hands::Message { device: "Prueba".into(), bytes };
     h.rt.update(|s, tx| {

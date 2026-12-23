@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! The garden with nobody looking: a quiet clock in real time.
 use crate::{
-    audio, export::{self, Output}, library::{self, Library}, memory,
+    audio, export::{self, Output}, library::{self, Library},
     session::{self, Shared, lock},
 };
 use garden_core::{examples::examples, project::{Book, Scene}};
@@ -129,4 +129,25 @@ fn exports_every_format() {
         fs::write(dir.join("x.mid"), mid).unwrap();
         fs::write(dir.join("x.zip"), zip).unwrap();
     }
+}
+
+/// A click on a white picture, half a second in: the ear and the eye have to agree.
+#[test]
+fn keeps_picture_and_sound_together() {
+    use crate::mp4::{Movie, planes};
+    use rusty_h264_common::YuvFrame;
+    let place = std::env::var_os("GARDEN_PICTURES").map_or_else(std::env::temp_dir, Into::into).join("click.mp4");
+    let mut film = Movie::new(&place, (320, 192), 48000).unwrap();
+    let mut frame = YuvFrame::black(320, 192);
+    for i in 0..45u32 {
+        planes(&vec![if i == 15 { 255 } else { 0 }; 320 * 192 * 4], &mut frame);
+        film.picture(&frame, i).unwrap();
+        let mut sound = vec![[0f32; 2]; 1600];
+        if i == 15 {
+            sound[0] = [0.9; 2]
+        }
+        film.hear(&sound).unwrap()
+    }
+    let size = film.finish().unwrap();
+    assert_eq!(std::fs::metadata(&place).unwrap().len(), size)
 }

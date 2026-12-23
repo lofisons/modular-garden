@@ -66,17 +66,15 @@ def notices(system: str, to: Path) -> None:
             continue
         folder = Path(p["manifest_path"]).parent
         found = legal(folder) or ([rune / "LICENSE"] if folder.is_relative_to(rune) else [])
-        keys = []
+        # Three families keep the text only in their repository.
+        keys = [f"{k}-LICENSE.txt" for k in ("Symphonia", "Dasp", "rusty_h264") if p["name"].startswith(k.lower())]
         for f in found:
             text = f.read_text("utf-8", "replace")
             key = hashlib.sha256(text.encode()).hexdigest()[:12]
             texts[key] = text
             keys.append(key)
-        if not found:
-            # Two families keep the text only in their repository.
-            keys = [next((f"{k}-LICENSE.txt" for k in ("Symphonia", "Dasp") if p["name"].startswith(k.lower())), "")]
-            if not keys[0]:
-                missing.append(p["name"])
+        if not keys:
+            missing.append(p["name"])
         index.append(f'{p["name"]} {p["version"]} · {p["license"]} · {", ".join(keys)} · {p["repository"] or ""}')
     if missing:
         sys.exit("Missing the licence of " + ", ".join(missing))
@@ -148,9 +146,9 @@ Categories=AudioVideo;Audio;Music;
 StartupWMClass={ID}
 Terminal=false
 """)
-    # The first edition, on Electron, was plain 0.10.0: this one replaces it.
+    # Goes up with every package of the same version. Plain 0.10.0 was Electron.
     (root / "DEBIAN/control").write_text(f"""Package: modular-garden
-Version: {VERSION}-2
+Version: {VERSION}-3
 Architecture: amd64
 Maintainer: lofisons <noreply@lofisons.com>
 Section: sound

@@ -1,92 +1,93 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! Al aire: the same garden printed in lofisounds, for an audience. It is the
-//! print room of the web, drawn at 1920 by 1080 and scaled to the window.
+//! The garden printed in lofisounds, for an audience. It is the print room of
+//! the web: one moment of the music, in one of three shapes, at any size.
 use crate::{
-    app::Studio,
-    flora::lattice,
+    app::Shown,
+    flora::{Flora, lattice},
     kit::area,
     letters::LETTERS,
-    library::millis,
     pieces::place,
-    prints::{PRINTS, Print},
+    prints::Print,
 };
-use garden_agents::deck::Entry;
 use garden_core::{
-    music::{NOTES, note},
+    music::{NOTES, Patch, note},
+    project::{Book, Scene, length_of},
     roots::NAMES,
     score::cell_at,
 };
 use garden_engine::Played;
-use rune::{Color, El, Family, LineCap, Path, Pixels, PixelsWrap, Shape, TextStyle, Tx, canvas, row, text, text::measure};
-use std::cell::RefCell;
+use rune::{Color, El, Family, LineCap, Path, Pixels, PixelsWrap, Shape, TextStyle, canvas, row, text, text::measure};
+use std::sync::Arc;
 
-const W: f32 = 1920.;
-const H: f32 = 1080.;
-const LEFT: f32 = 70.;
 const TAU: f32 = std::f32::consts::TAU;
 const PI: f32 = std::f32::consts::PI;
-const MONO: Family = Family::Mono;
-const DELA: Family = Family::Named("Dela Gothic One");
+pub const MONO: Family = Family::Mono;
+pub const DELA: Family = Family::Named("Dela Gothic One");
 const PIXEL: Family = Family::Named("Geist Pixel");
 
-pub fn names() -> Vec<String> {
-    PRINTS.iter().map(|p| p.name.into()).collect()
+/// Where everything goes in a picture of a given shape.
+pub struct Layout {
+    pub name: &'static str,
+    pub w: f32,
+    pub h: f32,
+    left: f32,
+    rail: f32,
+    /// The line of whoever is playing, under the instruments.
+    foot: f32,
+    deck: [f32; 3],
+    meter: [f32; 3],
+    synth: [f32; 3],
 }
-pub fn known(name: &str) -> bool {
-    PRINTS.iter().any(|p| p.name == name)
+#[rustfmt::skip]
+pub static LAYOUTS: [Layout; 3] = [
+    Layout { name: "16:9", w: 1920., h: 1080., left: 70., rail: 162., foot: 1050., deck: [70., 220., 1.], meter: [70., 750., 1.], synth: [750., 220., 1.] },
+    Layout { name: "1:1", w: 1440., h: 1440., left: 154., rail: 146., foot: 1421., deck: [154., 187., 0.75], meter: [642., 217., 1.2], synth: [154., 575., 1.029] },
+    Layout { name: "9:16", w: 1080., h: 1920., left: 62., rail: 154., foot: 1906., deck: [230., 202., 1.155], meter: [230., 840., 1.155], synth: [62., 1196., 0.869] },
+];
+/// One instant of the garden: all that a picture of it needs.
+#[derive(Clone)]
+pub struct Moment {
+    book: Arc<Book>,
+    scene: i32,
+    running: bool,
+    tick: i64,
+    position: f64,
+    elapsed: f64,
+    chord: Option<String>,
+    sound: Option<(f64, f64)>,
+    sounding: Vec<Played>,
+    meters: [f32; 7],
+    flora: Flora,
+    pub caption: Option<Caption>,
 }
-pub fn print(name: &str) -> &'static Print {
-    PRINTS.iter().find(|p| p.name == name).unwrap_or(&PRINTS[0])
+/// Who is at the decks, and the line being typed.
+#[derive(Clone)]
+pub struct Caption {
+    pub who: String,
+    pub line: Option<(String, bool)>,
 }
-/// A show lasts longer than the patience of a screen.
-pub fn open(s: &mut Studio, tx: &mut Tx) {
-    s.quiet();
-    s.menu = None;
-    s.air = Some(Air::new());
-    tx.set_keep_awake(true)
-}
-pub fn close(s: &mut Studio, tx: &mut Tx) {
-    s.air = None;
-    tx.set_keep_awake(false);
-    tx.set_full_screen(false)
-}
-/// Read the log out loud, one line at a time, as if it were being typed.
-struct Reader {
-    seen: u64,
-    line: Option<(i64, String)>,
-    began: u64,
-}
-const LETTER: u64 = 34;
-const HOLD: u64 = 2400;
-impl Reader {
-    fn next(&mut self, log: &[Entry], now: u64, still: bool) -> Option<(i64, String, bool)> {
-        let typing = self.line.as_ref().map_or(0, |l| l.1.chars().count() as u64 * LETTER);
-        if (self.line.is_none() || now.saturating_sub(self.began) > typing + HOLD / 2)
-            && let Some(next) = log.iter().find(|e| e.at > self.seen && !e.failed)
-        {
-            // Orders that land together share a line.
-            let mut said: Vec<&str> = vec![];
-            for e in log.iter().filter(|e| e.at == next.at && !e.failed) {
-                if !said.contains(&&*e.say) {
-                    said.push(&e.say)
-                }
-            }
-            self.line = Some((next.bar, said.join("  /  ")));
-            self.seen = next.at;
-            self.began = now
+impl Moment {
+    pub fn new(g: &Shown, meters: [f32; 7], flora: &Flora, caption: Option<Caption>) -> Self {
+        Self {
+            book: g.book.clone(),
+            scene: g.scene,
+            running: g.running,
+            tick: g.tick,
+            position: g.position,
+            elapsed: g.elapsed,
+            chord: g.chord.clone(),
+            sound: g.sound,
+            sounding: g.sounding.clone(),
+            meters,
+            flora: flora.clone(),
+            caption,
         }
-        let (bar, all) = self.line.as_ref()?;
-        let typed = if still { usize::MAX } else { (now.saturating_sub(self.began) / LETTER) as usize };
-        Some((*bar, all.chars().take(typed).collect(), typed < all.chars().count()))
+    }
+    fn patch(&self) -> &Patch {
+        self.book.scenes.get(self.scene as usize).map_or(&self.book.patch, |s| &s.patch)
     }
 }
-type Grain = (&'static str, Pixels);
-pub struct Air {
-    reader: RefCell<Reader>,
-    grain: RefCell<Option<Grain>>,
-    began: u64,
-}
-fn grain(ink: u32, paper: u32) -> Pixels {
+pub fn grain(ink: u32, paper: u32) -> Pixels {
     const N: usize = 384;
     let mut seed = 7331u32;
     let mut rng = move || {
@@ -116,21 +117,21 @@ fn grain(ink: u32, paper: u32) -> Pixels {
 }
 
 #[derive(Clone, Copy, PartialEq)]
-enum At {
+pub enum At {
     Left,
     Middle,
     Right,
 }
 /// A pen with the canvas's habits: what it draws is moved, scaled and turned.
-struct Pen {
-    shape: Shape,
-    words: Vec<El>,
+pub struct Pen {
+    pub shape: Shape,
+    pub words: Vec<El>,
     /// a, b, c, d, e, f, as a canvas has them.
     m: [f32; 6],
     kept: Vec<[f32; 6]>,
 }
 impl Pen {
-    fn new(scale: f32) -> Self {
+    pub fn new(scale: f32) -> Self {
         Self { shape: Shape::new(), words: vec![], m: [scale, 0., 0., scale, 0., 0.], kept: vec![] }
     }
     fn on(&self, [x, y]: [f32; 2]) -> [f32; 2] {
@@ -140,16 +141,21 @@ impl Pen {
     fn k(&self) -> f32 {
         self.m[0].hypot(self.m[1])
     }
-    fn save(&mut self) {
+    pub fn save(&mut self) {
         self.kept.push(self.m)
     }
-    fn restore(&mut self) {
+    pub fn restore(&mut self) {
         self.m = self.kept.pop().unwrap()
     }
-    fn translate(&mut self, x: f32, y: f32) {
+    pub fn translate(&mut self, x: f32, y: f32) {
         let [e, f] = self.on([x, y]);
         self.m[4] = e;
         self.m[5] = f
+    }
+    pub fn scale(&mut self, k: f32) {
+        for v in &mut self.m[..4] {
+            *v *= k
+        }
     }
     fn rotate(&mut self, t: f32) {
         let [a, b, c, d, ..] = self.m;
@@ -162,20 +168,20 @@ impl Pen {
     fn draw(&mut self, f: impl FnOnce(Shape) -> Shape) {
         self.shape = f(std::mem::take(&mut self.shape))
     }
-    fn line(&mut self, x: f32, y: f32, a: f32, b: f32, width: f32, c: Color) {
+    pub fn line(&mut self, x: f32, y: f32, a: f32, b: f32, width: f32, c: Color) {
         let (p, q, w) = (self.on([x, y]), self.on([a, b]), width * self.k());
         self.draw(|s| s.line(p, q, w, LineCap::Butt, c))
     }
-    fn fill(&mut self, points: Vec<[f32; 2]>, c: Color) {
+    pub fn fill(&mut self, points: Vec<[f32; 2]>, c: Color) {
         let points: Vec<_> = points.into_iter().map(|p| self.on(p)).collect();
         self.draw(|s| s.fill(points, c))
     }
-    fn stroke(&mut self, points: &[[f32; 2]], closed: bool, width: f32, c: Color) {
+    pub fn stroke(&mut self, points: &[[f32; 2]], closed: bool, width: f32, c: Color) {
         let points: Vec<_> = points.iter().map(|p| self.on(*p)).collect();
         let w = width * self.k();
         self.draw(|s| s.stroke_with(points, closed, w, LineCap::Round, c))
     }
-    fn quad(&mut self, x: f32, y: f32, w: f32, h: f32, c: Color) {
+    pub fn quad(&mut self, x: f32, y: f32, w: f32, h: f32, c: Color) {
         if self.m[1] == 0. {
             let ([a, b], [d, e]) = (self.on([x, y]), self.on([x + w, y + h]));
             self.draw(|s| s.rect([a, b, d - a, e - b], c))
@@ -183,7 +189,7 @@ impl Pen {
             self.fill(vec![[x, y], [x + w, y], [x + w, y + h], [x, y + h]], c)
         }
     }
-    fn frame(&mut self, x: f32, y: f32, w: f32, h: f32, width: f32, c: Color) {
+    pub fn frame(&mut self, x: f32, y: f32, w: f32, h: f32, width: f32, c: Color) {
         let o = width / 2.;
         self.quad(x - o, y - o, w + width, width, c);
         self.quad(x - o, y + h - o, w + width, width, c);
@@ -194,7 +200,7 @@ impl Pen {
         let n = ((r * self.k()).sqrt() * 7.).clamp(14., 120.) as usize;
         (0..n).map(|i| i as f32 * TAU / n as f32).map(|a| [x + r * a.cos(), y + r * a.sin()]).collect()
     }
-    fn dot(&mut self, x: f32, y: f32, r: f32, fill: Option<Color>, stroke: Option<(Color, f32)>) {
+    pub fn dot(&mut self, x: f32, y: f32, r: f32, fill: Option<Color>, stroke: Option<(Color, f32)>) {
         let points = self.round(x, y, r);
         if let Some((c, w)) = stroke {
             self.stroke(&points, true, w, c)
@@ -206,7 +212,7 @@ impl Pen {
         }
     }
     /// Words over everything that is drawn, on their baseline.
-    fn label(&mut self, v: impl Into<String>, x: f32, y: f32, size: f32, at: At, family: Family, c: Color) {
+    pub fn label(&mut self, v: impl Into<String>, x: f32, y: f32, size: f32, at: At, family: Family, c: Color) {
         let v: String = v.into();
         let ([px, py], size) = (self.on([x, y]), size * self.k());
         let (up, weight) = if family == DELA { (1.086, 400.) } else { (1.005, if family == MONO { 600. } else { 400. }) };
@@ -253,9 +259,49 @@ struct Inks {
     green: Color,
     peach: Color,
 }
+/// A knob of lofisounds.
+#[allow(clippy::too_many_arguments)]
+pub fn dial(g: &mut Pen, x: f32, y: f32, size: f32, f: f32, ink: Color, paper: Color, blue: Color) {
+    let f = f.clamp(0., 1.);
+    let c = size / 2.;
+    let arc = c - 1.5;
+    let t = ((size - 36.) / 20.).clamp(0., 1.);
+    let len = 2.5 + 1.5 * t;
+    let r = arc - (9.5 + 2. * t);
+    // Seven in the morning to five in the afternoon, clockwise.
+    let turn = |x: f32| (135. + 270. * x).to_radians();
+    let polar = |a: f32, r: f32| [r * a.cos(), r * a.sin()];
+    g.save();
+    g.translate(x, y);
+    if f > 1e-4 {
+        let travel: Vec<_> = (0..=48).map(|i| polar(turn(f * i as f32 / 48.), arc)).collect();
+        g.stroke(&travel, false, 2.4, ink)
+    }
+    let tick = ((arc - 3. - len / 2.) * 1.5 * PI / 180.).max(0.5);
+    for i in 0..11 {
+        let a = turn(i as f32 / 10.);
+        let ([a, b], [p, q]) = (polar(a, arc - 3. - len), polar(a, arc - 3.));
+        g.line(a, b, p, q, if i % 5 == 0 { 1.8 } else { tick }, ink)
+    }
+    g.dot(2., 2., r, Some(ink), Some((ink, 1.6)));
+    g.dot(0., 0., r, Some(paper), Some((ink, 1.6)));
+    let half = 0.28f32.acos();
+    let shade: Vec<_> = (0..=24).map(|i| polar(PI / 4. - half + 2. * half * i as f32 / 24., r)).collect();
+    g.fill(shade, blue.alpha(0.32));
+    let [a, b] = polar(turn(f), r - 2.);
+    g.line(0., 0., a, b, 2.5, ink);
+    g.restore()
+}
+/// How a cable falls from one jack to the next.
+enum Way {
+    Hang,
+    Side,
+    Down,
+}
 struct Room<'a> {
-    s: &'a Studio,
-    p: &'a garden_core::music::Patch,
+    s: &'a Moment,
+    p: &'a Patch,
+    l: &'a Layout,
     c: Inks,
     dark: bool,
     voices: Vec<&'a Played>,
@@ -280,8 +326,12 @@ impl Room<'_> {
             }
         }
     }
-    fn cable(&self, g: &mut Pen, a: [f32; 2], b: [f32; 2], c: Color, depth: f32, side: bool) {
-        let (p, q) = if side { ([a[0] + depth, a[1]], [b[0] - depth, b[1]]) } else { ([a[0], a[1] + depth], [b[0], a[1] + depth]) };
+    fn cable(&self, g: &mut Pen, a: [f32; 2], b: [f32; 2], c: Color, depth: f32, way: Way) {
+        let (p, q) = match way {
+            Way::Hang => ([a[0], a[1] + depth], [b[0], a[1] + depth]),
+            Way::Side => ([a[0] + depth, a[1]], [b[0] - depth, b[1]]),
+            Way::Down => ([a[0], a[1] + depth], [b[0], b[1] - depth]),
+        };
         let line: Vec<_> = cubic(a, p, q, b, 40).collect();
         g.stroke(&line, false, 12., self.c.ink);
         g.stroke(&line, false, 8., c)
@@ -299,44 +349,15 @@ impl Room<'_> {
         g.restore()
     }
     fn dial(&self, g: &mut Pen, x: f32, y: f32, size: f32, f: f32) {
-        let ink = self.c.ink;
-        let f = f.clamp(0., 1.);
-        let c = size / 2.;
-        let arc = c - 1.5;
-        let t = ((size - 36.) / 20.).clamp(0., 1.);
-        let len = 2.5 + 1.5 * t;
-        let r = arc - (9.5 + 2. * t);
-        // Seven in the morning to five in the afternoon, clockwise.
-        let turn = |x: f32| (135. + 270. * x).to_radians();
-        let polar = |a: f32, r: f32| [r * a.cos(), r * a.sin()];
-        g.save();
-        g.translate(x, y);
-        if f > 1e-4 {
-            let travel: Vec<_> = (0..=48).map(|i| polar(turn(f * i as f32 / 48.), arc)).collect();
-            g.stroke(&travel, false, 2.4, ink)
-        }
-        let tick = ((arc - 3. - len / 2.) * 1.5 * PI / 180.).max(0.5);
-        for i in 0..11 {
-            let a = turn(i as f32 / 10.);
-            let ([a, b], [p, q]) = (polar(a, arc - 3. - len), polar(a, arc - 3.));
-            g.line(a, b, p, q, if i % 5 == 0 { 1.8 } else { tick }, ink)
-        }
-        self.disc(g, 2., 2., r, ink, 1.6);
-        self.disc(g, 0., 0., r, self.c.paper, 1.6);
-        let half = 0.28f32.acos();
-        let shade: Vec<_> = (0..=24).map(|i| polar(PI / 4. - half + 2. * half * i as f32 / 24., r)).collect();
-        g.fill(shade, self.c.blue.alpha(0.32));
-        let [a, b] = polar(turn(f), r - 2.);
-        g.line(0., 0., a, b, 2.5, ink);
-        g.restore()
+        dial(g, x, y, size, f, self.c.ink, self.c.paper, self.c.blue)
     }
     /// The title, and where the song is. Says how far.
     fn top(&self, g: &mut Pen) -> f32 {
-        let (s, ink) = (&self.s.g, self.c.ink);
-        let (x, y) = (LEFT, 162.);
+        let (s, ink) = (self.s, self.c.ink);
+        let (x, y, w) = (self.l.left, self.l.rail, self.l.w);
         let scene = s.book.scenes.get(s.scene as usize);
-        let seconds = |s: &garden_core::project::Scene| 240. * (s.bars * s.repeats) as f64 / s.patch.bpm;
-        let bars = garden_core::project::length_of(self.p) as f64;
+        let seconds = |s: &Scene| 240. * (s.bars * s.repeats) as f64 / s.patch.bpm;
+        let bars = length_of(self.p) as f64;
         let len = if scene.is_some() { s.book.scenes.iter().map(seconds).sum() } else { bars * 240. / self.p.bpm };
         let now = if scene.is_none() {
             s.position % (bars * 16.) * 15. / self.p.bpm
@@ -345,14 +366,14 @@ impl Room<'_> {
         } else {
             s.elapsed.min(len)
         };
-        let (start, end) = (x + 92., W - x - 92.);
+        let (start, end) = (x + 92., w - x - 92.);
         let title = Some(s.book.title.trim()).filter(|t| !t.is_empty()).unwrap_or("Modular Garden");
-        g.label(title, x, y - 46., fit(title, 77., DELA, W - x * 2. - 365.), At::Left, DELA, ink);
-        g.label("lofisons", W - x, y - 94., 29., At::Right, DELA, ink);
+        g.label(title, x, y - 46., fit(title, 77f32.min(w / 17.), DELA, w - x * 2. - 365.), At::Left, DELA, ink);
+        g.label("lofisons", w - x, y - 94., 29., At::Right, DELA, ink);
         let what = scene.map_or("MODULAR GARDEN   /   LIVE".into(), |c| format!("{:02} / {}", s.scene + 1, c.title));
-        g.label(&*what, W - x, y - 46., fit(&what, 20., MONO, 330.), At::Right, MONO, ink);
+        g.label(&*what, w - x, y - 46., fit(&what, 20., MONO, 330.), At::Right, MONO, ink);
         g.label(time(now), x, y + 7., 21., At::Left, PIXEL, ink);
-        g.label(time(len), W - x, y + 7., 21., At::Right, PIXEL, ink);
+        g.label(time(len), w - x, y + 7., 21., At::Right, PIXEL, ink);
         let share = (now / len) as f32;
         let head = start + share.clamp(0., 1.) * (end - start);
         g.line(start, y, end, y, 1.5, ink);
@@ -370,7 +391,7 @@ impl Room<'_> {
     }
     fn deck(&self, g: &mut Pen, share: f32) {
         let Inks { paper, ink, orange, blue, pink, green, peach } = self.c;
-        let s = &self.s.g;
+        let s = self.s;
         let moving = s.running;
         self.chassis(g, 536., 480.);
         g.label("MG", 31., 44., 22., At::Left, DELA, ink);
@@ -470,7 +491,7 @@ impl Room<'_> {
     }
     fn master(&self, g: &mut Pen) {
         let Inks { paper, ink, orange, .. } = self.c;
-        let (s, flora) = (&self.s.g, &self.s.flora);
+        let (s, flora) = (self.s, &self.s.flora);
         self.chassis(g, 536., 250.);
         g.label("MASTER", 29., 41., 24., At::Left, DELA, ink);
         g.label("ステレオ", 181., 41., 16., At::Left, DELA, ink);
@@ -512,7 +533,7 @@ impl Room<'_> {
     }
     fn drums(&self, g: &mut Pen) {
         let Inks { paper, ink, orange, blue, pink, .. } = self.c;
-        let tick = self.s.g.tick;
+        let tick = self.s.tick;
         let track = &self.p.roots().tracks[3];
         let kit = self.p.kit.as_ref();
         let count = kit.map_or(8, |k| k.size);
@@ -602,7 +623,7 @@ impl Room<'_> {
             let Ok(end) = usize::try_from(routes[i]) else { continue };
             let (x, end, c) = (from[i], to[end], [orange, blue, pink, green][i]);
             let depth = 58. + ((i + 1) % 3) as f32 * 14. + ((end - x).abs() / 68.).min(9.);
-            self.cable(g, [x, 443.], [end, 443.], c, depth, false);
+            self.cable(g, [x, 443.], [end, 443.], c, depth, Way::Hang);
             for a in [x, end] {
                 self.disc(g, a, 443., 9., c, 1.6)
             }
@@ -720,84 +741,101 @@ fn letter(g: &mut Pen, line: &str, size: f32, c: Color) {
     }
     g.draw(|s| s.fill_path(&path, c))
 }
-impl Air {
-    fn new() -> Self {
-        let now = millis();
-        Self { reader: RefCell::new(Reader { seen: now, line: None, began: 0 }), grain: RefCell::new(None), began: now }
+impl Room<'_> {
+    fn down(&self, g: &mut Pen, a: [f32; 2], b: [f32; 2], c: Color) {
+        let depth = ((b[1] - a[1] - 66.) / 2.).max(4.);
+        self.cable(g, [a[0], a[1] + 33.], [b[0], b[1] - 33.], c, depth, Way::Down);
+        self.plug(g, a[0], a[1], PI / 2.);
+        self.plug(g, b[0], b[1], -PI / 2.)
     }
-    pub fn view(&self, s: &Studio, w: f32, h: f32, still: bool) -> El {
-        let print = print(&s.g.palette);
-        let [paper, ink, orange, blue, pink, green, peach] = print.colors.map(Color::srgb);
-        let p = s.p();
-        let sound = s.g.sound;
-        let room = Room {
-            s,
-            p,
-            c: Inks { paper, ink, orange, blue, pink, green, peach },
-            dark: print.dark,
-            voices: s.g.sounding.iter().collect(),
-            cutoff: sound.map_or(p.cutoff, |m| m.0),
-            echo: sound.map_or(p.echo, |m| m.1),
-            still,
+    /// The two cables between the three machines.
+    fn connect(&self, g: &mut Pen) {
+        let Inks { orange, blue, .. } = self.c;
+        let Layout { deck: [x, y, s], meter: [a, b, r], synth: [i, j, t], .. } = *self.l;
+        if self.l.w > self.l.h {
+            for (y, z, c) in [(356., 496., orange), (876., 630., blue)] {
+                self.cable(g, [635., y], [721., z], c, 56., Way::Side);
+                self.plug(g, 606., y, 0.);
+                self.plug(g, 750., z, PI)
+            }
+            return;
+        }
+        let (from, to, k) = if self.l.w == self.l.h {
+            let (sy, ey, ex) = (y + 167. * s, b + 158. * r, x + 536. * s);
+            self.cable(g, [ex + 33., sy], [a - 33., ey], orange, 14., Way::Side);
+            self.plug(g, ex, sy, 0.);
+            self.plug(g, a, ey, PI);
+            (260., 690., 0.64)
+        } else {
+            self.down(g, [x + 280. * s, y + 480. * s], [a + 302. * r, b], orange);
+            (262., 450., 0.7)
         };
-        let k = (w / W).min(h / H);
-        let mut pen = Pen::new(k);
-        let g = &mut pen;
-        let share = room.top(g);
-        for (x, y, draw) in [(70., 220., 0), (70., 750., 1), (750., 220., 2)] {
-            g.save();
-            g.translate(x, y);
-            match draw {
-                0 => room.deck(g, share),
-                1 => room.master(g),
-                _ => room.machine(g),
-            }
-            g.restore()
-        }
-        for (y, z, c) in [(356., 496., orange), (876., 630., blue)] {
-            room.cable(g, [635., y], [721., z], c, 56., true);
-            room.plug(g, 606., y, 0.);
-            room.plug(g, 750., z, PI)
-        }
-        self.caption(&room, g);
-        let (cw, ch) = (W * k, H * k);
-        let mut kept = self.grain.borrow_mut();
-        if kept.as_ref().is_none_or(|g| g.0 != print.name) {
-            *kept = Some((print.name, grain(print.colors[1], print.colors[0])))
-        }
-        let tile = 384. * k;
-        let sheet = area([(w - cw) / 2., (h - ch) / 2., cw, ch])
-            .child(canvas(pen.shape.view_box(cw, ch)).size(cw, ch).absolute(0., 0.))
-            .children(pen.words);
-        area([0., 0., w, h])
-            .fill(paper)
-            .role("img")
-            .label("El jardín al aire, dibujado en lofisounds")
-            .on_double_press(|_: &mut Studio, tx: &mut Tx| tx.toggle_full_screen())
-            .child(sheet)
-            .child(area([0., 0., w, h]).pixels_wrap(&kept.as_ref().unwrap().1, [0., 0., tile, tile], PixelsWrap::Repeat).inert())
+        let [l, u] = [a + from * r, b + 250. * r];
+        g.save();
+        g.translate(l, u);
+        g.scale(k);
+        self.down(g, [0., 0.], [(i + to * t - l) / k, (j - u) / k], blue);
+        g.restore()
     }
-    fn caption(&self, r: &Room, g: &mut Pen) {
-        let Inks { ink, orange, .. } = r.c;
-        let now = millis();
-        let y = 1050.;
-        let mut x = LEFT;
-        if let Some(dj) = &r.s.g.desk.who {
-            r.disc(g, x + 9., y - 10., 8., orange, 2.);
-            let size = fit(dj, 30., DELA, 420.);
-            g.label(&**dj, x + 32., y, size, At::Left, DELA, ink);
-            x += 32. + wide(dj, size, DELA) + 48.
-        }
-        if let Some((bar, said, typing)) = self.reader.borrow_mut().next(&r.s.g.desk.log, now, r.still) {
-            let line = format!("{:03}  {said}", bar + 1);
-            let size = fit(&line, 20., MONO, W - LEFT - x - 20.);
-            g.label(&*line, x, y - 3., size, At::Left, MONO, ink);
-            if typing {
-                g.quad(x + wide(&line, size, MONO) + 5., y - 20., 11., 21., ink)
+    fn caption(&self, g: &mut Pen, said: &Caption) {
+        let Inks { ink, orange, .. } = self.c;
+        let (mut x, y, w) = (self.l.left, self.l.foot, self.l.w - self.l.left);
+        self.disc(g, x + 9., y - 10., 8., orange, 2.);
+        let size = fit(&said.who, 30., DELA, (w - x) * 0.4);
+        g.label(&*said.who, x + 32., y, size, At::Left, DELA, ink);
+        x += 32. + wide(&said.who, size, DELA) + 40.;
+        if let Some((line, typing)) = &said.line {
+            let size = fit(line, 20., MONO, w - x - 20.);
+            g.label(&**line, x, y - 3., size, At::Left, MONO, ink);
+            if *typing {
+                g.quad(x + wide(line, size, MONO) + 5., y - 20., 11., 21., ink)
             }
         }
-        if now - self.began < 4500 {
-            g.label("F11 pantalla completa · Esc volver", W - LEFT, y - 3., 16., At::Right, MONO, ink)
-        }
     }
+}
+/// The picture, as large as fits in the room it is given.
+pub fn picture(m: &Moment, print: &Print, l: &Layout, [w, h]: [f32; 2], still: bool) -> El {
+    let [paper, ink, orange, blue, pink, green, peach] = print.colors.map(Color::srgb);
+    let p = m.patch();
+    let room = Room {
+        s: m,
+        p,
+        l,
+        c: Inks { paper, ink, orange, blue, pink, green, peach },
+        dark: print.dark,
+        voices: m.sounding.iter().collect(),
+        cutoff: m.sound.map_or(p.cutoff, |s| s.0),
+        echo: m.sound.map_or(p.echo, |s| s.1),
+        still,
+    };
+    let k = (w / l.w).min(h / l.h);
+    let mut pen = Pen::new(k);
+    let g = &mut pen;
+    let share = room.top(g);
+    for ([x, y, z], draw) in [(l.deck, 0), (l.meter, 1), (l.synth, 2)] {
+        g.save();
+        g.translate(x, y);
+        g.scale(z);
+        match draw {
+            0 => room.deck(g, share),
+            1 => room.master(g),
+            _ => room.machine(g),
+        }
+        g.restore()
+    }
+    room.connect(g);
+    if let Some(said) = &m.caption {
+        room.caption(g, said)
+    }
+    let (cw, ch) = (l.w * k, l.h * k);
+    area([(w - cw) / 2., (h - ch) / 2., cw, ch])
+        .child(canvas(pen.shape.view_box(cw, ch)).size(cw, ch).absolute(0., 0.))
+        .children(pen.words)
+}
+/// The paper under it and the grain over it.
+pub fn sheet(picture: El, print: &Print, grain: &Pixels, [w, h]: [f32; 2], tile: f32) -> El {
+    area([0., 0., w, h])
+        .fill(Color::srgb(print.colors[0]))
+        .child(picture)
+        .child(area([0., 0., w, h]).pixels_wrap(grain, [0., 0., tile, tile], PixelsWrap::Repeat).inert())
 }

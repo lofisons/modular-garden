@@ -2,11 +2,13 @@
 //! Modular Garden, native. The instrument is drawn with Kinu; what an
 //! audience sees, with lofisounds.
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
+mod air;
 mod app;
 mod audio;
 mod controls;
 mod drums;
 mod export;
+mod film;
 mod flora;
 mod frame;
 mod garden;
@@ -17,8 +19,11 @@ mod kinu;
 mod kit;
 mod letters;
 mod library;
+mod links;
 mod live;
+mod manual;
 mod memory;
+mod mp4;
 mod parts;
 mod pieces;
 mod prints;
@@ -36,8 +41,11 @@ mod tests;
 
 use app::Studio;
 use rune::{AppSpec, WindowEvent};
-use session::{Session, Shared, lock};
-use std::sync::{Arc, Mutex};
+use session::{Session, Shared};
+use std::{
+    sync::{Arc, Mutex},
+    time::Duration,
+};
 
 /// Where agents knock. The same door the web laboratory had.
 pub fn port() -> u16 {
@@ -49,16 +57,18 @@ fn fresh() -> Studio {
 fn session(silent: bool) -> Shared {
     Arc::new(Mutex::new(Session::new(audio::open(silent), library::Library::open())))
 }
+pub const FAMILIES: (&str, &str) = ("Geist", "Geist Mono");
+pub const FONTS: &[&[u8]] = &[
+    include_bytes!("../assets/Mono.ttf"),
+    include_bytes!("../assets/Body.ttf"),
+    include_bytes!("../assets/Dela.ttf"),
+    include_bytes!("../assets/Pixel.ttf"),
+];
 pub fn spec() -> AppSpec<Studio> {
     let mut spec = AppSpec::new("Modular Garden", (1440., 940.), fresh, frame::view);
     spec.min_size = Some((1130., 600.));
-    spec.fonts = &[
-        include_bytes!("../assets/Mono.ttf"),
-        include_bytes!("../assets/Body.ttf"),
-        include_bytes!("../assets/Dela.ttf"),
-        include_bytes!("../assets/Pixel.ttf"),
-    ];
-    spec.families = ("Geist", "Geist Mono");
+    spec.fonts = FONTS;
+    spec.families = FAMILIES;
     spec.setup = Some(app::setup);
     spec.poll = Some(app::poll);
     spec.on_key = Some(app::key);
@@ -66,7 +76,6 @@ pub fn spec() -> AppSpec<Studio> {
 }
 fn main() {
     let shared = session(false);
-    let last = shared.clone();
     #[cfg(windows)]
     rune::set_app_icon_resource(1);
     #[cfg(not(windows))]
@@ -79,13 +88,23 @@ fn main() {
         }
         false
     });
+    // Nothing after `run` is sure to happen: Rune ends the program itself.
+    let app = app.on_quit(keep).on_quit_cleanup(Duration::from_secs(600), |_, done, _| {
+        std::thread::spawn(move || {
+            film::leave();
+            done.finish()
+        });
+    });
     #[cfg(windows)]
     let app = app.cpu_first(rune::CpuFirst::Auto);
-    app.run();
-    // What changed a moment ago reaches the disk before the window is gone.
-    let mut g = lock(&last);
-    g.seal();
-    if let Some(book) = g.due(true) {
-        let _ = g.library.autosave(&book);
-    }
+    app.run()
+}
+/// What changed a moment ago reaches the disk before the window is gone.
+fn keep(s: &mut Studio, _: &mut rune::Tx) {
+    s.with(|g| {
+        g.seal();
+        if let Some(book) = g.due(true) {
+            let _ = g.library.autosave(&book);
+        }
+    })
 }

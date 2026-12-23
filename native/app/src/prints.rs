@@ -3,6 +3,7 @@
 //! src/components/lofisounds/core/schemes.ts and src/Prints.tsx: paper, ink,
 //! orange, sky, lilac, green and the register that prints off its place.
 
+#[derive(Clone, Copy, PartialEq)]
 pub struct Print {
     pub name: &'static str,
     pub label: &'static str,
@@ -47,3 +48,66 @@ pub const PRINTS: &[Print] = &[
     Print { name: "ume", label: "Ume", dark: false, colors: [0xfbe5e3, 0x6b174c, 0xf4683f, 0x6f9ee7, 0xe792bd, 0x34927a, 0xffa67e] },
     Print { name: "pino", label: "Pino", dark: false, colors: [0xe9f2dc, 0x104b44, 0xf17136, 0x57b6ae, 0xd58bb3, 0x87be52, 0xf6b682] },
 ];
+
+/// One's own three colours, and the print that comes out of them.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Mix {
+    pub paper: u32,
+    pub ink: u32,
+    pub accent: u32,
+}
+pub const OWN: &str = "custom";
+impl Default for Mix {
+    fn default() -> Self {
+        Self { paper: 0xf8ebd5, ink: 0x2119c4, accent: 0xfb542e }
+    }
+}
+pub fn parts(c: u32) -> [f64; 3] {
+    [16, 8, 0].map(|b| (c >> b & 255) as f64)
+}
+fn between(a: u32, b: u32, k: f64) -> u32 {
+    let (x, y) = (parts(a), parts(b));
+    (0..3).fold(0, |c, i| c << 8 | (x[i] + (y[i] - x[i]) * k + 0.5).floor() as u32)
+}
+fn light(c: u32) -> f64 {
+    let [r, g, b] = parts(c).map(|v| v / 255.).map(|c| if c <= 0.03928 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) });
+    0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+impl Mix {
+    pub fn print(self) -> Print {
+        let Self { paper, ink, accent } = self;
+        let [r, g, b] = parts(paper);
+        Print {
+            name: OWN,
+            label: "Tu mezcla",
+            dark: 0.2126 * r + 0.7152 * g + 0.0722 * b < 128.,
+            colors: [paper, ink, accent, ink, between(accent, ink, 0.5), between(ink, paper, 0.45), between(accent, paper, 0.35)],
+        }
+    }
+    /// Whether words can be read on this paper.
+    pub fn reads(self) -> bool {
+        let (a, b) = (light(self.paper), light(self.ink));
+        (a.max(b) + 0.05) / (a.min(b) + 0.05) >= 4.5
+    }
+    pub fn text(self) -> String {
+        [self.paper, self.ink, self.accent].map(|c| format!("#{c:06x}")).join(" ")
+    }
+    pub fn read(text: &str) -> Option<Self> {
+        let all: Vec<u32> = text.split_whitespace().map(hex).collect::<Option<_>>()?;
+        let [paper, ink, accent] = all[..] else { return None };
+        Some(Self { paper, ink, accent })
+    }
+}
+pub fn hex(v: &str) -> Option<u32> {
+    let v = v.trim().trim_start_matches('#');
+    (v.len() == 6 && v.bytes().all(|b| b.is_ascii_hexdigit())).then(|| u32::from_str_radix(v, 16).ok())?
+}
+pub fn names() -> Vec<String> {
+    PRINTS.iter().map(|p| p.name).chain([OWN]).map(Into::into).collect()
+}
+pub fn known(name: &str) -> bool {
+    name == OWN || PRINTS.iter().any(|p| p.name == name)
+}
+pub fn find(name: &str, mix: Mix) -> Print {
+    if name == OWN { mix.print() } else { *PRINTS.iter().find(|p| p.name == name).unwrap_or(&PRINTS[0]) }
+}

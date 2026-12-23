@@ -5,6 +5,7 @@ use rune::{Color, LineCap, Shape};
 use std::f32::consts::PI;
 
 const POINTS: usize = 40;
+#[derive(Clone)]
 pub struct Flora {
     pub line: [f32; POINTS],
     pub rms: f32,

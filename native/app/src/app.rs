@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! The window: what it remembers, its clock and its keys. frame.rs draws it.
 use crate::{
+    air,
     controls::{self, Range},
     drums,
     export::Output,
     flora::Flora,
     garden, grow,
     hands::Hands,
-    kinu, live,
+    kinu, live, manual,
     parts::Menu,
-    riso, seeds,
+    prints::{self, Mix},
+    seeds,
     session::{Session, Shared, file_name, lock, save_music},
     shelf, sound,
 };
@@ -56,6 +58,8 @@ pub enum Modal {
     Value,
     /// A scene that gets another name.
     Scene(usize),
+    /// A garden that comes in a link.
+    Link,
     /// A garden that leaves the library.
     Remove(usize),
 }
@@ -84,6 +88,8 @@ pub struct Shown {
     pub version: u64,
     pub desk: shelf::Desk,
     pub palette: String,
+    pub mix: Mix,
+    pub filming: String,
     /// Seconds since the song began.
     pub elapsed: f64,
     pub chord: Option<String>,
@@ -91,7 +97,7 @@ pub struct Shown {
     pub sound: Option<(f64, f64)>,
 }
 impl Shown {
-    fn of(g: &Session) -> Self {
+    pub fn of(g: &Session) -> Self {
         let now = g.now();
         Self {
             book: g.book.clone(),
@@ -116,6 +122,8 @@ impl Shown {
             version: g.version,
             desk: shelf::Desk::of(g),
             palette: g.palette.clone(),
+            mix: g.mix,
+            filming: g.filming.clone(),
             elapsed: if g.running { (now - g.started).max(0.) } else { 0. },
             chord: g.rack.as_ref().and_then(|r| r.active.as_ref()).map(|c| c.name.clone()),
             sound: g.rack.as_ref().map(|r| r.colour()),
@@ -144,7 +152,10 @@ pub struct Studio {
     pub grow: grow::Grow,
     pub seeds: seeds::Seeds,
     pub hands: Hands,
-    pub air: Option<riso::Air>,
+    pub air: Option<air::Air>,
+    /// The open page of the manual, and the exercise at hand: which, and its step.
+    pub lesson: Option<usize>,
+    pub exercise: Option<(usize, usize)>,
     /// The keys of the computer that are down and mean something here.
     pub keys: HashSet<String>,
     drawn: f64,
@@ -153,16 +164,23 @@ impl Studio {
     pub fn new(shared: Shared) -> Self {
         let (g, library) = {
             let mut s = lock(&shared);
-            s.palettes = riso::names();
+            s.palettes = prints::names();
             (Shown::of(&s), s.library.clone())
         };
         let saved = std::fs::read_to_string(library.file("ventana.txt")).unwrap_or_default();
         let mut lines = saved.lines();
         let finish = lines.next().filter(|f| kinu::palettes().iter().any(|p| p.id == *f)).unwrap_or("neutral");
         let page = lines.next().and_then(|n| Page::ALL.into_iter().find(|p| p.name() == n)).unwrap_or(Page::Bloom);
-        if let Some(p) = lines.next().filter(|p| riso::known(p)) {
+        if let Some(p) = lines.next().filter(|p| prints::known(p)) {
             lock(&shared).palette = p.into()
         }
+        if let Some(mix) = lines.next().and_then(Mix::read) {
+            lock(&shared).mix = mix
+        }
+        let g = {
+            let now = lock(&shared);
+            Shown { mix: now.mix, palette: now.palette.clone(), ..g }
+        };
         Self {
             seeds: seeds::Seeds::new(&g.book, &library),
             hands: Hands::new(&library),
@@ -184,13 +202,15 @@ impl Studio {
             sound: Default::default(),
             grow: Default::default(),
             air: None,
+            lesson: None,
+            exercise: None,
             keys: HashSet::new(),
             drawn: 0.,
         }
     }
     pub fn keep(&self) {
         let path = lock(&self.shared).library.file("ventana.txt");
-        let text = format!("{}\n{}\n{}\n", self.finish, self.page.name(), self.g.palette);
+        let text = format!("{}\n{}\n{}\n{}\n", self.finish, self.page.name(), self.g.palette, self.g.mix.text());
         let _ = std::fs::write(path, text);
     }
     /// Do something with the session, then look at it again.
@@ -324,7 +344,8 @@ pub fn poll(s: &mut Studio, now: f64, tx: &mut Tx) -> bool {
         s.drawn = now;
         let tape = lock(&s.shared).audio.tape.clone();
         s.flora.read(&tape, s.g.awake, dt);
-        s.meter(&tape, dt);
+        settle(&mut s.meters, &tape, s.g.awake, dt);
+        air::film(s)
     }
     tx.wake_at(now + if moving || s.coasting.is_some() { 0.033 } else { 2.6 });
     tx.instant();
@@ -344,17 +365,19 @@ impl Studio {
         self.live.ran = self.g.running;
         self.sing();
         self.agree();
+        air::agree(self);
         self.trace()
     }
-    fn meter(&mut self, tape: &garden_engine::Tape, dt: f32) {
-        let fall = 0.5f32.powf(dt / 0.12);
-        let peaks = if self.g.awake { tape.peaks() } else { [0.; 5] };
-        let wave = if self.g.awake { tape.latest(1600) } else { vec![] };
-        let side = |c: usize| wave.iter().fold(0f32, |m, f| m.max(f[c].abs()));
-        let now = [peaks[0], peaks[1], peaks[2], peaks[3], peaks[4], side(0), side(1)];
-        for (m, x) in self.meters.iter_mut().zip(now) {
-            *m = x.max(*m * fall)
-        }
+}
+/// The five tracks and the two sides of the master, falling slower than they rise.
+pub fn settle(meters: &mut [f32; 7], tape: &garden_engine::Tape, awake: bool, dt: f32) {
+    let fall = 0.5f32.powf(dt / 0.12);
+    let peaks = if awake { tape.peaks() } else { [0.; 5] };
+    let wave = if awake { tape.latest(1600) } else { vec![] };
+    let side = |c: usize| wave.iter().fold(0f32, |m, f| m.max(f[c].abs()));
+    let now = [peaks[0], peaks[1], peaks[2], peaks[3], peaks[4], side(0), side(1)];
+    for (m, x) in meters.iter_mut().zip(now) {
+        *m = x.max(*m * fall)
     }
 }
 
@@ -370,7 +393,7 @@ pub fn key(s: &mut Studio, ev: &KeyEvent, tx: &mut Tx) -> bool {
     }
     match &ev.key {
         Key::Escape if s.modal != Modal::None => s.modal = Modal::None,
-        Key::Escape if s.air.is_some() => riso::close(s, tx),
+        Key::Escape if s.air.is_some() => air::back(s, tx),
         Key::Escape => s.silence(),
         Key::Function(11) => tx.toggle_full_screen(),
         Key::Text(t) if t == " " => {
@@ -378,7 +401,8 @@ pub fn key(s: &mut Studio, ev: &KeyEvent, tx: &mut Tx) -> bool {
                 s.with(|g| g.toggle())
             }
         }
-        _ if s.air.is_some() || s.modal != Modal::None || s.locked() => return false,
+        Key::Text(t) if t == "?" && s.air.is_none() && s.modal == Modal::None => manual::open(s, tx),
+        _ if s.air.is_some() || s.lesson.is_some() || s.modal != Modal::None || s.locked() => return false,
         _ if ev.mods.cmd || ev.mods.alt => return false,
         _ => {
             let Some(name) = named(&ev.key) else { return false };
@@ -430,6 +454,16 @@ pub fn answer(s: &mut Studio) {
             }
             true
         }
+        Modal::Link => match crate::links::open(&s.field.text) {
+            Ok(book) => {
+                s.open_book(Ok(book));
+                true
+            }
+            Err(e) => {
+                s.say(e);
+                false
+            }
+        },
         Modal::Remove(i) => {
             seeds::remove(s, i);
             true

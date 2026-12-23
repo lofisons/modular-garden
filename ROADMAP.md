@@ -47,10 +47,9 @@ Primero explorar una aplicación independiente y los formatos VST3 y CLAP. En el
 La aplicación independiente ya existe en [`native/`](native/README.md), con plan musical y motor en Rust y ventana en [Rune](https://github.com/anomalyco/rune) con Kinu. Es privada mientras se prueba. `pnpm build:desktop` sigue siendo la referencia de cada pantalla. Falta lo siguiente, en orden.
 
 1. **Usarla en equipos reales.** Windows con WASAPI, Linux con PipeWire, un controlador MIDI, una emisión de una hora con OBS.
-2. **Completarla.** Vídeos e imágenes de Invernadero, enlaces para compartir, manual y lecciones, tu mezcla de papel, tinta y acento.
-3. **Oír las diferencias.** `native/compare.mjs` mide cada timbre contra Web Audio. Falta el oído.
-4. **Plugin CLAP y VST3.** El mismo motor y la misma ventana. Tempo y transporte del anfitrión, estado guardado en el proyecto, MIDI de entrada y salida y un bus por pista.
-5. **Entrega.** Instaladores, firma en Mac y Windows y pruebas en varios DAW.
+2. **Oír las diferencias.** `native/compare.mjs` mide cada timbre contra Web Audio. Falta el oído.
+3. **Plugin CLAP y VST3.** El mismo motor y la misma ventana. Tempo y transporte del anfitrión, estado guardado en el proyecto, MIDI de entrada y salida y un bus por pista.
+4. **Entrega.** Instaladores, firma en Mac y Windows y pruebas en varios DAW.
 
 Rune puede dibujar en una ventana ajena con `LayerHost`, y su documentación menciona el editor de un plugin CLAP o VST3. Nadie lo ha probado aún con Garden. Antes del plugin, abrir una perilla de Kinu dentro de un DAW real, cerrarla y volverla a abrir. Si falla, conservar el motor y cambiar solo la ventana.
 

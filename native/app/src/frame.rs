@@ -5,7 +5,7 @@ use crate::{
     controls::{self, Range},
     drums, garden, grow, kinu,
     kit::*,
-    live,
+    live, manual,
     parts::{Item, menu, words},
     seeds, shelf, sound,
 };
@@ -21,10 +21,10 @@ pub const GAP: f32 = 13.;
 
 pub fn view(s: &Studio, cx: &mut Cx<Studio>) -> El {
     let (w, h) = cx.window_size();
-    if let Some(air) = &s.air {
-        return air.view(s, w, h, cx.system_reduced_motion()).key("root").on_key_up(key_up);
-    }
     let k = Kit::new(&s.finish, cx.system_increased_contrast(), cx.system_reduced_motion());
+    if s.air.is_some() {
+        return crate::air::view(s, w, h, k, cx.system_reduced_motion());
+    }
     let wide = (w - 48.).clamp(1080., 1440.);
     let left = ((w - wide) / 2.).max(0.).round();
     let mut b = area([0., 0., w, h]).fill(k.base).clip_rounded(0.);
@@ -38,6 +38,10 @@ pub fn view(s: &Studio, cx: &mut Cx<Studio>) -> El {
     if let Some((panel, tall)) = crate::hands::panel(s, k, wide) {
         b = b.child(panel.absolute(left, top));
         top += tall + GAP
+    }
+    if let Some(e) = manual::exercise(s, k, wide) {
+        b = b.child(e.absolute(left, top));
+        top += 58. + 9.
     }
     for e in notices(s, k, wide) {
         b = b.child(e.absolute(left, top));
@@ -71,11 +75,15 @@ pub fn view(s: &Studio, cx: &mut Cx<Studio>) -> El {
     );
     b = b.child(footer(s, k, wide).absolute(left, h - foot + 4.));
     b = b.children(grain(k, w, h).map(|e| e.inert()));
+    b = b.children(manual::view(s, k, w, h));
     b = b.children(modal(s, k, w, h));
     b = b.children(menu(s, k));
-    // Space is for the music, whatever button was used last.
-    b.key("root").on_key_up(key_up).on_key_preview(|s: &mut Studio, ev: &KeyEvent, tx: &mut Tx| {
-        let space = ev.key == Key::Text(" ".into()) && !tx.text_focused() && s.menu.is_none() && s.modal == Modal::None;
+    music_first(b.key("root").on_key_up(key_up))
+}
+/// Space is for the music, whatever button was used last.
+pub fn music_first(b: El) -> El {
+    b.on_key_preview(|s: &mut Studio, ev: &KeyEvent, tx: &mut Tx| {
+        let space = ev.key == Key::Text(" ".into()) && !tx.text_focused() && s.menu.is_none() && s.lesson.is_none() && s.modal == Modal::None;
         space && key(s, ev, tx)
     })
 }
@@ -121,6 +129,7 @@ fn header(s: &Studio, k: Kit, w: f32) -> Vec<El> {
     for p in Page::ALL {
         tabs = tabs.child(k.pick(&format!("page-{}", p as usize), p.name(), s.page == p, move |s, _| s.go(p)))
     }
+    tabs = tabs.child(k.pick("page-air", "Invernadero", false, crate::air::open));
     let bars = s.g.bars;
     let list = move |_: &Studio| (1..=32).map(|n| Item::new(format!("{n} comp.")).on(n == bars)).collect();
     let busy = !s.g.busy.is_empty();
@@ -222,7 +231,7 @@ fn transport(s: &Studio, k: Kit, w: f32) -> El {
     k.rack([0., 0., w, 58.], "").child(line.absolute(14., 0.)).child(count.absolute(w - 136., 11.))
 }
 fn footer(s: &Studio, k: Kit, w: f32) -> El {
-    let said = if s.g.status.is_empty() { s.page.guide().to_owned() } else { s.g.status.clone() };
+    let said = if !s.g.filming.is_empty() { s.g.filming.clone() } else if s.g.status.is_empty() { s.page.guide().to_owned() } else { s.g.status.clone() };
     let mut looks = row().h(30.).px(3.).py(3.).gap(2.).items_center();
     for p in kinu::palettes() {
         looks = looks.child(k.pick(&format!("look-{}", p.id), p.name, s.finish == p.id, move |s, _| {
@@ -235,6 +244,7 @@ fn footer(s: &Studio, k: Kit, w: f32) -> El {
         .gap(14.)
         .items_center()
         .child(words(said, 12.5, 440., k.muted).truncate().shrink().grow(1.).key("status"))
+        .child(k.push("manual", "", "Manual", Look::Quiet, false, manual::open).help("Manual y ejercicios · ?"))
         .child(k.plane(looks, Plane::Inset, 9.))
         .child(text(format!("RUNE / {RELEASE}")).font(TextStyle::new(11., 450.).family(FIGURES)).color(k.muted))
 }
@@ -249,6 +259,7 @@ fn modal(s: &Studio, k: Kit, w: f32, h: f32) -> Option<El> {
             let (name, a) = s.typing.as_ref()?;
             (name.clone(), format!("Entre {} y {}", a.min, a.max))
         }
+        Modal::Link => ("Abrir un enlace".into(), "Pega el enlace de un jardín".into()),
         Modal::Scene(_) => ("Nombre de la escena".into(), "Hasta 48 letras".into()),
         Modal::Remove(i) => {
             let name = s.seeds.entries.get(i)?.title.clone();
@@ -267,7 +278,11 @@ fn modal(s: &Studio, k: Kit, w: f32, h: f32) -> Option<El> {
         b.child(k.field("field", &s.field, &hint, [22., 58., 336., 38.], |s| &mut s.field))
             .child(k.cap(hint, [24., 102., 330., 18.]))
     };
-    let yes = if asks { "Borrar" } else { "Aplicar" };
+    let yes = match s.modal {
+        Modal::Link => "Abrir",
+        _ if asks => "Borrar",
+        _ => "Aplicar",
+    };
     b = b
         .child(k.button("modal-no", "Cancelar", [152., 138., 98., 34.], false, shut))
         .child(k.primary("modal-yes", yes, [260., 138., 98., 34.], |s, _| answer(s)));

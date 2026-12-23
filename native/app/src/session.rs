@@ -6,6 +6,7 @@ use crate::{
     export::{self, Output},
     library::{AGENTS, Library, PREVIOUS, millis},
     memory::Memory,
+    prints::Mix,
     take::Recorder,
 };
 use garden_agents::{
@@ -86,6 +87,13 @@ pub struct Session {
     /// Counts what the window has to draw again.
     pub version: u64,
     unsaved: Option<Instant>,
+    /// What the film is doing, and whether it has to stop.
+    pub filming: String,
+    pub cancel: bool,
+    /// How many steps are left to play, when there is an end.
+    until: Option<i64>,
+    /// One's own three colours.
+    pub mix: Mix,
     /// Only while the sound of this session is the only one on the computer.
     pub epoch: u64,
 }
@@ -98,6 +106,13 @@ pub fn lock(s: &Shared) -> MutexGuard<'_, Session> {
 impl Session {
     pub fn new(audio: Audio, library: Library) -> Self {
         let (book, warning) = library.restore();
+        let mut s = Self::alone(audio, library, book);
+        s.deck = Some(Deck::new(s.book.clone()));
+        s.status = warning.unwrap_or("").into();
+        s
+    }
+    /// A garden by itself: no agents, nothing read from the disk.
+    pub fn alone(audio: Audio, library: Library, book: Book) -> Self {
         let book = Arc::new(book);
         let patch = Arc::new(book.patch.clone());
         Self {
@@ -123,15 +138,19 @@ impl Session {
             metronome: false,
             recorder: None,
             grid: 0.,
-            deck: Some(Deck::new(book.clone())),
+            deck: None,
             door: Err("Abriendo la puerta de los agentes.".into()),
-            status: warning.unwrap_or("").into(),
+            status: String::new(),
             busy: String::new(),
             palette: "lofisons:light".into(),
             palettes: vec![],
             bars: length_of(&patch).max(8),
             version: 0,
             unsaved: None,
+            filming: String::new(),
+            cancel: false,
+            until: None,
+            mix: Mix::default(),
             epoch: 0,
             patch,
             book,
@@ -200,6 +219,16 @@ impl Session {
     pub fn play(&mut self) {
         self.run(None)
     }
+    /// The open garden for a while, and then its echo.
+    pub fn play_bars(&mut self, bars: i32) {
+        self.until = Some(bars as i64 * 16);
+        self.run(None)
+    }
+    fn close_down(&mut self) {
+        self.ending = true;
+        let _ = self.audio.send.send(Cmd { at: self.next + 0.75, what: What::Fade(0.26) });
+        self.later.push_back((self.next + 2.5, Event::Done))
+    }
     fn run(&mut self, song: Option<Song>) {
         if self.running {
             return;
@@ -257,9 +286,7 @@ impl Session {
                     s.section += 1;
                     if s.section == s.book.scenes.len() {
                         if !s.repeat {
-                            self.ending = true;
-                            let _ = self.audio.send.send(Cmd { at: self.next + 0.75, what: What::Fade(0.26) });
-                            self.later.push_back((self.next + 2.5, Event::Done));
+                            self.close_down();
                             break;
                         }
                         s.section = 0
@@ -270,6 +297,10 @@ impl Session {
                     self.later.push_back((self.next, Event::Section(which as i32)))
                 }
                 self.index = 0
+            }
+            if self.until == Some(self.index) {
+                self.close_down();
+                break;
             }
             if self.song.is_none() && self.index % 4 == 0 {
                 self.conduct()
@@ -339,6 +370,7 @@ impl Session {
         self.seal();
         self.cue = None;
         self.song = None;
+        self.until = None;
         self.later.clear();
         self.idle = None;
         self.memory.close();

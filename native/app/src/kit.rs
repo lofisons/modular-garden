@@ -274,7 +274,7 @@ impl Kit {
             e
         }
     }
-    fn face(self, e: El, fill: Color, h: f32) -> El {
+    pub fn face(self, e: El, fill: Color, h: f32) -> El {
         self.plane(e, Plane::Raised, corner(h))
             .fill(fill)
             .gradient(white(0.035), white(0.))
