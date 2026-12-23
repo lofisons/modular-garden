@@ -3,7 +3,11 @@ import { chromium } from "playwright";
 import { readFileSync, writeFileSync } from "node:fs";
 import assert from "node:assert/strict";
 const read = (path) => readFileSync(path, "utf8");
-const lessons = JSON.parse(read("src/lessons.json"));
+// The web has its own page for Greenhouse, without films.
+const watch = JSON.parse(read("src/web/watch.json"));
+const lessons = JSON.parse(read("src/lessons.json")).map((l) =>
+  l.key === watch.key ? watch : l,
+);
 const version = JSON.parse(read("package.json")).version;
 const pad = (n) => String(n).padStart(2, "0");
 const markdown = [

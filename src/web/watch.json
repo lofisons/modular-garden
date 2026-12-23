@@ -1,0 +1,26 @@
+{
+  "title": "Tu jardín en pantalla",
+  "panel": "Invernadero",
+  "key": "watch",
+  "intro": "Invernadero convierte tu sesión en una ilustración en vivo. La aguja recorre la pieza, las teclas muestran lo que suena en su registro y el osciloscopio escucha el máster.",
+  "items": [
+    [
+      "Formato y tinta",
+      "Elige **16:9**, **1:1** o **9:16** y abre **Paletas** para cambiar la tinta o mezclar la tuya. **Navidad** y **Nochebuena** traen nieve. **Ligero** usa menos memoria y conserva el audio."
+    ],
+    [
+      "Guarda una imagen",
+      "**↓ PNG** guarda lo que ves, sin controles, en el formato y la tinta que elegiste. Púlsalo mientras suena para atrapar las teclas encendidas."
+    ],
+    [
+      "En la sala",
+      "Usa **Pantalla completa**. Pulsa la ilustración para mostrar u ocultar la barra. **Volver** te devuelve al instrumento. La música puede seguir sonando."
+    ]
+  ],
+  "steps": [
+    "Abre **Sesión → Café al sol** y entra a **Invernadero**.",
+    "Elige **16:9**. En **Paletas** abre **Oscuras** y toca **lofisons**. Pulsa **Tocar canción** y, cuando entre el ritmo, **↓ PNG**.",
+    "Busca el archivo en tus descargas. Prueba después con una sesión tuya y otra paleta."
+  ],
+  "tip": "En un teléfono, 9:16 llena la pantalla. Ligero ayuda si el dibujo va lento."
+}

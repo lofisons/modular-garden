@@ -1,105 +1,14 @@
 import { tr } from "./language";
-import { finishWebM } from "./webm";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Button } from "#face";
+import { Button, movies } from "#face";
 import { createRoom, layouts, type Layout, type RoomState } from "./printRoom";
 import { Prints, usePrint } from "./Prints";
 import { titleOf, type Book } from "./project";
 import { download } from "./files";
+import type { Movies } from "./film";
 import type { Player } from "./player";
 import type { Patch } from "./music";
 
-const movieTypes = [
-  "video/webm;codecs=vp9,opus",
-  "video/webm;codecs=vp8,opus",
-  "video/mp4",
-  "video/webm",
-];
-function codec() {
-  return typeof MediaRecorder === "function" &&
-    typeof HTMLCanvasElement.prototype.captureStream === "function"
-    ? movieTypes.find((m) => MediaRecorder.isTypeSupported(m))
-    : undefined;
-}
-function film(
-  canvas: HTMLCanvasElement,
-  player: Player,
-  mimeType: string,
-  title: string,
-  onDone: (message: string) => void,
-) {
-  const context = player.ctx!,
-    node = player.engine!.scope;
-  const sound = context.createMediaStreamDestination();
-  const stream = canvas.captureStream(24);
-  let chunks: Blob[] = [];
-  let size = 0,
-    problem = false,
-    limit = false,
-    closed = false;
-  node.connect(sound);
-  for (const track of sound.stream.getAudioTracks()) stream.addTrack(track);
-  function cleanup() {
-    if (closed) return;
-    closed = true;
-    for (const track of stream.getTracks()) track.stop();
-    node.disconnect(sound);
-  }
-  try {
-    const recorder = new MediaRecorder(stream, {
-      mimeType,
-      videoBitsPerSecond:
-        canvas.width * canvas.height < 1000000 ? 1150000 : 3100000,
-      audioBitsPerSecond: 160000,
-    });
-    const began = context.currentTime;
-    let seconds = 0;
-    const stop = () => {
-      seconds ||= context.currentTime - began;
-      if (recorder.state !== "inactive") recorder.stop();
-    };
-    recorder.ondataavailable = ({ data }) => {
-      if (!data.size) return;
-      chunks.push(data);
-      size += data.size;
-      if (size > 240 * 1024 * 1024) {
-        limit = true;
-        stop();
-      }
-    };
-    recorder.onerror = () => {
-      problem = true;
-      stop();
-    };
-    recorder.onstop = async () => {
-      cleanup();
-      if (problem || !size) {
-        onDone(tr("No se pudo grabar el clip en este navegador."));
-        return;
-      }
-      const suffix = mimeType.includes("mp4") ? ".mp4" : ".webm";
-      const video = new Blob(chunks, { type: mimeType });
-      download(
-        await finishWebM(video, seconds).catch(() => video),
-        title + suffix,
-      );
-      chunks = [];
-      onDone(
-        (limit ? tr("Límite del clip alcanzado. ") : "") +
-          tr("Vídeo ") +
-          suffix +
-          " · " +
-          (size / 1048576).toFixed(1) +
-          " MB",
-      );
-    };
-    recorder.start(1000);
-    return { context, stop };
-  } catch (e) {
-    cleanup();
-    throw e;
-  }
-}
 type Props = {
   paused: boolean;
   close: () => void;
@@ -138,8 +47,8 @@ export function Greenhouse({
   const [movie, record] = useState(false);
   const [clean, hide] = useState(false);
   const [message, say] = useState("");
-  const recorder = useRef<ReturnType<typeof film> | undefined>(undefined);
-  const [mime] = useState(codec);
+  const recorder = useRef<ReturnType<Movies["film"]> | undefined>(undefined);
+  const [mime] = useState(() => movies?.codec());
   const [light, resize] = useState(() => innerWidth <= 680);
   const { w, h } = layouts[layout];
   const scale = light ? 2 / 3 : 1;
@@ -204,11 +113,11 @@ export function Greenhouse({
       recorder.current?.stop();
       return;
     }
-    if (!mime) return;
+    if (!mime || !movies) return;
     if (song) arrange(true);
     else if (!running) toggle();
     try {
-      recorder.current = film(
+      recorder.current = movies.film(
         surface.current!,
         player,
         mime,
@@ -220,9 +129,9 @@ export function Greenhouse({
         },
       );
       record(true);
-      say(tr("Grabando el máster y la imagen. Mantén visible esta pestaña."));
+      say("Grabando el máster y la imagen. Mantén visible esta pestaña.");
     } catch {
-      say(tr("No se pudo empezar la grabación. Prueba otro navegador."));
+      say("No se pudo empezar la grabación. Prueba otro navegador.");
     }
   }
   function shot() {
@@ -303,7 +212,7 @@ export function Greenhouse({
             </select>
             <select
               className="ka-select"
-              aria-label={tr("Tamaño de imagen y vídeo")}
+              aria-label={movies ? "Tamaño de imagen y vídeo" : tr("Tamaño de imagen")}
               title={tr("El tamaño ligero usa menos memoria y conserva el mismo audio")}
               disabled={movie}
               value={light ? "small" : "full"}
@@ -325,18 +234,18 @@ export function Greenhouse({
             <Button onClick={shot}>↓ PNG</Button>
             {mime && (
               <Button aria-pressed={movie} onClick={() => video()}>
-                {movie ? tr("■ Guardar vídeo") : tr("● Grabar vídeo")}
+                {movie ? "■ Guardar vídeo" : "● Grabar vídeo"}
               </Button>
             )}
             {mime && book.scenes.length > 0 && scene < 0 && !movie && (
-              <Button onClick={() => video(true)}>{tr("● Vídeo de canción")}</Button>
+              <Button onClick={() => video(true)}>● Vídeo de canción</Button>
             )}
             <Button onClick={full}>{tr("Pantalla completa")}</Button>
           </div>
           <span role="status">
             {message ||
               tr("Pulsa la ilustración para ocultar los controles. Vuelve a tocarla para mostrarlos.")}
-            {!mime && tr(" Este navegador no ofrece grabación de vídeo.")}
+            {movies && !mime && " Este navegador no ofrece grabación de vídeo."}
           </span>
         </div>
       )}

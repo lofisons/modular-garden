@@ -38,7 +38,7 @@ El instrumento habla español e inglés. Empieza en el idioma de tu navegador y 
 | [Panel de sonido](MANUAL.md#sound) | Elegir timbres, mover el contorno de volumen y conectar las fuentes al filtro, el eco, la sala o la salida directa. |
 | [Cultivo](MANUAL.md#growth) | Guardar la parte que te gusta y variar las demás. Conectar una modulación o grabar con el dedo un recorrido de filtro y eco. |
 | [Sesión](MANUAL.md#session) | Guardar semillas, combinar escenas, lanzar cambios a tiempo y recuperar el audio o las notas recientes. |
-| [Invernadero](MANUAL.md#watch) | Ver la interpretación en tres formatos, con las paletas de lofisounds o tu propia mezcla, guardar una imagen o grabar un vídeo con el sonido del máster. |
+| [Invernadero](MANUAL.md#watch) | Ver la interpretación en tres formatos, con las paletas de lofisounds o tu propia mezcla, y guardar una imagen. |
 
 **Manual** deja una pista en tus manos. **Loop** repite lo que grabaste. **Follow** escucha la armonía compartida. **Grow** varía la frase según la semilla y tus límites. **Arp** en Lead recorre las notas del acorde. Una pista con tu propio patrón mantiene las notas que escribiste.
 
@@ -50,8 +50,8 @@ El instrumento habla español e inglés. Empieza en el idioma de tu navegador y 
 - **Mezcla WAV** vuelve a tocar el patrón o una selección de escenas. Admite ocho minutos, estéreo a 44.1 kHz y 16 bits, con 2.5 segundos extra para las colas. El ajuste de pico a −1 dB es opcional. **Pistas ZIP** da cinco WAV alineados hasta cuatro minutos. El compresor de la mezcla puede hacer que su suma difiera del máster. **Archivo MIDI** exporta notas, velocidades, tempos y marcas de escena.
 - **Web MIDI** requiere permiso y un navegador compatible. Prueba Chrome o Edge por HTTPS o localhost. Puedes tocar con pantalla, ratón o teclado sin controlador.
 - Pulsa la muestra de color al pie para elegir una paleta o inventar la tuya en **make your own**. Ajusta el papel (*paper*), la tinta (*ink*) y el acento (*accent*). El cambio se guarda solo en este instrumento. **Seguir a lofisons** recupera la paleta del sitio.
-- **Invernadero** empieza con esa misma tinta. En **Paletas** puedes darle otra. Esa elección se guarda aparte y es la que sale en imágenes y vídeos.
-- En **Invernadero** deja visible la pestaña mientras grabas. **Ligero** reduce la imagen y conserva el mismo audio. En horizontal puedes elegir 1920 × 1080 o 1280 × 720. El navegador determina si ofrece WebM o MP4. Para tomas largas usa la pantalla completa con una capturadora. Los clips se cierran alrededor de 240 MB.
+- **Invernadero** empieza con esa misma tinta. En **Paletas** puedes darle otra. Esa elección se guarda aparte y es la que sale en las imágenes.
+- En **Invernadero**, **↓ PNG** guarda la imagen sin controles. **Ligero** reduce el dibujo y conserva el mismo audio. En horizontal puedes elegir 1920 × 1080 o 1280 × 720.
 
 ## Quick start in English
 
@@ -73,7 +73,7 @@ pnpm dev
 | `pnpm build` | Compila TypeScript y crea `dist/Modular-Garden.html` con sus fuentes integradas. |
 | `pnpm build:web` | Genera `web-dist/` con rutas relativas, licencias, manifiesto y caché para volver sin conexión. Sirve esa carpeta completa por HTTPS, con barra final en la ruta. |
 | `pnpm build:desktop` | Crea `dist-desktop/Modular-Garden-Desktop.html`, el mismo instrumento en Kinu. Es la referencia para la aplicación de escritorio y el plugin. `pnpm test:desktop` lo prueba en Chromium. |
-| `pnpm test:browser` | Con ambos builds presentes, prueba el instrumento en Chromium. Instala Chromium con `pnpm exec playwright install chromium` o define `CHROMIUM`. Requiere `unzip` y `ffprobe`. |
+| `pnpm test:browser` | Con ambos builds presentes, prueba el instrumento en Chromium. Instala Chromium con `pnpm exec playwright install chromium` o define `CHROMIUM`. Requiere `unzip`, y `ffprobe` para el escritorio. |
 | `pnpm guide` | Regenera el PDF y la guía de texto a partir de `src/lessons.json` y las ilustraciones del instrumento. Requiere Chromium. |
 | `pnpm package` | Construye las dos versiones web y dos archivos de distribución, instrumento y código fuente. Usa un shell POSIX, `zip` y `unzip`. |
 

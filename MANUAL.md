@@ -367,11 +367,11 @@ El pedal CC64 sostiene. En Bloom puedes asignar modificadores y Hold. En Jardín
 
 **Formato y tinta**
 
-Elige **16:9**, **1:1** o **9:16** y abre **Paletas** para cambiar la tinta o mezclar la tuya. **Navidad** y **Nochebuena** traen nieve. **Ligero** reduce el tamaño del video y conserva el audio. **PNG** guarda la imagen sin controles.
+Elige **16:9**, **1:1** o **9:16** y abre **Paletas** para cambiar la tinta o mezclar la tuya. **Navidad** y **Nochebuena** traen nieve. **Ligero** usa menos memoria y conserva el audio.
 
-**Grabar**
+**Guarda una imagen**
 
-**Grabar vídeo** captura desde ahora. **Guardar vídeo** termina el clip. Con escenas, **Vídeo de canción** empieza en la primera y termina al apagarse el eco. El sonido sale directamente del instrumento.
+**↓ PNG** guarda lo que ves, sin controles, en el formato y la tinta que elegiste. Púlsalo mientras suena para atrapar las teclas encendidas.
 
 **En la sala**
 
@@ -379,11 +379,11 @@ Usa **Pantalla completa**. Pulsa la ilustración para mostrar u ocultar la barra
 
 ### Pruébalo
 
-1. Abre **Sesión → Café al sol** y entra a **Invernadero** con la canción detenida.
-2. Elige **16:9**. En **Paletas** abre **Oscuras** y toca **lofisons**. Pulsa **Vídeo de canción**. Deja visible la pestaña.
+1. Abre **Sesión → Café al sol** y entra a **Invernadero**.
+2. Elige **16:9**. En **Paletas** abre **Oscuras** y toca **lofisons**. Pulsa **Tocar canción** y, cuando entre el ritmo, **↓ PNG**.
 3. Busca el archivo en tus descargas. Prueba después con una sesión tuya y otra paleta.
 
-> El navegador decide si puede grabar WebM o MP4. El clip se cierra al llegar a unos 240 MB. Para una sesión larga usa la pantalla con OBS.
+> En un teléfono, 9:16 llena la pantalla. Ligero ayuda si el dibujo va lento.
 
 ## Si no suena
 

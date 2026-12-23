@@ -14,6 +14,8 @@ El instrumento público debe poder tocarse sin cuenta, conexión, controlador, a
 
 La web habla español e inglés. Cada texto se escribe en español dentro de `tr()` (`src/language.ts`) y su traducción va en `src/english.json`. Los ejercicios se traducen en `src/lessons.en.json`. Los nombres que guarda un proyecto (escalas, timbres, destinos, paneles) siguen en español en el código y en el archivo, y se traducen al dibujarlos. El escritorio está en español.
 
+Solo el escritorio y el laboratorio graban vídeo (`src/film.ts`, `movies` en `#face`). La web guarda imágenes y su página del manual sobre Invernadero está en `src/web/watch.json`.
+
 ## Mapa de trabajo
 
 | Área | Dónde empezar | Prueba de salida |

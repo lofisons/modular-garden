@@ -345,11 +345,11 @@
     "items": [
       [
         "Format and ink",
-        "Choose **16:9**, **1:1** or **9:16** and open **Palettes** to change the ink or mix your own. **Christmas** and **Christmas Eve** bring snow. **Light** makes the video smaller and keeps the audio. **PNG** saves the picture without controls."
+        "Choose **16:9**, **1:1** or **9:16** and open **Palettes** to change the ink or mix your own. **Christmas** and **Christmas Eve** bring snow. **Light** uses less memory and keeps the audio."
       ],
       [
-        "Record",
-        "**Record video** captures from now on. **Save video** ends the clip. With scenes, **Song video** starts at the first one and ends when the echo fades. The sound comes straight from the instrument."
+        "Save a picture",
+        "**↓ PNG** saves what you see, without controls, in the format and ink you chose. Press it while the music plays to catch the keys lit up."
       ],
       [
         "In the room",
@@ -357,10 +357,10 @@
       ]
     ],
     "steps": [
-      "Open **Session → Café al sol** and go into **Greenhouse** with the song stopped.",
-      "Choose **16:9**. In **Palettes** open **Dark** and tap **lofisons**. Press **Song video**. Keep the tab visible.",
+      "Open **Session → Café al sol** and go into **Greenhouse**.",
+      "Choose **16:9**. In **Palettes** open **Dark** and tap **lofisons**. Press **Play song** and, when the beat comes in, **↓ PNG**.",
       "Look for the file in your downloads. Then try it with a session of your own and another palette."
     ],
-    "tip": "The browser decides whether it can record WebM or MP4. The clip ends at around 240 MB. For a long session, use the screen with OBS."
+    "tip": "On a phone, 9:16 fills the screen. Light helps if the drawing runs slowly."
   }
 ]

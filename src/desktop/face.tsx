@@ -1,8 +1,11 @@
+import { codec, film } from "../film";
 import book from "../lessons.json";
 
 /* The same names as web/face.tsx, drawn in Kinu. */
 export { Button, Segment } from "./kinu/parts";
 export { Diagram } from "./Diagram";
+/** Greenhouse can also be filmed here. */
+export const movies = { codec, film };
 
 // The manual is one. These three explanations name controls that only this face has.
 const here: Record<string, string> = {

@@ -1,4 +1,4 @@
-import { html } from "./face.mjs";
+import { desktop, html } from "./face.mjs";
 import { chromium } from "playwright";
 import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
@@ -48,34 +48,43 @@ try {
   await click("lofisons");
   await click("Paletas");
   await click("Detener");
-  const resolution = root.getByLabel("Tamaño de imagen y vídeo");
+  const resolution = root.getByLabel(
+    desktop ? "Tamaño de imagen y vídeo" : "Tamaño de imagen",
+  );
   await resolution.selectOption("small");
-  await click("● Grabar vídeo");
-  assert.ok(await resolution.isDisabled());
-  await p.waitForTimeout(4550);
-  const download = p.waitForEvent("download");
-  await click("■ Guardar vídeo");
-  const movie = await download;
-  const file = "dist/watch." + movie.suggestedFilename().split(".").at(-1);
-  await movie.saveAs(file);
-  const bytes = (await stat(file)).size;
-  console.log(file, bytes, "bytes");
-  assert.ok(bytes > 25000);
-  const infoSmall = JSON.parse(
-    execFileSync("ffprobe", [
-      "-v",
-      "error",
-      "-show_entries",
-      "stream=width,height,channels",
-      "-of",
-      "json",
-      file,
-    ]),
+  // Films belong to the desktop. The web saves pictures.
+  assert.equal(
+    await root.getByRole("button", { name: /vídeo/i }).count(),
+    desktop ? 2 : 0,
   );
-  assert.ok(
-    infoSmall.streams.some((s) => s.width === 1280 && s.height === 720),
-  );
-  assert.ok(infoSmall.streams.some((s) => s.channels === 2));
+  if (desktop) {
+    await click("● Grabar vídeo");
+    assert.ok(await resolution.isDisabled());
+    await p.waitForTimeout(4550);
+    const download = p.waitForEvent("download");
+    await click("■ Guardar vídeo");
+    const movie = await download;
+    const file = "dist/watch." + movie.suggestedFilename().split(".").at(-1);
+    await movie.saveAs(file);
+    const bytes = (await stat(file)).size;
+    console.log(file, bytes, "bytes");
+    assert.ok(bytes > 25000);
+    const infoSmall = JSON.parse(
+      execFileSync("ffprobe", [
+        "-v",
+        "error",
+        "-show_entries",
+        "stream=width,height,channels",
+        "-of",
+        "json",
+        file,
+      ]),
+    );
+    assert.ok(
+      infoSmall.streams.some((s) => s.width === 1280 && s.height === 720),
+    );
+    assert.ok(infoSmall.streams.some((s) => s.channels === 2));
+  }
   if (!process.env.LIGHT) await resolution.selectOption("full");
   await click("Ocultar controles");
   await click("Mostrar controles");
@@ -83,7 +92,7 @@ try {
   await p.waitForTimeout(6900);
   await image("print-song");
   await click("Parar canción");
-  if (process.env.LONG) {
+  if (desktop && process.env.LONG) {
     const download = p.waitForEvent("download", { timeout: 40000 });
     await click("● Vídeo de canción");
     const clip = await download,
