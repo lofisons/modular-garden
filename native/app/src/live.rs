@@ -219,6 +219,10 @@ impl Studio {
 }
 pub fn key(s: &mut Studio, name: &str, down: bool) -> bool {
     let id = format!("key-{name}");
+    if let Some(way) = ["z", "x"].iter().position(|n| *n == name) {
+        s.wheel(0, if down { way as f64 * 2. - 1. } else { 0. });
+        return true;
+    }
     let l = &mut s.live;
     if !down {
         l.up(&id)
@@ -371,22 +375,34 @@ pub fn view(s: &Studio, k: Kit, w: f32) -> (El, f32) {
     let base = 48 + 12 * l.octave;
     let current = l.current().map(|c| c.key);
     let bed = 236.;
+    // The wheels, and then as many octaves as fit with keys a finger wide.
+    let wheels = 118.;
+    let bench = w - 28. - wheels;
+    let octaves = (((bench - 6.) / 44. - 1.) / 7.).floor().clamp(1., 4.) as i32;
+    // The computer's keys play the second octave when there are several.
+    let low = if octaves > 2 { base - 12 } else { base };
+    let mine = base..base + 13;
+    let heard: Vec<i32> = chord.iter().flat_map(|c| c.0.notes.iter().copied().chain(c.1)).collect();
     b = b.child(
         k.rack([0., y, w, bed], "Teclas")
             .child(k.cap(format!("Octava {}", l.octave + 3), [w - 172., 10., 66., 20.]))
             .child(dim(k.button("octave-down", "−", [w - 102., 7., 30., 26.], false, |s, _| s.live.octave -= 1), l.octave <= -1))
             .child(dim(k.button("octave-up", "+", [w - 66., 7., 30., 26.], false, |s, _| s.live.octave += 1), l.octave >= 2))
+            .child(wheel(k, "wheel-pitch", "Pitch", [14., 40., 48., bed - 70.], 0, s.g.wheels[0]).help("Dobla dos semitonos y vuelve solo · Z y X"))
+            .child(wheel(k, "wheel-mod", "Mod", [70., 40., 48., bed - 70.], 1, s.g.wheels[1]).help("Vibrato. Doble clic lo quita"))
+            .child(area([14., bed - 25., 48., 18.]).center().child(words("Pitch", 12., 470., k.muted)))
+            .child(area([70., bed - 25., 48., 18.]).center().child(words("Mod", 12., 470., k.muted)))
             .child(piano(
                 k,
-                [14., 40., w - 28., bed - 40. - 30.],
+                [14. + wheels, 40., bench, bed - 40. - 30.],
                 Keys {
                     key: "live-keys",
-                    low: base,
-                    count: 13,
+                    low,
+                    count: 12 * octaves + 1,
                     flat: false,
                     name: &note,
-                    hint: &|n| DIGITS.chars().nth((n - base) as usize).unwrap_or(' ').to_string(),
-                    marks: &|_| false,
+                    hint: &|n| if mine.contains(&n) { DIGITS.chars().nth((n - base) as usize).unwrap_or(' ').to_string() } else { String::new() },
+                    marks: &|n| heard.contains(&n),
                     held: &|n| current == Some(n),
                 },
                 |s, n, v| {
@@ -398,7 +414,7 @@ pub fn view(s: &Studio, k: Kit, w: f32) -> (El, f32) {
                     s.sing()
                 },
             ))
-            .child(area([14., bed - 25., w - 28., 18.]).center().child(words("Desliza entre teclas · [ ] invierten el acorde · Esc suelta todo · Hold sostiene la última nota", 12., 440., k.muted))),
+            .child(area([14. + wheels, bed - 25., bench, 18.]).center().child(words("Desliza entre teclas · [ ] invierten el acorde · Z X doblan el tono · Esc suelta todo · Hold sostiene la última nota", 12., 440., k.muted))),
     );
     y += bed + GAP;
     let (e, h) = take(s, k, w, true);

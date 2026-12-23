@@ -353,6 +353,29 @@ fn undo(h: &mut Hand) {
 }
 /// Bloom and Jardín: chords from keys, pads and a controller, and their bars.
 #[test]
+fn leans_on_the_wheels() {
+    let mut h = Hand::new("wheels", 1440, 940);
+    h.key("1", true);
+    h.key("x", true);
+    h.drag("wheel-mod", [0.5, 0.8], [0.5, 0.4]);
+    h.spin(20);
+    assert_eq!(h.rt.state.g.wheels[0], 1., "X bends up while it is held");
+    let mod_up = h.rt.state.g.wheels[1];
+    assert!(mod_up > 0.4, "{mod_up}");
+    h.picture("wheels");
+    h.key("x", false);
+    h.key("1", false);
+    assert_eq!(h.rt.state.g.wheels, [0., mod_up], "pitch comes back, vibrato stays");
+    h.drag("wheel-pitch", [0.5, 0.5], [0.5, 0.1]);
+    assert_eq!(h.rt.state.g.wheels[0], 0., "it springs back from a hand too");
+    midi(&mut h, [224, 0, 0]);
+    assert_eq!(h.rt.state.g.wheels[0], -1.);
+    midi(&mut h, [224, 0, 64]);
+    midi(&mut h, [176, 1, 0]);
+    assert_eq!(h.rt.state.g.wheels, [0., 0.]);
+    assert!(h.rt.state.g.book.patch == h.rt.state.p().clone() && !h.rt.state.g.undo, "the wheels play, they do not edit");
+}
+#[test]
 fn plays_chords() {
     let mut h = Hand::new("chords", 1440, 1640);
     h.key("1", true);

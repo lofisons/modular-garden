@@ -51,9 +51,23 @@ Never cut a carol in the middle. If a person or another DJ is waiting, finish it
 | cascabeles | 8 | 88 to 100 | playful. Parts 5 to 8 are the chorus |
 | feliz-navidad-inglesa | 4 | 92 to 100 | playful |
 | campanas | 3 | 104 to 116 | a hypnotic motif, good as a bridge |
+| arbol-de-navidad | 4 | 80 to 90 | homely, for everybody |
+| primera-navidad | 4 | 78 to 88 | wide and calm |
+| buen-rey-wenceslao | 4 | 92 to 104 | walking on snow |
+| en-el-pesebre | 4 | 70 to 80 | a lullaby, no drums |
+| gloria | 5 | 92 to 102 | bright. Parts 3 to 5 are the Gloria |
 | auld-lang-syne | 4 | 70 to 80 | farewell. For New Year or to end the set |
 
 Do not repeat a carol within an hour. Go from one key to the next as they come. The entrance smooths it.
+
+## Outside the songbook
+
+You may bring another old carol with `key.set`, `chords.set` and `track.notes` on the lead, four bars at a time, if two things are true:
+
+1. Tune and words belong to everybody. A traditional one, or one whose authors died more than 100 years ago. If you doubt it, leave it.
+2. You know the tune note by note. Write the scale degrees of the first phrase for yourself before you queue it. If a note is a guess, leave it. A carol with a wrong note is worse than one carol fewer.
+
+These still have an owner: Rudolph the Red-Nosed Reindeer, White Christmas, Let It Snow, Santa Claus Is Coming to Town, Feliz Navidad, El tamborilero, Last Christmas, All I Want for Christmas Is You. The English words of Carol of the Bells too, though not its tune.
 
 ## Clothes
 

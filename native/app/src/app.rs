@@ -95,6 +95,7 @@ pub struct Shown {
     pub chord: Option<String>,
     /// The cutoff and the echo as they sound, modulation included.
     pub sound: Option<(f64, f64)>,
+    pub wheels: [f64; 2],
 }
 impl Shown {
     pub fn of(g: &Session) -> Self {
@@ -127,6 +128,7 @@ impl Shown {
             elapsed: if g.running { (now - g.started).max(0.) } else { 0. },
             chord: g.rack.as_ref().and_then(|r| r.active.as_ref()).map(|c| c.name.clone()),
             sound: g.rack.as_ref().map(|r| r.colour()),
+            wheels: g.wheels,
         }
     }
 }
@@ -250,7 +252,16 @@ impl Studio {
         self.keep()
     }
     /// Every key and pad goes up.
+    /// Pitch is the first wheel and modulation the second.
+    pub fn wheel(&mut self, which: usize, to: f64) {
+        let mut all = self.g.wheels;
+        if all[which] != to {
+            all[which] = to;
+            self.with(|g| g.lean(all))
+        }
+    }
     pub fn quiet(&mut self) {
+        self.wheel(0, 0.);
         self.keys.clear();
         self.live.reset();
         self.sing();

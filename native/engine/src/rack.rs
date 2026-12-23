@@ -58,6 +58,8 @@ pub struct Rack {
     held: HashMap<i32, u64>,
     shown: Vec<(u64, f64)>,
     hand: Option<Point>,
+    /// What is being written now belongs to the hands on the keys.
+    yours: bool,
     beat: i64,
     samples: HashMap<String, Arc<[f32]>>,
 }
@@ -82,6 +84,7 @@ impl Rack {
             held: HashMap::new(),
             shown: vec![],
             hand: None,
+            yours: false,
             beat: 0,
             samples: HashMap::new(),
         };
@@ -141,6 +144,12 @@ impl Rack {
             self.say(now, What::Set(k, v as f32));
         }
     }
+    /// The wheels: pitch from -1 to 1, two semitones each way, and vibrato
+    /// from 0 to 1.
+    pub fn lean(&mut self, pitch: f64, sway: f64, now: f64) {
+        self.say(now, What::Set(Knob::Bend, (pitch.clamp(-1., 1.) * 200.) as f32));
+        self.say(now, What::Set(Knob::Sway, (sway.clamp(0., 1.).powf(1.5) * 60.) as f32));
+    }
     /// The cutoff in hertz and the echo in percent, with all that moves them.
     pub fn colour(&self) -> (f64, f64) {
         let m = modulation(&self.patch, self.beat, false, self.active.as_ref(), self.hand);
@@ -193,6 +202,7 @@ impl Rack {
                 env,
                 release: release_time(&p, id),
                 end: len.map(|l| at + l.max(0.003)),
+                hand: self.yours,
             };
             self.say(at, What::On(note));
         }
@@ -253,16 +263,20 @@ impl Rack {
             let key = self.sounding.remove(&k).unwrap();
             self.off(key, now)
         }
+        self.yours = true;
         for k in wanted {
             if !self.sounding.contains_key(&k) {
                 let key = self.sound(k.0, k.1, velocity, now, None, None, None);
                 self.sounding.insert(k, key);
             }
         }
+        self.yours = false
     }
     pub fn play(&mut self, n: i32, v: f64, id: usize, now: f64) {
         self.release(n, now);
+        self.yours = true;
         let key = self.sound(id, if id == 3 { n % 3 } else { n }, v, now, None, None, None);
+        self.yours = false;
         self.held.insert(n, key);
     }
     pub fn release(&mut self, n: i32, now: f64) {
@@ -326,7 +340,9 @@ impl Rack {
             }
             let when = (at + e.at * seconds).max(now);
             let len = e.len * seconds;
+            self.yours = self.active.is_some() && e.origin != Origin::Loop;
             let key = self.sound(e.id, e.n, e.v, when, Some(len), e.tune, e.decay);
+            self.yours = false;
             if e.origin != Origin::Loop && e.id != 3 && key != 0 && !self.offline {
                 self.pending.push(Pending { key, id: e.id, n: e.n, at: when, end: when + len })
             }

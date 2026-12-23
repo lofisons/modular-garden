@@ -75,6 +75,8 @@ pub struct Session {
     /// The followers alone, while a chord is held and nothing else plays.
     idle: Option<(f64, i64)>,
     pub metronome: bool,
+    /// The pitch wheel, -1 to 1, and the modulation wheel, 0 to 1.
+    pub wheels: [f64; 2],
     pub memory: Memory,
     pub recorder: Option<Recorder>,
     grid: f64,
@@ -139,6 +141,7 @@ impl Session {
             queued: -1,
             idle: None,
             metronome: false,
+            wheels: [0.; 2],
             recorder: None,
             grid: 0.,
             deck: None,
@@ -174,7 +177,10 @@ impl Session {
     pub fn start(&mut self) -> &mut Rack {
         if self.rack.is_none() {
             self.memory.begin();
-            self.rack = Some(Rack::new(self.patch.clone(), self.now(), false))
+            let now = self.now();
+            let mut r = Rack::new(self.patch.clone(), now, false);
+            r.lean(self.wheels[0], self.wheels[1], now);
+            self.rack = Some(r)
         }
         self.rack.as_mut().unwrap()
     }
@@ -199,6 +205,11 @@ impl Session {
         let out = f(self.start(), now);
         self.flush();
         out
+    }
+    /// Pitch and vibrato. They stay where they are while nothing sounds.
+    pub fn lean(&mut self, wheels: [f64; 2]) {
+        self.wheels = wheels;
+        self.calm(|r, now| r.lean(wheels[0], wheels[1], now))
     }
     /// The same, but silence stays silence.
     pub fn calm(&mut self, f: impl FnOnce(&mut Rack, f64)) {

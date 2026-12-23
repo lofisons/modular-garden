@@ -57,6 +57,7 @@ pub struct Moment {
     elapsed: f64,
     chord: Option<String>,
     sound: Option<(f64, f64)>,
+    pitch: f64,
     sounding: Vec<Played>,
     meters: [f32; 7],
     flora: Flora,
@@ -79,6 +80,7 @@ impl Moment {
             elapsed: g.elapsed,
             chord: g.chord.clone(),
             sound: g.sound,
+            pitch: g.wheels[0],
             sounding: g.sounding.clone(),
             meters,
             flora: flora.clone(),
@@ -652,7 +654,7 @@ impl Room<'_> {
         for i in 0..2 {
             let x = 49. + 48. * i as f32;
             g.frame(x, 544., 34., 182., 1.6, ink);
-            let y = if i == 1 { 702. - (self.echo / 100.).clamp(0., 1.) as f32 * 140. } else { 635. - self.p.tune as f32 * 1.6 };
+            let y = if i == 1 { 702. - (self.echo / 100.).clamp(0., 1.) as f32 * 140. } else { (635. - (self.p.tune + self.s.pitch * 40.) as f32 * 1.6).clamp(566., 704.) };
             for j in -4..=4 {
                 let y = y + 4. * j as f32;
                 g.line(x + 1., y, x + 33., y, if j == 0 { 6. } else { 1.1 }, ink)

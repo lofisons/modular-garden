@@ -29,13 +29,17 @@ cargo run --release -p garden-app
 - **Vídeo de la canción** la calcula aparte con otra sesión y otro motor. No toca lo que suena.
 - Los vídeos son MP4 con H.264 y AAC a 30 cuadros, en 16:9, 1:1 y 9:16. Una toma sin destino queda en `videos/`, dentro de la carpeta de los jardines.
 
+## Ruedas y teclas
+
+Bloom tiene dos ruedas junto a las teclas. **Pitch** dobla dos semitonos y vuelve sola. **Mod** añade vibrato y se queda. También las mueven Z, X y las de un controlador MIDI, sin configurarlas. Alcanzan lo que toca la mano y las pistas que siguen su acorde. Los patrones no se mueven. Suenan en Cosecha y en los vídeos de una interpretación, pero no se guardan en la toma de acordes, el `.garden` ni el MIDI. Las teclas llenan el ancho, de una a cuatro octavas.
+
 ## Navidad
 
 Las paletas **Navidad** y **Nochebuena** visten la ilustración: nieve, luces que se encienden con las notas, esferas, y una flor de nochebuena en el disco. Sale igual al aire, en PNG y en los vídeos, en los tres formatos. El dibujo está en `app/src/riso/feast.rs` y depende solo del compás.
 
 - **Caja de música**, en la franja de agentes, toca villancicos sin parar y sin modelo. Usa las órdenes de cualquier DJ. Si alguien se forma en la fila, termina su villancico y le deja los platos.
 - **Sesión → Villancicos** abre uno como canción con escenas, para editarla, filmarla o exportarla.
-- El cancionero es `agents/carols.json`. Son doce melodías de dominio público, por frases de cuatro compases. La frase 0 es la entrada. `lab/commands.ts` lee el mismo archivo.
+- El cancionero es `agents/carols.json`. Son diecisiete melodías de dominio público, por frases de cuatro compases. La frase 0 es la entrada. `lab/commands.ts` lee el mismo archivo.
 
 `MINUTES=60 cargo test -p garden-app the_music_box_lasts -- --ignored --nocapture` toca una hora en un par de minutos.
 

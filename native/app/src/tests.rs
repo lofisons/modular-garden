@@ -167,13 +167,13 @@ fn the_music_box_gives_way() {
         assert_eq!((deck.on_air.as_ref().unwrap().dj.as_str(), g.palette.as_str()), (garden_agents::carols::NAME, "navidad"), "{:?} {}", deck.log, g.position());
         assert!(deck.plans.len() >= 8 && deck.log.iter().all(|e| !e.failed), "{:?}", deck.log)
     }
-    ask("take_decks", &json!({"dj": "YUKI"})).unwrap();
+    ask("take_decks", &json!({"dj": "RODOLFO EL RENO"})).unwrap();
     lock(&s).dismiss();
     wait(2600);
     {
         let g = lock(&s);
         assert!(g.carols.is_none() && g.running);
-        assert_eq!(g.deck.as_ref().unwrap().on_air.as_ref().unwrap().dj, "YUKI")
+        assert_eq!(g.deck.as_ref().unwrap().on_air.as_ref().unwrap().dj, "RODOLFO EL RENO")
     }
     lock(&s).dismiss();
     lock(&s).carol();

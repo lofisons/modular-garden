@@ -240,6 +240,12 @@ pub fn heard(s: &mut Studio, m: Message) {
     let [cmd, cc, v] = m.bytes;
     let (op, channel) = (cmd & 240, cmd & 15);
     let note = op == 128 || op == 144;
+    if op == 224 {
+        if !s.locked() {
+            s.wheel(0, ((v as f64 * 128. + cc as f64) / 8192. - 1.).clamp(-1., 1.))
+        }
+        return;
+    }
     if op != 176 && !note {
         return;
     }
@@ -316,6 +322,10 @@ pub fn heard(s: &mut Studio, m: Message) {
         return s.sing();
     }
     if !note {
+        // The wheel every keyboard sends, unless it was taught something else.
+        if cc == 1 {
+            s.wheel(1, v as f64 / 127.)
+        }
         return;
     }
     if down {
@@ -374,7 +384,7 @@ pub fn panel(s: &Studio, k: Kit, w: f32) -> Option<(El, f32)> {
     }
     let rows = (h.bindings.len() as f32 / (w / 130.).floor()).ceil();
     let tall = 116. + 42. * rows;
-    let hint = "Los modificadores funcionan en Bloom en vivo. Pista elige la voz de Jardín. CC64 sostiene. Mueve cada perilla hasta cruzar el valor en pantalla.";
+    let hint = "Los modificadores funcionan en Bloom en vivo. Pista elige la voz de Jardín. CC64 sostiene. Pitch y Mod se conectan solos. Mueve cada perilla hasta cruzar el valor en pantalla.";
     let e = el().size(w, tall).child(k.rack([0., 0., w, tall], "MIDI Learn")).child(line.absolute(14., 42.)).child(maps.absolute(14., 84.)).child(k.cap(hint, [16., tall - 30., w - 32., 20.]));
     Some((e, tall))
 }

@@ -21,6 +21,10 @@ pub enum Knob {
     Pan(usize),
     Bus(usize),
     Send(usize, usize),
+    /// The two wheels: cents up or down, and cents of vibrato. They move only
+    /// what follows the hand.
+    Bend,
+    Sway,
 }
 impl Knob {
     fn slot(self) -> usize {
@@ -35,10 +39,12 @@ impl Knob {
             Knob::Pan(i) => 7 + i,
             Knob::Bus(i) => 12 + i,
             Knob::Send(i, j) => 17 + i * 4 + j,
+            Knob::Bend => 37,
+            Knob::Sway => 38,
         }
     }
 }
-const KNOBS: usize = 37;
+const KNOBS: usize = 39;
 #[derive(Clone)]
 pub struct Note {
     pub key: u64,
@@ -51,6 +57,8 @@ pub struct Note {
     pub env: Env,
     pub release: f64,
     pub end: Option<f64>,
+    /// Played or followed by a hand, so the wheels reach it.
+    pub hand: bool,
 }
 #[derive(Clone)]
 pub enum What {
@@ -102,7 +110,7 @@ impl Voice {
         self.end = time;
     }
     /// None once its tail is over.
-    fn next(&mut self, now: f64, rate: f64, waves: &Waves, detune: f64) -> Option<f32> {
+    fn next(&mut self, now: f64, rate: f64, waves: &Waves, detune: f64, wheel: f64) -> Option<f32> {
         let t = (now - self.start).max(0.);
         let n = &self.note;
         let amp = if now < self.end {
@@ -115,7 +123,8 @@ impl Voice {
             self.from * (-past * 5. / n.release).exp()
         };
         let table = waves.table(n.timbre, n.wave);
-        let mut freq = n.freq;
+        let base = if n.hand { n.freq * wheel } else { n.freq };
+        let mut freq = base;
         let mut cents = detune;
         let sin = |x: f64| (std::f64::consts::TAU * x).sin();
         let mut gain = 1.;
@@ -126,8 +135,8 @@ impl Voice {
                     if reed { (1.998, 0.48, 0.024, 0.085) } else { (3.51, 1.65, 0.003, 0.22) };
                 let high = high * n.v.powf(1.65);
                 let deep = low + (high - low) * (-(t - 0.003).max(0.) / fall).exp();
-                freq += n.freq * deep * sin(self.other);
-                self.other = (self.other + n.freq * ratio / rate).fract();
+                freq += base * deep * sin(self.other);
+                self.other = (self.other + base * ratio / rate).fract();
                 let (top, rest, fall) = if reed { (1.3, 0.24, 1.4) } else { (1.15, 0.06, 0.7) };
                 gain = rest + (top - rest) * (-(t - 0.005).max(0.) / fall).exp();
             }
@@ -155,7 +164,7 @@ impl Voice {
         match n.timbre {
             Timbre::Bruma => {
                 y = self.filter.run(0.72 * (y + table.read(self.other as f32, self.range)));
-                self.other = (self.other + n.freq * 1.0038 / rate).fract();
+                self.other = (self.other + base * 1.0038 / rate).fract();
             }
             Timbre::Cinta => y = self.filter.run(1.05 * y),
             Timbre::Madera => y = self.filter.run(y),
@@ -186,6 +195,8 @@ pub struct Synth {
     /// Sorted by time, the next one last.
     queue: Vec<Cmd>,
     fade: Lean,
+    /// Where the vibrato is on its way round.
+    sway: f64,
     hush: Option<u64>,
     sums: [(f32, f32); 5],
     tape: Arc<Tape>,
@@ -212,6 +223,7 @@ impl Synth {
             limiter: Compressor::new(rate as f32),
             queue: Vec::with_capacity(8192),
             fade: Lean::new(1., k),
+            sway: 0.,
             hush: None,
             sums: [(0., 0.); 5],
             tape,
@@ -283,7 +295,11 @@ impl Synth {
                     strike(&s, start - now, self.rate, &mut self.drums)
                 }
             }
-            What::Set(knob, to) => self.knobs[knob.slot()].aim(to, self.k),
+            What::Set(knob, to) => {
+                // A wheel has some weight. A key bends no faster than a hand.
+                let k = if knob == Knob::Bend { lean_rate(0.03, self.rate) } else { self.k };
+                self.knobs[knob.slot()].aim(to, k)
+            }
             What::Snap(knob, to) => self.knobs[knob.slot()].snap(to),
             What::Cancel(knob) => {
                 self.queue.retain(|c| !matches!(c.what, What::Set(k, _) if k == knob))
@@ -328,13 +344,17 @@ impl Synth {
         let mut bus = [0f32; 5];
         let detune = self.knob(Knob::Detune) as f64;
         let (waves, rate) = (&self.waves, self.rate);
+        let (bend, sway) = (self.knob(Knob::Bend) as f64, self.knob(Knob::Sway) as f64);
+        self.sway = (self.sway + 5.4 / rate).fract();
+        let cents = bend + sway * (std::f64::consts::TAU * self.sway).sin();
+        let wheel = if cents.abs() < 0.01 { 1. } else { 2f64.powf(cents / 1200.) };
         self.voices.retain_mut(|v| {
             let own = match v.note.id {
                 1 => detune,
                 4 => -9.,
                 _ => 0.,
             };
-            match v.next(now, rate, waves, own) {
+            match v.next(now, rate, waves, own, wheel) {
                 Some(y) => {
                     bus[v.note.id] += y;
                     true

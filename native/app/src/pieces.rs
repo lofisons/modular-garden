@@ -227,3 +227,93 @@ pub fn sides(s: &Studio, k: Kit, [x, y, w, h]: Rect) -> El {
 pub fn place(peak: f32) -> f32 {
     ((20. * peak.max(1e-6).log10() + 60.) / 60.).clamp(0., 1.)
 }
+/// A wheel in its slot, seen from the front: its ribs crowd together towards
+/// the edges. The one for pitch goes back to the middle when the hand leaves.
+pub fn wheel(k: Kit, key: &'static str, title: &str, [x, y, w, h]: Rect, which: usize, value: f64) -> El {
+    let spring = which == 0;
+    // From -1 to 1, up the slot.
+    let turn = if spring { value } else { value * 2. - 1. } as f32;
+    let (inner, tall) = (w - 12., h - 12.);
+    let mid = tall / 2.;
+    let angle = turn * 0.95;
+    let seat = |a: f32| mid - a.sin() * mid;
+    let mut ribs = Shape::new();
+    for i in -16..=16 {
+        let a = i as f32 * 0.19 + angle;
+        if a.abs() >= 1.5 {
+            continue;
+        }
+        let deep = a.cos();
+        ribs = ribs
+            .line([3., seat(a)], [inner - 3., seat(a)], 2.6 * deep + 0.4, rune::LineCap::Butt, Color::srgb(0).alpha(0.62))
+            .line([3., seat(a) + 1.7 * deep], [inner - 3., seat(a) + 1.7 * deep], 0.9, rune::LineCap::Butt, Color::srgb(0xffffff).alpha(0.2 * deep))
+    }
+    let light = k.band(if spring { 0 } else { 1 });
+    let mark = Shape::new()
+        .line([4., seat(angle)], [inner - 4., seat(angle)], 6., rune::LineCap::Round, Color::srgb(0).alpha(0.7))
+        .line([5., seat(angle)], [inner - 5., seat(angle)], 3., rune::LineCap::Round, light);
+    let said = if spring { format!("{:+.1} semitonos", value * 2.) } else { format!("{:.0} %", value * 100.) };
+    let step = move |s: &mut Studio, by: f64| {
+        let low = if spring { -1. } else { 0. };
+        s.wheel(which, (s.g.wheels[which] + by).clamp(low, 1.))
+    };
+    area([x, y, w, h])
+        .radius(9.)
+        .fill(Color::srgb(0x08080a))
+        .box_shadow(sunk(1., 4., 0.8))
+        .box_shadow(shine(1., 0.09, false))
+        .key(key)
+        .role("slider")
+        .label(format!("{title} · {said}"))
+        .cursor(rune::Cursor::ResizeNs)
+        .focusable(true)
+        .focus_ring(2., -2., k.tone)
+        .child(
+            area([6., 6., inner, tall])
+                .radius(5.)
+                .clip_rounded(5.)
+                .fill(Color::srgb(0x3a3a40))
+                .child(page(ribs, [0., 0., inner, tall]))
+                .child(area([0., 0., inner, mid]).gradient(Color::srgb(0).alpha(0.75), Color::srgb(0).alpha(0.)))
+                .child(area([0., mid, inner, tall - mid]).gradient(Color::srgb(0).alpha(0.), Color::srgb(0).alpha(0.75)))
+                .child(page(mark, [0., 0., inner, tall])),
+        )
+        .on_key(move |s: &mut Studio, ev: &rune::KeyEvent, tx: &mut Tx| {
+            match ev.key {
+                rune::Key::Up | rune::Key::Right => step(s, 0.05),
+                rune::Key::Down | rune::Key::Left => step(s, -0.05),
+                rune::Key::Home | rune::Key::Backspace => s.wheel(which, 0.),
+                _ => return false,
+            }
+            tx.instant();
+            true
+        })
+        .on_wheel(move |s: &mut Studio, ev, tx| {
+            // The pitch would stay bent: only a hand can let it go.
+            if spring {
+                return false;
+            }
+            step(s, -ev.dy.signum() as f64 * 0.05);
+            tx.instant();
+            true
+        })
+        .on_drag(move |s: &mut Studio, d: &mut Drag, tx: &mut Tx| {
+            tx.instant();
+            if matches!(d.phase, Phase::Down) {
+                d.data = s.g.wheels[which] as f32
+            }
+            let left = matches!(d.phase, Phase::Up) || d.cancelled || d.escaped;
+            if left && spring {
+                return s.wheel(which, 0.);
+            }
+            if d.cancelled || d.escaped {
+                return s.wheel(which, d.data as f64);
+            }
+            if d.clicks >= 2 && left && d.dy.abs() < 3. {
+                return s.wheel(which, 0.);
+            }
+            let moved = -d.dy / (d.h * if spring { 0.42 } else { 0.84 });
+            let low = if spring { -1. } else { 0. };
+            s.wheel(which, (d.data + moved).clamp(low, 1.) as f64)
+        })
+}
