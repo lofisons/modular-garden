@@ -1,0 +1,10 @@
+[package]
+name = "garden-agents"
+version.workspace = true
+edition.workspace = true
+license = "MIT"
+publish = false
+
+[dependencies]
+garden-core = { path = "../core" }
+serde_json = { workspace = true, features = ["preserve_order"] }

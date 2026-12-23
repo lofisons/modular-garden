@@ -319,7 +319,7 @@ export const orders: Record<string, Order> = {
   "drums.set": order({
     about:
       "Write one row of the drums. Its length sets the size of the kit, so keep every row equal.",
-    shape: { row: one(rowIds), steps: beat, swing: maybe(num(0, 60)) },
+    shape: { row: one(rowIds), steps: beat, swing: maybe(num(0, 50)) },
     touches: () => [3],
     run: (p, a) => {
       const kit = kitOf(p);
