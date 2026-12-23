@@ -1,0 +1,132 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! The garden with nobody looking: a quiet clock in real time.
+use crate::{
+    audio, export::{self, Output}, library::{self, Library}, memory,
+    session::{self, Shared, lock},
+};
+use garden_core::{examples::examples, project::{Book, Scene}};
+use serde_json::json;
+use std::{fs, sync::{Arc, Mutex}, thread, time::Duration};
+
+pub fn garden(name: &str) -> (Shared, std::path::PathBuf) {
+    let root = std::env::temp_dir().join(format!("garden-test-{name}-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    let s = session::Session::new(audio::open(true), Library::at(root.clone()));
+    let s = Arc::new(Mutex::new(s));
+    session::clock(s.clone(), || ());
+    (s, root)
+}
+fn wait(ms: u64) {
+    thread::sleep(Duration::from_millis(ms))
+}
+#[test]
+fn plays_remembers_and_undoes() {
+    let (s, root) = garden("play");
+    lock(&s).open(examples()[0].clone());
+    lock(&s).change(|p| p.bpm = 180.);
+    lock(&s).toggle();
+    wait(1600);
+    {
+        let s = lock(&s);
+        assert!(s.running && (16..22).contains(&s.tick), "{}", s.tick);
+        assert!((s.position() - s.tick as f64).abs() < 2.);
+        assert!(s.audio.tape.latest(20000).iter().any(|f| f[0].abs() > 0.001), "nothing sounds");
+        let cut = s.memory.last_bars(4).expect("a bar");
+        assert_eq!(cut.bars, 1);
+        assert!((cut.to - cut.from - 240. / 180.).abs() < 1e-6);
+        let print = s.memory.print(1, 180., Some(&cut)).unwrap();
+        assert!(print.events.iter().all(|e| e.at >= 0. && e.at < 16.));
+        let book = garden_core::project::Book { title: "x".into(), patch: garden_core::music::Patch { print: Some(print), ..s.book.patch.clone() }, scenes: vec![], repeat: false };
+        garden_core::project::decode(&garden_core::project::encode(&book).unwrap()).unwrap();
+        let heard = s.memory.audio(8., Some(&cut)).unwrap();
+        assert!((heard.len() as f64 / 48000. - 240. / 180.).abs() < 0.001);
+    }
+    {
+        let mut s = lock(&s);
+        s.begin();
+        s.change(|p| p.cutoff = 300.);
+        s.change(|p| p.cutoff = 400.);
+        s.end();
+        assert_eq!(s.history.len(), 3);
+        s.undo(false);
+        assert!(s.running, "undo does not stop the music");
+        assert_ne!(s.book.patch.cutoff, 400.);
+        s.undo(true);
+        assert_eq!(s.book.patch.cutoff, 400.);
+        s.begin();
+        s.end();
+        assert_eq!(s.history.len(), 3, "a touch that moves nothing leaves no step");
+        s.stop();
+    }
+    wait(400);
+    let s = lock(&s);
+    assert!(s.audio.tape.latest(4000).iter().all(|f| f[0].abs() < 1e-4), "a tail survived Stop");
+    let (back, warning) = Library::at(root.clone()).restore();
+    assert!(warning.is_none());
+    assert_eq!(back.patch.cutoff, 400.);
+    fs::remove_dir_all(root).unwrap()
+}
+#[test]
+fn plays_a_song_and_cues() {
+    let (s, root) = garden("song");
+    let mut patch = examples()[2].patch.clone();
+    patch.bpm = 180.;
+    let scene = |t: &str, bpm: f64| Scene {
+        title: t.into(), bars: 1, repeats: 1,
+        patch: garden_core::music::Patch { bpm, ..patch.clone() },
+    };
+    let book = Book { title: "s".into(), patch: patch.clone(), scenes: vec![scene("a", 180.), scene("b", 150.)], repeat: false };
+    lock(&s).open(book);
+    lock(&s).arrange(false);
+    wait(400);
+    lock(&s).change(|p| p.bpm = 99.);
+    assert!(lock(&s).status.contains("Detén"));
+    wait(1300);
+    {
+        let s = lock(&s);
+        assert_eq!((s.scene, s.shown().bpm), (1, 150.))
+    }
+    wait(4200);
+    assert!(!lock(&s).running);
+    assert_eq!(lock(&s).status, "Canción terminada.");
+    lock(&s).toggle();
+    lock(&s).cue(1, 4);
+    wait(900);
+    let s = lock(&s);
+    assert_eq!((s.queued, s.book.patch.bpm, s.running), (-1, 150., true));
+    fs::remove_dir_all(root).unwrap()
+}
+#[test]
+fn agents_play_through_the_same_garden() {
+    let (s, root) = garden("agents");
+    let ask = session::ask(s.clone());
+    ask("take_decks", &json!({"dj": "Uno"})).unwrap();
+    let state = ask("start_music", &json!({"dj": "Uno"})).unwrap();
+    assert_eq!(state["transport"]["playing"], true, "{state}");
+    ask("plan", &json!({"dj": "Uno", "atBar": 2, "actions": [{"op": "tempo.set", "bpm": 150}]})).unwrap();
+    wait(5200);
+    let g = lock(&s);
+    let deck = g.deck.as_ref().unwrap();
+    assert_eq!(deck.on_air.as_ref().unwrap().dj, "Uno");
+    assert!(g.library.load(library::AGENTS).is_ok());
+    let log: Vec<_> = deck.log.iter().map(|e| (e.say.clone(), e.failed)).collect();
+    assert!(log.iter().any(|e| e.0.contains("150") && !e.1), "{log:?}");
+    drop(g);
+    fs::remove_dir_all(root).unwrap()
+}
+#[test]
+fn exports_every_format() {
+    let scenes = [Scene { title: "x".into(), bars: 2, repeats: 1, patch: examples()[2].patch.clone() }];
+    let (wav, said) = export::make(&scenes, Output::Wav, false, &|_| ()).unwrap();
+    assert_eq!(&wav[..4], b"RIFF");
+    assert!(said.starts_with("WAV · 2 compases"), "{said}");
+    let (mid, _) = export::make(&scenes, Output::Midi, false, &|_| ()).unwrap();
+    assert_eq!(&mid[..4], b"MThd");
+    let (zip, _) = export::make(&scenes, Output::Stems, false, &|_| ()).unwrap();
+    if let Some(dir) = std::env::var_os("GARDEN_KEEP") {
+        let dir = std::path::PathBuf::from(dir);
+        fs::write(dir.join("x.wav"), wav).unwrap();
+        fs::write(dir.join("x.mid"), mid).unwrap();
+        fs::write(dir.join("x.zip"), zip).unwrap();
+    }
+}

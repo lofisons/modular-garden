@@ -27,23 +27,7 @@ node lab/mg.mjs plan '{"dj":"AME","actions":[{"op":"filter.set","cutoff":600,"ba
 
 ## La aplicación para Windows y Linux
 
-El mismo laboratorio en una ventana propia, con Electron. Es privada y no se publica. No necesita Node ni navegador, el sonido entra sin un clic y nada sale de la computadora.
-
-```sh
-cd lab/standalone
-npm ci
-node build.mjs
-```
-
-`node build.mjs windows` o `node build.mjs linux` arma una sola. Hace falta Node 24 en Linux, `unzip`, ImageMagick, `makensis` y `dpkg-deb`. Los archivos quedan en `lab/dist/windows` y `lab/dist/linux`.
-
-| Archivo              | Para                                                                                                                       |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `…-Setup.exe`        | Windows de 64 bits. Se instala para una sola persona, sin administrador ni firma, así que Windows puede avisar al abrirlo. |
-| `…-amd64.deb`        | Debian, Ubuntu y derivadas.                                                                                                |
-| `…-linux-x64.tar.gz` | Las demás distribuciones. `install.sh` lo pone en la carpeta personal y en el menú. `install.sh --remove` lo quita.        |
-
-La puerta usa siempre 47822, porque la biblioteca pertenece a esa dirección. Desinstalar conserva los jardines en `%APPDATA%` o `~/.config`. **F11** pone la ventana a pantalla completa.
+Es nativa, en Rust y [Rune](https://github.com/anomalyco/rune), y vive en [`native/`](../native/README.md). Tiene el mismo jardín, la misma puerta y la misma vista al aire. No necesita Node ni navegador. Es privada y no se publica. La puerta usa el mismo 47822, así que solo una de las dos puede estar abierta.
 
 ## Hermes
 
@@ -59,7 +43,7 @@ Copia `lab/skill/modular-garden` en la carpeta `skills` de ese perfil. La person
 
 ## Transmitir
 
-OBS puede capturar la ventana y su audio, o abrir `http://127.0.0.1:47822/#aire` como fuente de navegador de 1920 × 1080. En ese caso cierra la otra ventana, porque el jardín suena en una sola. La persona inicia y detiene la emisión. La puerta no conoce claves ni cuentas.
+OBS puede capturar la ventana y su audio, o abrir `http://127.0.0.1:47822/#aire` como fuente de navegador de 1920 × 1080. En ese caso cierra la otra ventana, porque el jardín suena en una sola. La aplicación nativa no sirve esa página: captura su ventana. La persona inicia y detiene la emisión. La puerta no conoce claves ni cuentas.
 
 Deja la ventana visible. Un navegador frena las pestañas ocultas.
 
@@ -79,10 +63,9 @@ Deja la ventana visible. Un navegador frena las pestañas ocultas.
 | `tools.ts`            | Las ocho herramientas que ve el agente.                                                           |
 | `commands.ts`         | Las órdenes musicales. Cada una lleva de un patch a otro y pasa por el lector de `.garden`.       |
 | `deck.ts`             | Turnos, planes por compás, cambios graduales, motivos y bitácora.                                 |
-| `standalone/`         | La ventana de Electron y los instaladores.                                                        |
 | `Desk.tsx`, `Air.tsx` | La franja y la vista al aire.                                                                     |
 
-El instrumento solo aporta `player.conductor`, que pregunta en cada pulso si hay un patch nuevo. `commands.ts` y `deck.ts` no conocen el navegador ni la red. Son la referencia para la versión nativa.
+El instrumento solo aporta `player.conductor`, que pregunta en cada pulso si hay un patch nuevo. `commands.ts` y `deck.ts` no conocen el navegador ni la red. Son la referencia de `native/agents`: un cambio en una de las dos va también en la otra.
 
 ## Comprobar
 

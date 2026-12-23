@@ -1,0 +1,748 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! The garden while it is open: the book, its clock, the memory and whoever
+//! holds the decks. The window and the agents ask for the same things here.
+use crate::{
+    audio::Audio,
+    export::{self, Output},
+    library::{AGENTS, Library, PREVIOUS, millis},
+    memory::Memory,
+    take::Recorder,
+};
+use garden_agents::{
+    deck::{Answer, Deck, Host},
+    door::Ask,
+};
+use garden_core::{
+    examples::{self, SEEDS},
+    music::Patch,
+    project::{Book, Scene, length_of, title_of},
+    roots::{Chord, Garden, Take},
+};
+use garden_engine::{Cmd, Rack, synth::What};
+use serde_json::Value;
+use std::{
+    collections::VecDeque,
+    path::{Path, PathBuf},
+    sync::{Arc, Mutex, MutexGuard, atomic::Ordering::Relaxed},
+    thread,
+    time::{Duration, Instant},
+};
+
+/// How far ahead of the sound the notes are written.
+const AHEAD: f64 = 0.14;
+const HISTORY: usize = 50;
+const LOCKED: &str = "Detén la canción para editar el jardín.";
+
+struct Song {
+    book: Arc<Book>,
+    repeat: bool,
+    section: usize,
+    round: i32,
+}
+#[derive(Clone, Debug)]
+enum Event {
+    Step(i64),
+    Section(i32),
+    Recall(Box<Scene>),
+    Done,
+}
+pub struct Session {
+    pub audio: Audio,
+    pub library: Library,
+    pub book: Arc<Book>,
+    pub history: Vec<Arc<Book>>,
+    pub redo: Vec<Arc<Book>>,
+    gesture: bool,
+    pub rack: Option<Rack>,
+    pub running: bool,
+    /// When the first step of this run sounds.
+    pub started: f64,
+    /// The last note is out and the sound is fading.
+    ending: bool,
+    index: i64,
+    next: f64,
+    /// What sounds: the open book, or a scene of its song.
+    patch: Arc<Patch>,
+    song: Option<Song>,
+    cue: Option<(usize, i64)>,
+    /// What the window must show when it is heard.
+    later: VecDeque<(f64, Event)>,
+    pub tick: i64,
+    pub scene: i32,
+    pub queued: i32,
+    /// The followers alone, while a chord is held and nothing else plays.
+    idle: Option<(f64, i64)>,
+    pub metronome: bool,
+    pub memory: Memory,
+    pub recorder: Option<Recorder>,
+    grid: f64,
+    pub deck: Option<Deck>,
+    pub door: Result<String, String>,
+    pub status: String,
+    pub busy: String,
+    pub palette: String,
+    pub palettes: Vec<String>,
+    pub bars: i32,
+    /// Counts what the window has to draw again.
+    pub version: u64,
+    unsaved: Option<Instant>,
+    /// Only while the sound of this session is the only one on the computer.
+    pub epoch: u64,
+}
+pub type Shared = Arc<Mutex<Session>>;
+pub fn lock(s: &Shared) -> MutexGuard<'_, Session> {
+    // A panic elsewhere must not silence the garden.
+    s.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+impl Session {
+    pub fn new(audio: Audio, library: Library) -> Self {
+        let (book, warning) = library.restore();
+        let book = Arc::new(book);
+        let patch = Arc::new(book.patch.clone());
+        Self {
+            memory: Memory::new(audio.tape.clone()),
+            audio,
+            library,
+            history: vec![],
+            redo: vec![],
+            gesture: false,
+            rack: None,
+            running: false,
+            started: 0.,
+            ending: false,
+            index: 0,
+            next: 0.,
+            song: None,
+            cue: None,
+            later: VecDeque::new(),
+            tick: -1,
+            scene: -1,
+            queued: -1,
+            idle: None,
+            metronome: false,
+            recorder: None,
+            grid: 0.,
+            deck: Some(Deck::new(book.clone())),
+            door: Err("Abriendo la puerta de los agentes.".into()),
+            status: warning.unwrap_or("").into(),
+            busy: String::new(),
+            palette: "lofisons:light".into(),
+            palettes: vec![],
+            bars: length_of(&patch).max(8),
+            version: 0,
+            unsaved: None,
+            epoch: 0,
+            patch,
+            book,
+        }
+    }
+    pub fn now(&self) -> f64 {
+        self.audio.tape.now()
+    }
+    pub fn say(&mut self, text: impl Into<String>) {
+        self.status = text.into();
+        self.version += 1
+    }
+
+    // ---- The clock ----
+
+    /// The rack, awake. A new turn starts with an empty memory.
+    pub fn start(&mut self) -> &mut Rack {
+        if self.rack.is_none() {
+            self.memory.begin();
+            self.rack = Some(Rack::new(self.patch.clone(), self.now(), false))
+        }
+        self.rack.as_mut().unwrap()
+    }
+    fn flush(&mut self) {
+        let Some(rack) = &mut self.rack else { return };
+        for cmd in rack.out.drain(..) {
+            let _ = self.audio.send.send(cmd);
+        }
+        for e in rack.played.drain(..) {
+            self.memory.add(e)
+        }
+        for (key, at) in rack.cut.drain(..) {
+            self.memory.cut(key, at)
+        }
+        if std::mem::take(&mut rack.overload) {
+            self.say("Hay demasiadas voces a la vez. Acorta las notas o baja Release.")
+        }
+    }
+    /// Do something with the sound right now.
+    pub fn touch<T>(&mut self, f: impl FnOnce(&mut Rack, f64) -> T) -> T {
+        let now = self.now();
+        let out = f(self.start(), now);
+        self.flush();
+        out
+    }
+    /// The same, but silence stays silence.
+    pub fn calm(&mut self, f: impl FnOnce(&mut Rack, f64)) {
+        let now = self.now();
+        if let Some(r) = &mut self.rack {
+            f(r, now)
+        }
+        self.flush()
+    }
+    pub fn position(&self) -> f64 {
+        if !self.running || self.index == 0 {
+            return 0.;
+        }
+        (self.index as f64 - (self.next - self.now()) * self.patch.bpm / 15.).max(0.)
+    }
+    fn sound(&mut self, patch: Arc<Patch>, at: f64) {
+        self.patch = patch.clone();
+        if let Some(r) = &mut self.rack {
+            r.update(patch, at)
+        }
+    }
+    pub fn play(&mut self) {
+        self.run(None)
+    }
+    fn run(&mut self, song: Option<Song>) {
+        if self.running {
+            return;
+        }
+        self.start();
+        self.next = self.now() + 0.12;
+        self.started = self.next;
+        self.index = 0;
+        self.running = true;
+        self.ending = false;
+        self.version += 1;
+        if let Some(s) = &song {
+            let first = Arc::new(s.book.scenes[0].patch.clone());
+            self.sound(first, self.next);
+            self.scene = 0
+        }
+        self.song = song;
+        self.pump()
+    }
+    fn conduct(&mut self) {
+        let Some(mut deck) = self.deck.take() else { return };
+        let step = self.index;
+        let changed = deck.beat(self, step);
+        self.deck = Some(deck);
+        if changed {
+            self.sound(Arc::new(self.book.patch.clone()), self.next)
+        }
+    }
+    fn pump(&mut self) {
+        let now = self.now();
+        if !self.running || self.ending {
+            return;
+        }
+        if self.next < now {
+            self.next = now + 0.02
+        }
+        while self.next < now + AHEAD {
+            if let Some((i, quantum)) = self.cue
+                && self.index % quantum == 0
+            {
+                self.cue = None;
+                self.song = None;
+                if let Some(scene) = self.book.scenes.get(i).cloned() {
+                    self.sound(Arc::new(scene.patch.clone()), self.next);
+                    self.index = 0;
+                    self.later.push_back((self.next, Event::Recall(Box::new(scene))))
+                }
+            }
+            if let Some(s) = &mut self.song
+                && self.index == s.book.scenes[s.section].bars as i64 * 16
+            {
+                s.round += 1;
+                if s.round >= s.book.scenes[s.section].repeats {
+                    s.round = 0;
+                    s.section += 1;
+                    if s.section == s.book.scenes.len() {
+                        if !s.repeat {
+                            self.ending = true;
+                            let _ = self.audio.send.send(Cmd { at: self.next + 0.75, what: What::Fade(0.26) });
+                            self.later.push_back((self.next + 2.5, Event::Done));
+                            break;
+                        }
+                        s.section = 0
+                    }
+                    let which = s.section;
+                    let patch = Arc::new(s.book.scenes[which].patch.clone());
+                    self.sound(patch, self.next);
+                    self.later.push_back((self.next, Event::Section(which as i32)))
+                }
+                self.index = 0
+            }
+            if self.song.is_none() && self.index % 4 == 0 {
+                self.conduct()
+            }
+            let (i, at, step) = (self.index, self.next, 15. / self.patch.bpm);
+            self.index += 1;
+            let rack = self.rack.as_mut().unwrap();
+            if self.metronome && i % 4 == 0 {
+                rack.click(at, i % 16 == 0)
+            }
+            self.memory.pulse(i, at, step);
+            rack.schedule(i, at, now, false);
+            self.later.push_back((at, Event::Step(i)));
+            self.next += step
+        }
+        self.flush()
+    }
+    /// Called some hundred times a second, whatever the window is doing.
+    pub fn pulse(&mut self) {
+        self.pump();
+        let now = self.now();
+        if let Some((mut next, mut step)) = self.idle
+            && !self.running
+            && self.rack.is_some()
+        {
+            next = next.max(now);
+            while next < now + 0.045 {
+                self.rack.as_mut().unwrap().schedule(step, next, now, true);
+                step += 1;
+                next += 15. / self.patch.bpm
+            }
+            self.idle = Some((next, step));
+            self.flush()
+        }
+        while self.later.front().is_some_and(|e| e.0 <= now) {
+            let (_, event) = self.later.pop_front().unwrap();
+            self.version += 1;
+            match event {
+                Event::Step(i) => self.tick = i,
+                Event::Section(i) => self.scene = i,
+                Event::Recall(s) => {
+                    self.queued = -1;
+                    self.scene = -1;
+                    self.edit(|b| b.patch = s.patch.clone());
+                    self.say(format!("Escena · {}", s.title))
+                }
+                Event::Done => {
+                    self.stop();
+                    self.say("Canción terminada.");
+                    break;
+                }
+            }
+        }
+        if let Some(r) = &self.recorder
+            && r.full(now)
+        {
+            self.finish_take()
+        }
+    }
+    /// The followers keep turning under a held chord.
+    pub fn idle(&mut self, on: bool) {
+        if on != self.idle.is_some() {
+            self.idle = on.then_some((self.now(), 0))
+        }
+    }
+    pub fn stop(&mut self) {
+        self.seal();
+        self.cue = None;
+        self.song = None;
+        self.later.clear();
+        self.idle = None;
+        self.memory.close();
+        self.flush();
+        if self.rack.take().is_some() {
+            let _ = self.audio.send.send(Cmd { at: self.now(), what: What::Hush });
+        }
+        let was = self.running;
+        self.running = false;
+        self.ending = false;
+        self.index = 0;
+        self.tick = -1;
+        self.queued = -1;
+        self.scene = -1;
+        self.patch = Arc::new(self.book.patch.clone());
+        self.version += 1;
+        if was && let Some(mut deck) = self.deck.take() {
+            deck.restarted(self);
+            self.deck = Some(deck)
+        }
+    }
+    pub fn toggle(&mut self) {
+        if self.running { self.stop() } else { self.play() }
+    }
+
+    // ---- The book ----
+
+    /// What the window shows: the open garden, or the scene that sounds.
+    pub fn shown(&self) -> &Patch {
+        self.book.scenes.get(self.scene as usize).map_or(&self.book.patch, |s| &s.patch)
+    }
+    fn remember(&mut self) {
+        if self.history.len() >= HISTORY {
+            self.history.remove(0);
+        }
+        self.history.push(self.book.clone());
+        self.redo.clear()
+    }
+    fn set(&mut self, book: Arc<Book>) {
+        self.book = book;
+        self.unsaved = Some(Instant::now());
+        self.version += 1;
+        self.bars = self.bars.max(length_of(&self.book.patch))
+    }
+    fn commit(&mut self, book: Book) {
+        let same = book.patch == self.book.patch;
+        self.set(Arc::new(book));
+        if !same || self.scene < 0 && *self.patch != self.book.patch {
+            let now = self.now();
+            self.sound(Arc::new(self.book.patch.clone()), now);
+            self.flush()
+        }
+        if let Some(mut deck) = self.deck.take() {
+            deck.see(self);
+            self.deck = Some(deck)
+        }
+    }
+    /// A finger goes down on a control: the whole gesture is one step back.
+    pub fn begin(&mut self) {
+        if !self.gesture {
+            self.remember();
+            self.gesture = true
+        }
+    }
+    pub fn end(&mut self) {
+        if std::mem::take(&mut self.gesture) && self.history.last().is_some_and(|b| **b == *self.book) {
+            // Nothing moved in the end.
+            self.history.pop();
+            self.version += 1
+        }
+    }
+    pub fn edit(&mut self, f: impl FnOnce(&mut Book)) {
+        if self.scene >= 0 {
+            return self.say(LOCKED);
+        }
+        let mut book = (*self.book).clone();
+        f(&mut book);
+        if book == *self.book {
+            return;
+        }
+        if !self.gesture {
+            self.remember()
+        }
+        if book.scenes != self.book.scenes && self.queued >= 0 {
+            self.queued = -1;
+            self.cue = None
+        }
+        self.commit(book);
+        self.status.clear()
+    }
+    pub fn change(&mut self, f: impl FnOnce(&mut Patch)) {
+        self.edit(|b| f(&mut b.patch))
+    }
+    /// An edit that may refuse, and says why.
+    pub fn attempt(&mut self, f: impl FnOnce(&mut Patch) -> Result<(), String>) -> bool {
+        let mut patch = self.book.patch.clone();
+        match f(&mut patch) {
+            Ok(()) => {
+                self.change(|p| *p = patch);
+                true
+            }
+            Err(e) => {
+                self.say(e);
+                false
+            }
+        }
+    }
+    pub fn undo(&mut self, again: bool) {
+        if self.recorder.is_some() {
+            return;
+        }
+        let Some(target) = (if again { self.redo.pop() } else { self.history.pop() }) else { return };
+        if self.scene >= 0 || self.queued >= 0 {
+            self.stop()
+        }
+        self.gesture = false;
+        if again { &mut self.history } else { &mut self.redo }.push(self.book.clone());
+        self.commit((*target).clone());
+        self.epoch += 1;
+        self.say(if again { "Cambio recuperado" } else { "Cambio deshecho" })
+    }
+    pub fn open(&mut self, book: Book) {
+        self.stop();
+        self.gesture = false;
+        let before = self.book.clone();
+        let untouched = *before == Book::default() || examples::examples().contains(&before);
+        let kept = *before == book || untouched || self.library.put(&before, Some(PREVIOUS)).is_ok();
+        self.remember();
+        let title = book.title.clone();
+        self.bars = length_of(&book.patch);
+        self.commit(book);
+        self.epoch += 1;
+        self.say(if kept {
+            format!("Abierto · {title} · pulsa Tocar")
+        } else {
+            "No pude guardar el respaldo local. Deshacer recupera la sesión anterior.".into()
+        })
+    }
+    /// What has to reach the disk, a moment after the last change.
+    pub fn due(&mut self, at_once: bool) -> Option<Arc<Book>> {
+        let ripe = self.unsaved.is_some_and(|t| at_once || t.elapsed() > Duration::from_millis(180));
+        ripe.then(|| {
+            self.unsaved = None;
+            self.book.clone()
+        })
+    }
+
+    // ---- Song and scenes ----
+
+    pub fn arrange(&mut self, once: bool) {
+        if self.scene >= 0 {
+            return self.stop();
+        }
+        self.stop();
+        if self.book.scenes.is_empty() {
+            return;
+        }
+        let book = self.book.clone();
+        let repeat = book.repeat && !once;
+        self.run(Some(Song { book, repeat, section: 0, round: 0 }))
+    }
+    pub fn cue(&mut self, i: usize, quantum: i64) {
+        if self.queued == i as i32 {
+            self.queued = -1;
+            self.cue = None;
+            self.version += 1;
+            return;
+        }
+        let Some(scene) = self.book.scenes.get(i).cloned() else { return };
+        if self.running {
+            self.cue = Some((i, quantum));
+            self.queued = i as i32;
+            self.version += 1
+        } else {
+            self.edit(|b| b.patch = scene.patch.clone());
+            self.say(format!("Escena · {}", scene.title))
+        }
+    }
+
+    // ---- Playing by hand ----
+
+    pub fn perform(&mut self, chord: Option<Chord>, bass: Option<i32>, velocity: f64, garden: Option<&Garden>) {
+        if chord.is_some() {
+            self.start();
+        }
+        let now = self.now();
+        if self.rack.is_some()
+            && let Some(r) = &mut self.recorder
+        {
+            r.play(now, chord.clone().map(|c| Chord { bass, velocity: Some(velocity), ..c }))
+        }
+        self.calm(|r, now| r.perform(chord, bass, velocity, garden, now));
+        self.version += 1
+    }
+    pub fn record(&mut self, grid: f64, layer: Option<Take>) {
+        self.start();
+        self.grid = grid;
+        self.recorder = Some(Recorder::new(self.patch.bpm, layer, self.position(), self.now()));
+        self.say("Esperando el primer acorde")
+    }
+    pub fn finish_take(&mut self) {
+        let Some(r) = self.recorder.take() else { return };
+        match r.finish(self.now(), self.grid) {
+            Some(take) => {
+                let said = format!("{} acordes guardados", take.events.len());
+                self.change(|p| {
+                    let g = p.roots_mut();
+                    g.take = Some(take);
+                    g.use_take = true
+                });
+                self.say(said)
+            }
+            None => self.say("Toma vacía · se conservó la anterior"),
+        }
+    }
+    /// Leaving in the middle of a take keeps it.
+    pub fn seal(&mut self) {
+        if self.recorder.as_ref().is_some_and(|r| !r.ready()) {
+            self.finish_take()
+        }
+        self.recorder = None
+    }
+
+    // ---- Agents ----
+
+    pub fn lend(&mut self, open: bool) {
+        self.with_deck(|d, h| d.lend(h, open))
+    }
+    pub fn dismiss(&mut self) {
+        self.with_deck(|d, h| d.dismiss(h))
+    }
+    fn with_deck<T: Default>(&mut self, f: impl FnOnce(&mut Deck, &mut Self) -> T) -> T {
+        let Some(mut deck) = self.deck.take() else { return T::default() };
+        let out = f(&mut deck, self);
+        self.deck = Some(deck);
+        self.version += 1;
+        out
+    }
+}
+impl Host for Session {
+    fn now(&self) -> u64 {
+        millis()
+    }
+    fn book(&self) -> Arc<Book> {
+        self.book.clone()
+    }
+    fn adopt(&mut self, book: Arc<Book>, undoable: bool) {
+        if undoable {
+            self.remember()
+        }
+        self.set(book)
+    }
+    fn playing(&self) -> bool {
+        self.running
+    }
+    fn song(&self) -> bool {
+        self.scene >= 0
+    }
+    fn position(&self) -> f64 {
+        Session::position(self)
+    }
+    fn start(&mut self) {
+        self.play()
+    }
+    fn audio(&self) -> &'static str {
+        match (self.rack.is_some(), self.audio.heard.load(Relaxed)) {
+            (false, _) => "off",
+            (true, true) => "running",
+            (true, false) => "no sound device: the music goes on, but nobody hears it",
+        }
+    }
+    fn level(&self) -> Option<f64> {
+        self.rack.as_ref()?;
+        let tape = &self.audio.tape;
+        let wave = tape.latest(2048);
+        let sum: f64 = wave.iter().map(|f| ((f[0] + f[1]) as f64 / 2.).powi(2)).sum();
+        Some((10. * (sum / 2048. + 1e-9).log10()).max(-80.))
+    }
+    fn palettes(&self) -> Vec<String> {
+        self.palettes.clone()
+    }
+    fn palette(&mut self, name: &str) {
+        self.palette = name.into();
+        self.version += 1
+    }
+    fn seed(&self, name: &str) -> Result<Book, String> {
+        let low = name.to_lowercase();
+        let known = SEEDS.iter().position(|s| *s == low);
+        let mut examples: Vec<Book> = examples::examples().into();
+        if let Some(i) = known.or_else(|| examples.iter().position(|b| b.title.to_lowercase() == low)) {
+            return Ok(examples.swap_remove(i));
+        }
+        let all = self.library.list();
+        match all.iter().find(|e| e.title.to_lowercase() == low) {
+            Some(e) => self.library.load(&e.id),
+            None => {
+                let names: Vec<_> = all.iter().take(20).map(|e| e.title.as_str()).collect();
+                let names = if names.is_empty() { "nothing saved yet".into() } else { names.join(", ") };
+                Err(format!("No garden called {name}. There is {} and: {names}", SEEDS.join(", ")))
+            }
+        }
+    }
+    fn save(&mut self, book: &Book) -> Result<(), String> {
+        self.version += 1;
+        self.library.put(book, None)
+    }
+    fn back(&mut self, book: &Book) -> Result<(), String> {
+        self.library.put(&Book { title: "Antes de los agentes".into(), ..book.clone() }, Some(AGENTS))
+    }
+}
+
+/// Keeps the music going and the disk up to date, apart from the window.
+pub fn clock(shared: Shared, wake: impl Fn() + Send + 'static) {
+    let run = move || {
+        let (mut seen, mut warned) = (0, false);
+        loop {
+            thread::sleep(Duration::from_millis(8));
+            let (version, due, library) = {
+                let mut s = lock(&shared);
+                s.pulse();
+                (s.version, s.due(false), s.library.clone())
+            };
+            if let Some(book) = due {
+                let bad = library.autosave(&book).is_err();
+                if bad && !warned {
+                    lock(&shared).say("Guarda una copia .garden. No se pudo escribir el autoguardado.")
+                }
+                warned = bad
+            }
+            if version != seen {
+                seen = version;
+                wake()
+            }
+        }
+    };
+    let _ = thread::Builder::new().name("clock".into()).spawn(run);
+}
+/// What the door calls. Waits happen here, with the garden free.
+pub fn ask(shared: Shared) -> Arc<Ask> {
+    Arc::new(move |name: &str, args: &Value| {
+        let deck_call = |f: &mut dyn FnMut(&mut Deck, &mut Session) -> Result<Answer, String>| {
+            let mut s = lock(&shared);
+            let mut deck = s.deck.take().ok_or("The garden is closing.")?;
+            let out = f(&mut deck, &mut s);
+            s.deck = Some(deck);
+            s.version += 1;
+            out
+        };
+        match deck_call(&mut |d, h| d.call(h, name, args))? {
+            Answer::Done(v) => Ok(v),
+            Answer::Settle(dj) => {
+                thread::sleep(Duration::from_millis(260));
+                match deck_call(&mut |d, h| Ok(Answer::Done(d.state(h, Some(&dj)))))? {
+                    Answer::Done(v) => Ok(v),
+                    _ => unreachable!(),
+                }
+            }
+            Answer::Wait(w) => loop {
+                thread::sleep(Duration::from_millis(60));
+                let mut s = lock(&shared);
+                let Some(mut deck) = s.deck.take() else { return Err("The garden is closing.".into()) };
+                let come = deck.ready(&*s, &w);
+                s.deck = Some(deck);
+                if let Some(v) = come {
+                    return Ok(v);
+                }
+            },
+        }
+    })
+}
+/// Work that takes a while happens out of the way.
+pub fn aside(shared: &Shared, label: &str, work: impl FnOnce(&Shared) -> Result<String, String> + Send + 'static) {
+    {
+        let mut s = lock(shared);
+        if !s.busy.is_empty() {
+            return;
+        }
+        s.busy = label.into();
+        s.version += 1
+    }
+    let shared = shared.clone();
+    thread::spawn(move || {
+        let out = work(&shared);
+        let mut s = lock(&shared);
+        s.busy.clear();
+        s.say(out.unwrap_or_else(|e| e))
+    });
+}
+pub fn save_music(shared: &Shared, scenes: Vec<Scene>, as_: Output, loud: bool, path: PathBuf) {
+    aside(shared, "Render…", move |shared| {
+        let progress = |text: String| {
+            let mut s = lock(shared);
+            s.busy = text;
+            s.version += 1
+        };
+        let (data, said) = export::make(&scenes, as_, loud, &progress)?;
+        save_file(&path, &data)?;
+        Ok(said)
+    })
+}
+pub fn save_file(path: &Path, data: &[u8]) -> Result<(), String> {
+    crate::library::write(path, data)
+}
+/// A name to offer for a file.
+pub fn file_name(title: &str, bpm: f64, ending: &str) -> String {
+    format!("{}-{bpm}bpm.{ending}", title_of(title))
+}

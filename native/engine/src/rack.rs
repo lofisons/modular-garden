@@ -141,6 +141,11 @@ impl Rack {
             self.say(now, What::Set(k, v as f32));
         }
     }
+    /// The cutoff in hertz and the echo in percent, with all that moves them.
+    pub fn colour(&self) -> (f64, f64) {
+        let m = modulation(&self.patch, self.beat, false, self.active.as_ref(), self.hand);
+        (m.cutoff, m.echo)
+    }
     #[allow(clippy::too_many_arguments)]
     fn sound(
         &mut self,

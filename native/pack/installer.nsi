@@ -37,8 +37,9 @@ VIAddVersionKey "LegalCopyright" "lofisons"
 Section
   !insertmacro CLOSED
   SetOutPath "$INSTDIR"
-  ; Only what this installer made: never the whole folder that was chosen.
-  RMDir /r "$INSTDIR\resources\app"
+  ; The first edition ran on Electron. Its own uninstaller knows its files.
+  IfFileExists "$INSTDIR\resources\app\main.js" 0 +2
+  ExecWait '"$INSTDIR\Desinstalar.exe" /S _?=$INSTDIR'
   File /r "${APP}/*"
   WriteUninstaller "$INSTDIR\Desinstalar.exe"
   CreateShortcut "$SMPROGRAMS\${NAME}.lnk" "$INSTDIR\${NAME}.exe"

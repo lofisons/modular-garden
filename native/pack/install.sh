@@ -1,11 +1,11 @@
 #!/bin/sh
 # Installs Modular Garden for this person only, without root.
 #   ./install.sh            install or update
-#   ./install.sh --remove   take it out. The gardens stay in ~/.config/Modular Garden
+#   ./install.sh --remove   take it out. The gardens stay in ~/.local/share/modular-garden
 set -eu
 data="${XDG_DATA_HOME:-$HOME/.local/share}"
 target="$data/modular-garden-app"
-entry="$data/applications/modular-garden.desktop"
+entry="$data/applications/com.lofisons.modulargarden.desktop"
 link="$HOME/.local/bin/modular-garden"
 here="$(cd "$(dirname "$0")" && pwd)"
 
@@ -19,6 +19,7 @@ if [ "$here" = "$target" ]; then
   echo "Ya está instalado aquí. Ejecuta el install.sh de la carpeta nueva." >&2
   exit 1
 fi
+rm -f "$data/applications/modular-garden.desktop" # from the first edition
 mkdir -p "$data/applications" "$HOME/.local/bin"
 rm -rf "$target.new"
 cp -R "$here" "$target.new"
@@ -31,9 +32,9 @@ Type=Application
 Name=Modular Garden
 Comment=Sintetizador y jardín de música
 Exec="$target/modular-garden"
-Icon=$target/resources/app/garden.png
+Icon=$target/modular-garden.png
 Categories=AudioVideo;Audio;Music;
-StartupWMClass=modular-garden
+StartupWMClass=com.lofisons.modulargarden
 Terminal=false
 END
 echo "Listo. Abre Modular Garden desde tu menú o con: $link"

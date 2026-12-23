@@ -1,0 +1,284 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! What is around every page: the title, the transport, notices and the foot.
+use crate::{
+    app::*,
+    controls::{self, Range},
+    drums, garden, grow, kinu,
+    kit::*,
+    live,
+    parts::{Item, menu, words},
+    seeds, shelf, sound,
+};
+use garden_core::{
+    music::{NOTES, Scale, presets},
+    project::RELEASE,
+};
+use rune::{Align, Color, Cx, El, Family, Key, KeyEvent, ScrollSpec, TextStyle, Tx, el, row, text};
+
+pub const DELA: Family = Family::Named("Dela Gothic One");
+/// The room between racks.
+pub const GAP: f32 = 13.;
+
+pub fn view(s: &Studio, cx: &mut Cx<Studio>) -> El {
+    let (w, h) = cx.window_size();
+    if let Some(air) = &s.air {
+        return air.view(s, w, h, cx.system_reduced_motion()).key("root").on_key_up(key_up);
+    }
+    let k = Kit::new(&s.finish, cx.system_increased_contrast(), cx.system_reduced_motion());
+    let wide = (w - 48.).clamp(1080., 1440.);
+    let left = ((w - wide) / 2.).max(0.).round();
+    let mut b = area([0., 0., w, h]).fill(k.base).clip_rounded(0.);
+    b = b.child(area([left, 12., wide, 48.]).children(header(s, k, wide)));
+    let mut top = 68.;
+    let (shelf, tall) = shelf::view(s, k, wide);
+    b = b.child(shelf.absolute(left, top));
+    top += tall + GAP;
+    b = b.child(transport(s, k, wide).absolute(left, top));
+    top += 58. + GAP;
+    if let Some((panel, tall)) = crate::hands::panel(s, k, wide) {
+        b = b.child(panel.absolute(left, top));
+        top += tall + GAP
+    }
+    for e in notices(s, k, wide) {
+        b = b.child(e.absolute(left, top));
+        top += 46. + 9.
+    }
+    let foot = 44.;
+    let (page, long) = match s.page {
+        Page::Bloom => live::view(s, k, wide),
+        Page::Garden => garden::view(s, k, wide),
+        Page::Drums => drums::view(s, k, wide),
+        Page::Sound => sound::view(s, k, wide),
+        Page::Grow => grow::view(s, k, wide),
+        Page::Seeds => seeds::view(s, k, wide),
+    };
+    let room = (h - top - foot).max(80.);
+    // A song shows its panels, but nobody may turn them until it ends.
+    let page = page.size(wide, long).absolute(left, 1.);
+    let page = if s.locked() && s.page != Page::Seeds {
+        page.opacity(0.72).child(area([0., 0., wide, long]).on_press(|_: &mut Studio, _: &mut Tx| ()))
+    } else {
+        page
+    };
+    b = b.child(
+        area([0., top - 1., w, room]).child(
+            el().key(format!("scroll-{}", s.page as usize))
+                .size(w, room)
+                .scroll(ScrollSpec::default())
+                .scroll_edge_fade(10.)
+                .child(el().size(w, long + 6.).child(page)),
+        ),
+    );
+    b = b.child(footer(s, k, wide).absolute(left, h - foot + 4.));
+    b = b.children(grain(k, w, h).map(|e| e.inert()));
+    b = b.children(modal(s, k, w, h));
+    b = b.children(menu(s, k));
+    // Space is for the music, whatever button was used last.
+    b.key("root").on_key_up(key_up).on_key_preview(|s: &mut Studio, ev: &KeyEvent, tx: &mut Tx| {
+        let space = ev.key == Key::Text(" ".into()) && !tx.text_focused() && s.menu.is_none() && s.modal == Modal::None;
+        space && key(s, ev, tx)
+    })
+}
+fn notices(s: &Studio, k: Kit, w: f32) -> Vec<El> {
+    let mut all = vec![];
+    if !s.g.heard && s.g.awake {
+        let said = "No hay salida de sonido. El jardín sigue tocando y volverá a oírse cuando conectes una.";
+        all.push(notice(k, w, said, vec![]))
+    }
+    if let Some(scene) = s.g.book.scenes.get(s.g.scene as usize) {
+        let said = format!("CANCIÓN · {} · Detén la canción para volver a editar tu sesión.", scene.title);
+        all.push(notice(k, w, &said, vec![]))
+    }
+    if let Some(print) = &s.p().print {
+        let mut acts = vec![];
+        if s.page != Page::Garden {
+            acts.push(k.push("print-edit", "", "Editar en piano roll", Look::Plain, false, |s, _| {
+                s.garden.roll = true;
+                s.go(Page::Garden)
+            }))
+        }
+        let back = |s: &mut Studio, _: &mut Tx| s.change(|p| p.print = None);
+        acts.push(k.push("print-off", "", "Volver al patrón", Look::Plain, s.locked(), back));
+        let said = format!("Cosecha · {} notas · el patrón queda en pausa", print.events.len());
+        all.push(notice(k, w, &said, acts))
+    }
+    all
+}
+fn notice(k: Kit, w: f32, said: &str, acts: Vec<El>) -> El {
+    k.plane(el().size(w, 46.), Plane::Inset, 12.).child(
+        row()
+            .size(w, 46.)
+            .px(16.)
+            .gap(9.)
+            .items_center()
+            .child(words(said.to_owned(), 13., 480., k.ink).truncate().shrink().grow(1.))
+            .children(acts),
+    )
+}
+fn header(s: &Studio, k: Kit, w: f32) -> Vec<El> {
+    let dela = |v: &str, size: f32, c: Color| text(v.to_owned()).font(TextStyle::new(size, 400.).family(DELA)).color(c);
+    let mut tabs = row().h(34.).px(3.).py(3.).gap(2.).items_center();
+    for p in Page::ALL {
+        tabs = tabs.child(k.pick(&format!("page-{}", p as usize), p.name(), s.page == p, move |s, _| s.go(p)))
+    }
+    let bars = s.g.bars;
+    let list = move |_: &Studio| (1..=32).map(|n| Item::new(format!("{n} comp.")).on(n == bars)).collect();
+    let busy = !s.g.busy.is_empty();
+    let said = if busy { s.g.busy.clone() } else { "↓ WAV".into() };
+    vec![
+        dela("Modular Garden", 21., k.ink).absolute(0., 0.),
+        dela("モジュラーガーデン", 9., k.muted).absolute(1., 30.),
+        row().size(w - 460., 44.).center().child(k.plane(tabs, Plane::Inset, 10.)).absolute(210., 0.),
+        k.select("bars", "Compases para exportar", format!("{bars} comp."), [w - 246., 5., 104., 34.], list, |s, _, i| {
+            s.with(|g| g.bars = i as i32 + 1)
+        }),
+        k.button("wav", said, [w - 134., 5., 134., 34.], busy, |s, tx| {
+            if s.g.busy.is_empty() {
+                s.save_wav(tx)
+            }
+        }),
+    ]
+}
+/// A list inside a line of controls, with its word in front.
+#[allow(clippy::too_many_arguments)]
+pub fn pick_in(
+    k: Kit,
+    key: &str,
+    word: &str,
+    name: &str,
+    value: &str,
+    w: f32,
+    items: Vec<String>,
+    off: bool,
+    act: impl Fn(&mut Studio, usize) + 'static,
+) -> El {
+    let on = items.iter().position(|i| i == value);
+    let list = move |_: &Studio| items.iter().enumerate().map(|(i, n)| Item::new(n.clone()).on(on == Some(i))).collect();
+    let e = el().size(w, 34.).child(k.select(key, name, value, [0., 0., w, 34.], list, move |s, _, i| act(s, i)));
+    let e = if off { e.disabled(true).opacity(0.45) } else { e };
+    let e = row().gap(8.).items_center().child(e);
+    if word.is_empty() { e } else { row().gap(8.).items_center().child(words(word.to_owned(), 13., 450., k.muted)).child(e) }
+}
+fn transport(s: &Studio, k: Kit, w: f32) -> El {
+    let p = s.p();
+    let off = s.locked();
+    let known = p.kit.is_none() && p.garden.is_none() && p.print.is_none();
+    let preset = known.then(|| presets().into_iter().find(|x| x.1 == *p).map(|x| x.0)).flatten();
+    let all = |v: &[&str]| v.iter().map(|n| n.to_string()).collect::<Vec<_>>();
+    let tick = s.g.tick.max(0);
+    let play = if s.g.running { "■ Detener" } else { "▶ Tocar" };
+    let bpm = Range::patch(p.bpm, [48., 180.], 78., |p, v| p.bpm = v.round());
+    let tempo = k.figure_box("bpm", "", format!("{}", p.bpm), [0., 0., 62., 34.], move |s, tx| {
+        controls::typed(s, "Tempo", bpm.clone(), tx)
+    });
+    let tempo = el().size(62., 34.).child(tempo);
+    let patches = pick_in(k, "patch", "Patch", "Patch", preset.unwrap_or("Personalizado"), 160., presets().iter().map(|p| p.0.to_owned()).collect(), off, |s, i| {
+        let patch = presets()[i].1.clone();
+        s.with(|g| {
+            g.seal();
+            g.change(|p| *p = patch)
+        })
+    });
+    let roots = pick_in(k, "tonic", "Raíz", "Raíz", NOTES[p.root as usize % 12], 66., all(&NOTES), off, |s, i| {
+        s.change(|p| p.root = i as i32)
+    });
+    let scales: Vec<_> = Scale::ALL.iter().map(|n| n.name().to_owned()).collect();
+    let scales = pick_in(k, "scale", "Escala", "Escala", p.scale.name(), 124., scales, off, |s, i| {
+        s.change(|p| p.scale = Scale::ALL[i])
+    });
+    let count = area([0., 0., 122., 36.]).child(
+        k.glass([0., 0., 122., 36.]).child(
+            text(format!("{:03} · {:02}", tick / 16 + 1, tick % 16 + 1))
+                .font(TextStyle::new(17., 500.).family(FIGURES))
+                .color(k.band(0))
+                .size(122., 36.)
+                .align_y(Align::Center)
+                .pl(16.)
+                .key("count"),
+        ),
+    );
+    let line = row()
+        .size(w - 28. - 136., 58.)
+        .gap(14.)
+        .items_center()
+        .child(el().size(104., 40.).child(k.primary("play", play, [0., 0., 104., 40.], |s, _| s.with(|g| g.toggle()))))
+        .child(patches)
+        .child(roots)
+        .child(scales)
+        .child(
+            row()
+                .gap(8.)
+                .items_center()
+                .child(words("BPM", 13., 450., k.muted))
+                .child(if off { tempo.disabled(true).opacity(0.45) } else { tempo }),
+        )
+        .child(
+            row()
+                .gap(4.)
+                .child(k.push("undo", "undo", "", Look::Quiet, !s.g.undo || off, |s, _| s.with(|g| g.undo(false))).help("Deshacer · Ctrl Z"))
+                .child(k.push("redo", "redo", "", Look::Quiet, !s.g.redo || off, |s, _| s.with(|g| g.undo(true))).help("Rehacer · Ctrl Mayús Z")),
+        )
+        .child(crate::hands::button(s, k));
+    k.rack([0., 0., w, 58.], "").child(line.absolute(14., 0.)).child(count.absolute(w - 136., 11.))
+}
+fn footer(s: &Studio, k: Kit, w: f32) -> El {
+    let said = if s.g.status.is_empty() { s.page.guide().to_owned() } else { s.g.status.clone() };
+    let mut looks = row().h(30.).px(3.).py(3.).gap(2.).items_center();
+    for p in kinu::palettes() {
+        looks = looks.child(k.pick(&format!("look-{}", p.id), p.name, s.finish == p.id, move |s, _| {
+            s.finish = p.id.into();
+            s.keep()
+        }))
+    }
+    row()
+        .size(w, 34.)
+        .gap(14.)
+        .items_center()
+        .child(words(said, 12.5, 440., k.muted).truncate().shrink().grow(1.).key("status"))
+        .child(k.plane(looks, Plane::Inset, 9.))
+        .child(text(format!("RUNE / {RELEASE}")).font(TextStyle::new(11., 450.).family(FIGURES)).color(k.muted))
+}
+fn modal(s: &Studio, k: Kit, w: f32, h: f32) -> Option<El> {
+    let shut = |s: &mut Studio, tx: &mut Tx| {
+        s.modal = Modal::None;
+        tx.instant()
+    };
+    let (title, hint) = match s.modal {
+        Modal::None => return None,
+        Modal::Value => {
+            let (name, a) = s.typing.as_ref()?;
+            (name.clone(), format!("Entre {} y {}", a.min, a.max))
+        }
+        Modal::Scene(_) => ("Nombre de la escena".into(), "Hasta 48 letras".into()),
+        Modal::Remove(i) => {
+            let name = s.seeds.entries.get(i)?.title.clone();
+            ("Borrar copia".into(), format!("«{name}» se borra de este equipo. Esto no se puede deshacer."))
+        }
+    };
+    let asks = matches!(s.modal, Modal::Remove(_));
+    let mut b = k
+        .plane(area([(w - 380.) / 2., (h - 190.) / 2., 380., 190.]), Plane::Floating, kinu::RADIUS_RACK)
+        .role("dialog")
+        .label(title.clone())
+        .child(k.loud(title, [22., 16., 330., 26.], 17.));
+    b = if asks {
+        b.child(k.story(hint, [22., 54., 336., 60.], 13.))
+    } else {
+        b.child(k.field("field", &s.field, &hint, [22., 58., 336., 38.], |s| &mut s.field))
+            .child(k.cap(hint, [24., 102., 330., 18.]))
+    };
+    let yes = if asks { "Borrar" } else { "Aplicar" };
+    b = b
+        .child(k.button("modal-no", "Cancelar", [152., 138., 98., 34.], false, shut))
+        .child(k.primary("modal-yes", yes, [260., 138., 98., 34.], |s, _| answer(s)));
+    let keys = |s: &mut Studio, ev: &KeyEvent, tx: &mut Tx| {
+        match ev.key {
+            Key::Enter => answer(s),
+            Key::Escape => s.modal = Modal::None,
+            _ => return false,
+        }
+        tx.instant();
+        true
+    };
+    Some(area([0., 0., w, h]).fill(Color::srgb(0).alpha(0.55)).modal_tx(true, shut).key_layer(keys).child(b))
+}

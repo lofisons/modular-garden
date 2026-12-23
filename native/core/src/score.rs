@@ -75,7 +75,8 @@ pub fn variation(p: &Patch, group: i64, next: i64) -> Vec<i32> {
     }
     steps
 }
-fn signal(p: &Patch, tick: i64, link: &Link, kick: bool, chord: Option<&Chord>) -> f64 {
+/// What a source is worth at a step, from -1 to 1.
+pub fn signal(p: &Patch, tick: i64, link: &Link, kick: bool, chord: Option<&Chord>) -> f64 {
     let u = tick as f64 / link.period as f64;
     match link.source {
         Source::Orbit => (2. * std::f64::consts::PI * u).sin(),
