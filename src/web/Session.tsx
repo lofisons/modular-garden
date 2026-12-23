@@ -1,3 +1,4 @@
+import { language, tr } from "../language";
 import { useEffect, useState, useRef, type ChangeEvent } from "react";
 import { Checkbox } from "../components/lofisounds/react/ui/choices";
 import { Button } from "../components/lofisounds/react/ui/keys";
@@ -47,7 +48,7 @@ type Props = PanelProps & {
   setBars: (n: number) => void;
 };
 const error = (e: unknown) =>
-  e instanceof Error ? e.message : "No se pudo completar la operación.";
+  e instanceof Error ? e.message : tr("No se pudo completar la operación.");
 const time = (seconds: number) =>
   Math.floor(seconds / 60) +
   ":" +
@@ -69,7 +70,7 @@ function Library({ book, open, festive, edit, say }: Props) {
     listBooks()
       .then(setEntries)
       .catch(() =>
-        report("Tu navegador no permite biblioteca local. Usa .garden."),
+        report(tr("Tu navegador no permite biblioteca local. Usa .garden.")),
       );
   useEffect(() => {
     void refresh();
@@ -87,7 +88,7 @@ function Library({ book, open, festive, edit, say }: Props) {
       report("");
       open(seed);
     } catch {
-      report("Archivo inválido o incompatible. Se conserva la sesión actual.");
+      report(tr("Archivo inválido o incompatible. Se conserva la sesión actual."));
     }
   }
   async function share() {
@@ -97,9 +98,9 @@ function Library({ book, open, festive, edit, say }: Props) {
       report("");
       try {
         await navigator.clipboard.writeText(url);
-        say("Enlace copiado. Quien lo abra podrá tocar una copia.");
+        say(tr("Enlace copiado. Quien lo abra podrá tocar una copia."));
       } catch {
-        report("Copia el enlace del campo inferior.");
+        report(tr("Copia el enlace del campo inferior."));
       }
     } catch (e) {
       report(error(e));
@@ -108,12 +109,12 @@ function Library({ book, open, festive, edit, say }: Props) {
   return (
     <section>
       <div className="caption">
-        <b>01 / SEMILLAS</b>
+        <b>{tr("01 / SEMILLAS")}</b>
         <span>LOCAL · .GARDEN</span>
       </div>
       <div className="line">
         <label>
-          Nombre
+          {tr("Nombre")}
           <input
             type="text"
             value={book.title}
@@ -126,15 +127,15 @@ function Library({ book, open, festive, edit, say }: Props) {
             try {
               await putBook(book);
               report("");
-              say("Copia guardada en este navegador.");
+              say(tr("Copia guardada en este navegador."));
             } catch {
               report(
-                "No se pudo guardar localmente. Descarga el archivo .garden.",
+                tr("No se pudo guardar localmente. Descarga el archivo .garden."),
               );
             }
           }}
         >
-          Guardar copia
+          {tr("Guardar copia")}
         </Button>
         <Button
           onClick={() => {
@@ -151,19 +152,19 @@ function Library({ book, open, festive, edit, say }: Props) {
         >
           ↓ .garden
         </Button>
-        <Button onClick={() => input.current?.click()}>Abrir archivo</Button>
+        <Button onClick={() => input.current?.click()}>{tr("Abrir archivo")}</Button>
         <input
           ref={input}
           type="file"
           hidden
-          aria-label="Abrir .garden"
+          aria-label={tr("Abrir .garden")}
           accept=".garden,.json"
           onChange={read}
         />
         {location.protocol !== "file:" && (
-          <Button onClick={share}>Copiar enlace</Button>
+          <Button onClick={share}>{tr("Copiar enlace")}</Button>
         )}
-        <Button onClick={() => open(initial())}>Nueva</Button>
+        <Button onClick={() => open(initial())}>{tr("Nueva")}</Button>
       </div>
       {link && (
         <input
@@ -171,30 +172,30 @@ function Library({ book, open, festive, edit, say }: Props) {
           value={link}
           readOnly
           onFocus={(e) => e.target.select()}
-          aria-label="Enlace de la semilla"
+          aria-label={tr("Enlace de la semilla")}
         />
       )}
       {issue && <p role="alert">{issue}</p>}
       <div className="line">
-        <b>Prueba</b>
+        <b>{tr("Prueba")}</b>
         {examples.map((example, i) => (
           <Button key={i} onClick={() => open(example)}>
             {example.title}
           </Button>
         ))}
-        <span className="aside">Abrir una copia se puede deshacer.</span>
+        <span className="aside">{tr("Abrir una copia se puede deshacer.")}</span>
       </div>
       <Carols open={open} festive={festive} />
       {entries.length > 0 && (
         <details>
-          <summary>Biblioteca de este navegador · {entries.length}</summary>
+          <summary>{tr("Biblioteca de este navegador ·")} {entries.length}</summary>
           {entries.map((e) => (
             <div key={e.id} className="line">
               <b>
-                {e.id === previousKey && "Sesión anterior · "}
-                {e.title || "Sin título"}
+                {e.id === previousKey && tr("Sesión anterior · ")}
+                {e.title || tr("Sin título")}
               </b>
-              <span>{new Date(e.date).toLocaleString("es-MX")}</span>
+              <span>{new Date(e.date).toLocaleString(language() === "en" ? "en-US" : "es-MX")}</span>
               <Button
                 onClick={async () => {
                   try {
@@ -202,11 +203,11 @@ function Library({ book, open, festive, edit, say }: Props) {
                     ask("");
                     open(copy);
                   } catch {
-                    report("Esta copia no se puede leer.");
+                    report(tr("Esta copia no se puede leer."));
                   }
                 }}
               >
-                {e.id === previousKey ? "Volver a la anterior" : "Abrir copia"}
+                {e.id === previousKey ? tr("Volver a la anterior") : tr("Abrir copia")}
               </Button>
               <Button
                 onClick={async () => {
@@ -218,14 +219,14 @@ function Library({ book, open, festive, edit, say }: Props) {
                     await removeBook(e.id);
                     ask("");
                   } catch {
-                    report("No se pudo borrar la copia.");
+                    report(tr("No se pudo borrar la copia."));
                   }
                 }}
               >
-                {confirm === e.id ? "Confirmar borrar" : "Borrar copia"}
+                {confirm === e.id ? tr("Confirmar borrar") : tr("Borrar copia")}
               </Button>
               {confirm === e.id && (
-                <Button onClick={() => ask("")}>Cancelar</Button>
+                <Button onClick={() => ask("")}>{tr("Cancelar")}</Button>
               )}
             </div>
           ))}
@@ -251,9 +252,9 @@ function Arranger({ book, edit, scene, queued, cue, arrange, tick, p }: Props) {
   return (
     <section>
       <div className="caption">
-        <b>02 / ESTACIONES</b>
+        <b>{tr("02 / ESTACIONES")}</b>
         <span>
-          {totalBars(scenes)} COMP. · {time(duration(scenes))}
+          {totalBars(scenes)} {tr("COMP. ·")} {time(duration(scenes))}
         </span>
       </div>
       <div className="line">
@@ -265,7 +266,7 @@ function Arranger({ book, edit, scene, queued, cue, arrange, tick, p }: Props) {
                 ...scenes,
                 {
                   patch: p,
-                  title: "Escena " + (scenes.length + 1),
+                  title: tr("Escena ") + (scenes.length + 1),
                   bars: lengthOf(p),
                   repeats: 1,
                 },
@@ -273,34 +274,34 @@ function Arranger({ book, edit, scene, queued, cue, arrange, tick, p }: Props) {
             })
           }
         >
-          ＋ Guardar escena
+          {tr("＋ Guardar escena")}
         </Button>
         <Button disabled={!scenes.length} onClick={arrange}>
-          {scene >= 0 ? "■ Detener canción" : "▶ Tocar canción"}
+          {scene >= 0 ? tr("■ Detener canción") : tr("▶ Tocar canción")}
         </Button>
         <Button
           disabled={scene >= 0}
           aria-pressed={book.repeat}
           onClick={() => edit({ repeat: !book.repeat })}
         >
-          Repetir canción
+          {tr("Repetir canción")}
         </Button>
         <label>
-          Cambio
+          {tr("Cambio", "Switch")}
           <select
-            aria-label="Cambio de escena"
+            aria-label={tr("Cambio de escena")}
             value={q}
             onChange={(e) => quant(+e.target.value)}
           >
-            <option value="4">Pulso</option>
-            <option value="16">Compás</option>
-            <option value="64">4 compases</option>
+            <option value="4">{tr("Pulso", "Beat")}</option>
+            <option value="16">{tr("Compás")}</option>
+            <option value="64">{tr("4 compases")}</option>
           </select>
         </label>
         <span className="aside">
           {scene >= 0
-            ? "En reproducción · edita la escena al detener."
-            : "Cada escena conserva su sonido, tempo, notas y mezcla."}
+            ? tr("En reproducción · edita la escena al detener.")
+            : tr("Cada escena conserva su sonido, tempo, notas y mezcla.")}
         </span>
       </div>
       {scenes.length > 0 && (
@@ -325,16 +326,16 @@ function Arranger({ book, edit, scene, queued, cue, arrange, tick, p }: Props) {
           <input
             disabled={scene >= 0}
             maxLength={48}
-            aria-label={"Nombre de escena " + (i + 1)}
+            aria-label={tr("Nombre de escena ") + (i + 1)}
             value={s.title}
             onChange={(e) => update(i, { title: e.target.value })}
           />
           <span>{s.patch.bpm} BPM</span>
           <label>
-            Comp.
+            {tr("Comp.")}
             <select
               disabled={scene >= 0}
-              aria-label={"Compases de escena " + (i + 1)}
+              aria-label={tr("Compases de escena ") + (i + 1)}
               value={s.bars}
               onChange={(e) => update(i, { bars: +e.target.value })}
             >
@@ -345,7 +346,7 @@ function Arranger({ book, edit, scene, queued, cue, arrange, tick, p }: Props) {
             ×
             <select
               disabled={scene >= 0}
-              aria-label={"Repeticiones " + (i + 1)}
+              aria-label={tr("Repeticiones ") + (i + 1)}
               value={s.repeats}
               onChange={(e) => update(i, { repeats: +e.target.value })}
             >
@@ -354,35 +355,35 @@ function Arranger({ book, edit, scene, queued, cue, arrange, tick, p }: Props) {
           </label>
           <Button disabled={scene >= 0} onClick={() => cue(i, q)}>
             {queued === i
-              ? "Cancelar cambio"
+              ? tr("Cancelar cambio")
               : tick >= 0
-                ? "Lanzar"
-                : "Recuperar"}
+                ? tr("Lanzar")
+                : tr("Recuperar")}
           </Button>
           <Button
-            title="Sustituye el sonido guardado por la versión que estás tocando"
+            title={tr("Sustituye el sonido guardado por la versión que estás tocando")}
             disabled={scene >= 0}
             onClick={() => update(i, { patch: p })}
           >
-            Actualizar
+            {tr("Actualizar")}
           </Button>
           <Button
             disabled={!i || scene >= 0}
-            aria-label={"Subir " + s.title}
+            aria-label={tr("Subir ") + s.title}
             onClick={() => move(i, -1)}
           >
             ↑
           </Button>
           <Button
             disabled={i === scenes.length - 1 || scene >= 0}
-            aria-label={"Bajar " + s.title}
+            aria-label={tr("Bajar ") + s.title}
             onClick={() => move(i, 1)}
           >
             ↓
           </Button>
           <Button
             disabled={scene >= 0}
-            aria-label={"Quitar " + s.title}
+            aria-label={tr("Quitar ") + s.title}
             onClick={() => edit({ scenes: scenes.filter((_, j) => j !== i) })}
           >
             ×
@@ -424,13 +425,13 @@ function Harvest({
         cut,
       );
       if (!print) {
-        say("Todavía no hay notas para cosechar.");
+        say(tr("Todavía no hay notas para cosechar."));
         return;
       }
       const next = { ...p, print };
       decode(encode(initial(next)));
       edit({ patch: next });
-      say("Notas recuperadas. Reproduce desde el inicio para escuchar.");
+      say(tr("Notas recuperadas. Reproduce desde el inicio para escuchar."));
     } catch (e) {
       say(error(e));
     }
@@ -438,28 +439,28 @@ function Harvest({
   return (
     <section>
       <div className="caption">
-        <b>03 / COSECHA</b>
-        <span>{time(seconds)} EN MEMORIA</span>
+        <b>{tr("03 / COSECHA")}</b>
+        <span>{time(seconds)} {tr("EN MEMORIA")}</span>
       </div>
       <div className="line">
         <label>
-          Últimos
+          {tr("Últimos")}
           <select value={length} onChange={(e) => set(+e.target.value)}>
             {[1, 2, 4, 8, 16, 32].map((n) => (
               <option value={n} key={n}>
-                {n} comp.
+                {n} {tr("comp.", n === 1 ? "bar" : "bars")}
               </option>
             ))}
           </select>
         </label>
         <label>
-          Corte
+          {tr("Corte", "Cut")}
           <select
             value={aligned ? "bars" : "free"}
             onChange={(e) => align(e.target.value === "bars")}
           >
-            <option value="free">Libre</option>
-            <option value="bars">A compás</option>
+            <option value="free">{tr("Libre")}</option>
+            <option value="bars">{tr("A compás")}</option>
           </select>
         </label>
         <Button
@@ -477,36 +478,34 @@ function Harvest({
             }
           }}
         >
-          Guardar audio en vivo
+          {tr("Guardar audio en vivo")}
         </Button>
         <Button onClick={take} disabled={aligned && !cut}>
-          Recuperar notas
+          {tr("Recuperar notas")}
         </Button>
         <span className="aside">
           {aligned ? (
             cut ? (
               <>
-                Corte de {cut.bars}{" "}
-                {cut.bars === 1 ? "compás completo" : "compases completos"} ·{" "}
+                {tr("Corte de")} {cut.bars}{" "}
+                {cut.bars === 1 ? tr("compás completo") : tr("compases completos")} ·{" "}
                 {(cut.to - cut.from).toFixed(2)} s.{" "}
                 {audioReady
-                  ? "El WAV conserva el tempo original. Las notas siguen el actual."
-                  : "Si falta audio, prueba menos compases o Libre."}
+                  ? tr("El WAV conserva el tempo original. Las notas siguen el actual.")
+                  : tr("Si falta audio, prueba menos compases o Libre.")}
               </>
             ) : (
-              "Pulsa Tocar y deja que termine al menos un compás."
+              tr("Pulsa Tocar y deja que termine al menos un compás.")
             )
           ) : (
-            "Últimos segundos de salida al tempo actual."
+            tr("Últimos segundos de salida al tempo actual.")
           )}{" "}
-          La memoria se renueva al volver a tocar después de detener.
+          {tr("La memoria se renueva al volver a tocar después de detener.")}
         </span>
       </div>
       {missing > 0 && (
         <p className="footnote" role="status">
-          En el último WAV en vivo faltaron {missing} ms de audio. Dejamos
-          silencio para mantener el pulso. Para volver a generar el patrón o la
-          canción, usa Mezcla WAV.
+          {tr("En el último WAV en vivo faltaron")} {missing} {tr("ms de audio. Dejamos silencio para mantener el pulso. Para volver a generar el patrón o la canción, usa Mezcla WAV.")}
         </p>
       )}
       {p.print && <PrintEditor p={p} edit={(patch) => edit({ patch })} />}
@@ -529,15 +528,15 @@ function PrintEditor({ p, edit }: { p: Patch; edit: (patch: Patch) => void }) {
   return (
     <div className="line">
       <label>
-        Nota
+        {tr("Nota")}
         <select
-          aria-label="Evento de cosecha"
+          aria-label={tr("Evento de cosecha")}
           value={i}
           onChange={(e) => select(+e.target.value)}
         >
           {t.events.map((e, j) => (
             <option key={j} value={j}>
-              {(e.at / 4 + 1).toFixed(2)} · {names[e.id]} ·{" "}
+              {(e.at / 4 + 1).toFixed(2)} · {tr(names[e.id])} ·{" "}
               {e.id === 3 ? e.n + 1 : note(e.n)}
             </option>
           ))}
@@ -556,13 +555,13 @@ function PrintEditor({ p, edit }: { p: Patch; edit: (patch: Patch) => void }) {
           })
         }
       >
-        Borrar nota
+        {tr("Borrar nota")}
       </Button>
       <span>
-        {t.events.length} eventos · {t.bars} compases
+        {t.events.length} {tr("eventos ·")} {t.bars} {tr("compases")}
       </span>
       <span className="aside">
-        {voice.v.toFixed(2)} intensidad · {voice.len.toFixed(2)} pasos
+        {voice.v.toFixed(2)} {tr("intensidad ·")} {voice.len.toFixed(2)} {tr("pasos")}
       </span>
     </div>
   );
@@ -582,7 +581,7 @@ function Exports({ book, p, bars, setBars, say }: Props) {
     ? scenes.slice(start, end + 1)
     : [{ title: book.title, patch: p, bars, repeats: 1 }];
   async function save(format: Output) {
-    wait("Preparando…");
+    wait(tr("Preparando…"));
     try {
       say(
         await exportMusic(
@@ -602,24 +601,24 @@ function Exports({ book, p, bars, setBars, say }: Props) {
   return (
     <section>
       <div className="caption">
-        <b>04 / EXPORTAR</b>
+        <b>{tr("04 / EXPORTAR")}</b>
         <span>{time(duration(selection))} · 44.1 kHz</span>
       </div>
       <div className="line">
         <select
-          aria-label="Contenido para exportar"
+          aria-label={tr("Contenido para exportar")}
           value={group ? "song" : "actual"}
           onChange={(e) => select(e.target.value)}
         >
-          <option value="actual">Patrón actual</option>
+          <option value="actual">{tr("Patrón actual")}</option>
           <option disabled={!scenes.length} value="song">
-            Canción
+            {tr("Canción")}
           </option>
         </select>
         {group ? (
           <>
             <label>
-              Desde
+              {tr("Desde")}
               <select value={start} onChange={(e) => from(+e.target.value)}>
                 {scenes.map((s, i) => (
                   <option value={i} key={i}>
@@ -629,7 +628,7 @@ function Exports({ book, p, bars, setBars, say }: Props) {
               </select>
             </label>
             <label>
-              Hasta
+              {tr("Hasta")}
               <select value={end} onChange={(e) => to(+e.target.value)}>
                 {scenes.map(
                   (s, i) =>
@@ -644,7 +643,7 @@ function Exports({ book, p, bars, setBars, say }: Props) {
           </>
         ) : (
           <label>
-            Compases
+            {tr("Compases")}
             <select value={bars} onChange={(e) => setBars(+e.target.value)}>
               {ints(32)}
             </select>
@@ -652,26 +651,26 @@ function Exports({ book, p, bars, setBars, say }: Props) {
         )}
         <label
           className="peakSwitch"
-          title="Ajusta los dos canales de la mezcla juntos. No cambia las pistas ni la memoria."
+          title={tr("Ajusta los dos canales de la mezcla juntos. No cambia las pistas ni la memoria.")}
         >
           <Checkbox
             checked={normalize}
             disabled={!!busy}
             onCheckedChange={(value) => setNormalize(value === true)}
           />
-          Pico WAV a −1 dB
+          {tr("Pico WAV a −1 dB")}
         </label>
         <Button disabled={!!busy} onClick={() => save("wav")}>
-          Mezcla WAV
+          {tr("Mezcla WAV")}
         </Button>
         <Button disabled={!!busy} onClick={() => save("mid")}>
-          Archivo MIDI
+          {tr("Archivo MIDI")}
         </Button>
         <Button disabled={!!busy} onClick={() => save("zip")}>
-          Pistas ZIP
+          {tr("Pistas ZIP")}
         </Button>
         <span role="status">
-          {busy || "Las pistas salen alineadas, cada una con sus efectos."}
+          {busy || tr("Las pistas salen alineadas, cada una con sus efectos.")}
         </span>
       </div>
     </section>
@@ -686,8 +685,7 @@ export function Session(props: Props) {
       <Harvest {...props} />
       <Exports {...props} />
       <p className="footnote">
-        Formato .garden · motor {release} · Guarda un archivo antes de borrar
-        datos del navegador.
+        {tr("Formato .garden · motor")} {release} {tr("· Guarda un archivo antes de borrar datos del navegador.")}
       </p>
     </article>
   );

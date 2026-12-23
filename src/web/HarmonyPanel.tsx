@@ -1,3 +1,4 @@
+import { tr } from "../language";
 import { useEffect, useState } from "react";
 import type { Player } from "../player";
 import { note } from "../engine";
@@ -52,19 +53,19 @@ export function HarmonyPanel({ garden: g, player, tick, chord, save }: Props) {
   return (
     <section className="shared">
       <div className="caption">
-        <b>05 / ARMONÍA COMPARTIDA</b>
+        <b>{tr("05 / ARMONÍA COMPARTIDA")}</b>
         <button
           aria-pressed={enabled}
           onClick={() => save({ ...g, ensemble: !enabled })}
         >
-          {enabled ? "● Ensamble" : "Conectar ensamble"}
+          {enabled ? tr("● Ensamble") : tr("Conectar ensamble")}
         </button>
       </div>
       {enabled && (
         <>
           <div className="busName">
-            {chord ? "BLOOM" : tick >= 0 ? "JARDÍN" : "BLOOM"} ·{" "}
-            {source?.name ?? (tick >= 0 ? "SEMILLA" : "TOCA UNA TECLA")}
+            {chord ? "BLOOM" : tick >= 0 ? tr("JARDÍN") : "BLOOM"} ·{" "}
+            {source?.name ?? (tick >= 0 ? tr("SEMILLA") : tr("TOCA UNA TECLA"))}
           </div>
           <div className="routesLive">
             {[1, 2, 0, 4].map((id) => {
@@ -78,9 +79,9 @@ export function HarmonyPanel({ garden: g, player, tick, chord, save }: Props) {
                   data-playing={!!voices[id] && !muted}
                 >
                   <div className="routeLabel">
-                    <b>{names[id]}</b>
+                    <b>{tr(names[id])}</b>
                     <select
-                      aria-label={"Modo " + names[id]}
+                      aria-label={tr("Modo ") + tr(names[id])}
                       value={t.mode}
                       onChange={(e) =>
                         edit(id, { mode: e.target.value as Track["mode"] })
@@ -93,11 +94,11 @@ export function HarmonyPanel({ garden: g, player, tick, chord, save }: Props) {
                   </div>
                   <output>
                     {muted
-                      ? "Silenciado"
+                      ? tr("Silenciado")
                       : !linked
                         ? t.mode === "Loop"
-                          ? "Patrón propio"
-                          : "Desconectado"
+                          ? tr("Patrón propio")
+                          : tr("Desconectado")
                         : voices[id] || "—"}
                   </output>
                 </div>
@@ -110,7 +111,7 @@ export function HarmonyPanel({ garden: g, player, tick, chord, save }: Props) {
               {(["↑", "↓", "↕"] as const).map((d, i) => (
                 <button
                   key={d}
-                  aria-label={["Ascendente", "Descendente", "Ida y vuelta"][i]}
+                  aria-label={[tr("Ascendente"), tr("Descendente"), tr("Ida y vuelta")][i]}
                   aria-pressed={(g.arp ?? "↑") === d}
                   onClick={() => save({ ...g, arp: d })}
                 >
@@ -129,8 +130,7 @@ export function HarmonyPanel({ garden: g, player, tick, chord, save }: Props) {
             </div>
           ) : (
             <p>
-              Follow sigue el acorde · Grow varía sus notas · Elige Arp en Lead
-              para arpegiar
+              {tr("Follow sigue el acorde · Grow varía sus notas · Elige Arp en Lead para arpegiar")}
             </p>
           )}
         </>

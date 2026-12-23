@@ -1,3 +1,4 @@
+import { tr } from "../language";
 import {
   keyboard,
   knob,
@@ -120,7 +121,7 @@ function figure(id: string) {
         : [0.16, 0.3, 0.52, 0.69];
     const labels =
       id === "growth"
-        ? ["DENS", "CAMBIO", "MEM", "DERIVA", "TENS", "PULSO", "CICLO"]
+        ? ["DENS", tr("CAMBIO"), "MEM", tr("DERIVA"), "TENS", tr("PULSO"), tr("CICLO")]
         : ["CC 20", "CC 38", "CC 66", "CC 88"];
     const w = 600 / values.length;
     return values.map((v, i) => (
@@ -180,7 +181,7 @@ function figure(id: string) {
           d="M300 39V56H72V74M300 56H528V74M224 56V74M376 56V74"
           strokeWidth="2"
         />
-        {["PAD", "BAJO", "LEAD", "AIRE"].map((name, i) => (
+        {["PAD", tr("BAJO"), "LEAD", tr("AIRE")].map((name, i) => (
           <g key={i}>
             <rect x={10 + 152 * i} y="74" width="124" height="39" />
             <circle
@@ -214,7 +215,7 @@ function figure(id: string) {
           strokeWidth="2"
         />
         <path d="M271 60h47l-9 -7m9 7l-9 7" />
-        {["CORTE", "ECO"].map((name, i) => (
+        {[tr("CORTE"), tr("ECO")].map((name, i) => (
           <g key={i} transform={"translate(" + (345 + i * 134) + ",16)"}>
             {dial(i === 0 ? 0.8 : 0.7)}
             {tag(36, 90, name)}
@@ -314,7 +315,7 @@ function figure(id: string) {
           ? ["VI", "IV", "I", "V"].map((w, i) => (
               <g key={i}>{tag(70 + i * 141, 20, w)}</g>
             ))
-          : tag(264, 67, "PAUSA", 15)}
+          : tag(264, 67, tr("PAUSA"), 15)}
       </g>
     );
   }

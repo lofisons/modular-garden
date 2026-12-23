@@ -1,3 +1,4 @@
+import "./face.mjs";
 import { chromium } from "playwright";
 import { createServer } from "vite";
 import { readFileSync } from "node:fs";

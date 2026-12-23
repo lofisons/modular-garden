@@ -1,3 +1,4 @@
+import { tr } from "./language";
 import { rack, waveMix } from "./engine";
 import { type Scene, duration, renderable, sceneBars } from "./project";
 import { audible, type Patch } from "./music";
@@ -63,7 +64,7 @@ export function midi(scenes: Scene[]) {
     for (const e of plan(p, t)) {
       if (!e.v || !p.volume || !audible(p, e.id)) continue;
       if (notes.length >= 200000)
-        throw Error("Selecciona menos escenas para MIDI.");
+        throw Error(tr("Selecciona menos escenas para MIDI."));
       const at = Math.max(0, Math.round((offset + e.at) * step));
       if (at >= tick) continue;
       const end = Math.min(
@@ -134,7 +135,7 @@ export async function render(
   const seconds = duration(scenes),
     rate = 44100;
   if (!scenes.length || seconds > 480)
-    throw Error("Exporta un bloque de hasta 8 minutos.");
+    throw Error(tr("Exporta un bloque de hasta 8 minutos."));
   const parts =
     track === undefined
       ? scenes
@@ -147,14 +148,14 @@ export async function render(
     const events = plan(patch, tick);
     voices += events.length;
     if (voices > 48000)
-      throw Error("El pasaje es muy denso. Elige menos compases.");
+      throw Error(tr("El pasaje es muy denso. Elige menos compases."));
     frames.push(events);
     budget.begin(time);
     for (const e of events) {
       if (!audible(patch, e.id) || !e.v) continue;
       if (!budget.reserve(patch, e, time))
         throw Error(
-          "Demasiadas voces a la vez. Acorta las notas o baja Release.",
+          tr("Demasiadas voces a la vez. Acorta las notas o baja Release."),
         );
     }
   });
@@ -261,7 +262,7 @@ export async function archive(files: { name: string; data: Blob }[]) {
 }
 export async function stems(scenes: Scene[], progress: (s: string) => void) {
   if (duration(scenes) > 240)
-    throw Error("Elige un bloque de hasta cuatro minutos para separar pistas.");
+    throw Error(tr("Elige un bloque de hasta cuatro minutos para separar pistas."));
   const files = [];
   const notes: string[] = [];
   for (const [id, name] of names.entries()) {

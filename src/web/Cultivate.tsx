@@ -1,3 +1,4 @@
+import { tr } from "../language";
 import { TracePad } from "./TracePad";
 import { useMemo, useState } from "react";
 import { Button } from "../components/lofisounds/react/ui/keys";
@@ -54,7 +55,7 @@ function Forecast({ p, tick }: { p: Patch; tick: number }) {
       <svg
         viewBox="0 0 768 186"
         role="img"
-        aria-label="Notas programadas para cuatro compases"
+        aria-label={tr("Notas programadas para cuatro compases")}
       >
         {Array.from({ length: 65 }, (_, i) => (
           <path
@@ -96,7 +97,7 @@ function Forecast({ p, tick }: { p: Patch; tick: number }) {
               fill="var(--ground)"
             />
             <text x="4" y={j * 37 + 11} fontSize="11" fill="currentColor">
-              {name}
+              {tr(name)}
             </text>
           </g>
         ))}
@@ -130,12 +131,12 @@ export function Cultivate(props: PanelProps) {
     <article className="cultivate">
       <section>
         <div className="caption">
-          <b>01 / SEMILLA</b>
-          <span>GROW · 4 COMPASES</span>
+          <b>{tr("01 / SEMILLA")}</b>
+          <span>{tr("GROW · 4 COMPASES")}</span>
         </div>
         <div className="line">
           <label>
-            Número
+            {tr("Número")}
             <input
               type="number"
               value={p.seed}
@@ -155,7 +156,7 @@ export function Cultivate(props: PanelProps) {
             aria-pressed={p.evolve}
             onClick={() => change({ evolve: !p.evolve })}
           >
-            {p.evolve ? "● Evolución" : "○ Bucle"}
+            {p.evolve ? tr("● Evolución") : tr("○ Bucle")}
           </Button>
           <Button
             disabled={state.locks[0]}
@@ -163,10 +164,10 @@ export function Cultivate(props: PanelProps) {
               change(variation(p, p.seed % 4, (p.seed + 1) % 2147483648))
             }
           >
-            Variar motivo
+            {tr("Variar motivo")}
           </Button>
           <span className="aside">
-            Fija una pista para conservar su patrón al crecer.
+            {tr("Fija una pista para conservar su patrón al crecer.")}
           </span>
         </div>
         <div className="cultGrid">
@@ -174,14 +175,14 @@ export function Cultivate(props: PanelProps) {
           <div className="locks">
             {names.map((name, i) => (
               <div key={name}>
-                <b>{name}</b>
+                <b>{tr(name)}</b>
                 <span>{g.tracks[i].mode}</span>
                 <Button
                   size="sm"
                   aria-pressed={state.locks[i]}
                   aria-label={
-                    (state.locks[i] ? "Fijo · Liberar " : "Libre · Fijar ") +
-                    name
+                    (state.locks[i] ? tr("Fijo · Liberar ") : tr("Libre · Fijar ")) +
+                    tr(name)
                   }
                   onClick={() =>
                     set({
@@ -191,7 +192,7 @@ export function Cultivate(props: PanelProps) {
                     })
                   }
                 >
-                  {state.locks[i] ? "Fijo" : "Libre"}
+                  {state.locks[i] ? tr("Fijo") : tr("Libre")}
                 </Button>
               </div>
             ))}
@@ -200,8 +201,8 @@ export function Cultivate(props: PanelProps) {
       </section>
       <section>
         <div className="caption">
-          <b>02 / CRECIMIENTO</b>
-          <span>POR PISTA · GROW</span>
+          <b>{tr("02 / CRECIMIENTO")}</b>
+          <span>{tr("POR PISTA · GROW")}</span>
         </div>
         <div className="dials">
           {fields.map(([key, label]) => (
@@ -218,29 +219,28 @@ export function Cultivate(props: PanelProps) {
                 home={growth()[key]}
                 lo={key === "pace" ? 1 : 0}
                 hi={key === "pace" ? 16 : 100}
-                unit={key === "pace" ? " comp." : "%"}
+                unit={key === "pace" ? tr(" comp.") : "%"}
                 set={(n) => set({ [key]: n })}
               />
             </div>
           ))}
         </div>
         <p>
-          {fields.find((f) => f[0] === current)?.[2]} Los clips que grabaste
-          conservan sus notas.
+          {tr(fields.find((f) => f[0] === current)?.[2] ?? "")} {tr("Los clips que grabaste conservan sus notas.")}
         </p>
       </section>
       <section>
         <div className="caption">
-          <b>03 / MODULACIÓN</b>
+          <b>{tr("03 / MODULACIÓN")}</b>
           <span>
-            {Math.round(mod.cutoff)} Hz · {Math.round(mod.echo)}% ECO ·{" "}
+            {Math.round(mod.cutoff)} Hz · {Math.round(mod.echo)}{tr("% ECO ·")}{" "}
             {mod.tune.toFixed(1)} ct
           </span>
         </div>
         {links.map((link, i) => (
           <div className="cvRow" key={i}>
             <label>
-              Fuente
+              {tr("Fuente")}
               <select
                 value={link.source}
                 onChange={(e) =>
@@ -252,7 +252,7 @@ export function Cultivate(props: PanelProps) {
                 ))}
               </select>
             </label>
-            <svg viewBox="0 0 192 42" role="img" aria-label={help[link.source]}>
+            <svg viewBox="0 0 192 42" role="img" aria-label={tr(help[link.source])}>
               <path d="M0 21H192" stroke="currentColor" opacity=".3" />
               <polyline
                 fill="none"
@@ -277,7 +277,7 @@ export function Cultivate(props: PanelProps) {
               />
             </svg>
             <label>
-              Periodo
+              {tr("Periodo")}
               <select
                 value={link.period}
                 disabled={link.source === "Pitch" || link.source === "Kick"}
@@ -285,7 +285,7 @@ export function Cultivate(props: PanelProps) {
               >
                 {[1, 2, 4, 8, 16, 32, 64, 128].map((n) => (
                   <option key={n} value={n}>
-                    {n < 16 ? "1/" + 16 / n : n / 16 + " comp."}
+                    {n < 16 ? "1/" + 16 / n : n / 16 + tr(" comp.", n === 16 ? "bar" : "bars")}
                   </option>
                 ))}
               </select>
@@ -300,7 +300,7 @@ export function Cultivate(props: PanelProps) {
               set={(amount) => update(i, { amount })}
             />
             <label>
-              Destino
+              {tr("Destino")}
               <select
                 value={link.target}
                 onChange={(e) =>
@@ -308,13 +308,15 @@ export function Cultivate(props: PanelProps) {
                 }
               >
                 {targets.map((n) => (
-                  <option key={n}>{n}</option>
+                  <option key={n} value={n}>
+                    {tr(n)}
+                  </option>
                 ))}
               </select>
             </label>
             <Button
               size="sm"
-              aria-label={"Quitar conexión " + (i + 1)}
+              aria-label={tr("Quitar conexión ") + (i + 1)}
               onClick={() => change({ links: links.filter((_, j) => j !== i) })}
             >
               ×
@@ -326,7 +328,7 @@ export function Cultivate(props: PanelProps) {
             disabled={links.length >= 8}
             onClick={() => change({ links: [...links, makeLink()] })}
           >
-            ＋ Conectar
+            {tr("＋ Conectar")}
           </Button>
           <Button
             disabled={links.length >= 8}
@@ -339,11 +341,10 @@ export function Cultivate(props: PanelProps) {
               })
             }
           >
-            Bombo → corte
+            {tr("Bombo → corte")}
           </Button>
           <span className="aside">
-            Prueba Orbit → Eco. Conecta una voz al filtro en Sonido para oír el
-            corte.
+            {tr("Prueba Orbit → Eco. Conecta una voz al filtro en Sonido para oír el corte.")}
           </span>
         </div>
       </section>

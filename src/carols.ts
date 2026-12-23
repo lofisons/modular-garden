@@ -1,5 +1,6 @@
 /* The songbook: carols that belong to everybody, by phrases of four bars, and
    the warm looks they wear. */
+import { tr } from "./language";
 import songbook from "./carols.json";
 import wardrobe from "./looks.json";
 import { examples } from "./examples";
@@ -153,7 +154,7 @@ export function carolBook(carol: Carol): Book {
   };
   mix(look.levels.slice(0, 3));
   const scenes: Scene[] = [
-    { title: "Entrada", patch: p, bars: 4, repeats: 1 },
+    { title: tr("Entrada"), patch: p, bars: 4, repeats: 1 },
   ];
   for (let i = 0; i < sung; i++) {
     p = sing(p, carol, (i % last) + 1);
@@ -164,13 +165,13 @@ export function carolBook(carol: Carol): Book {
     }
     if (i === sung - 1) mix([, , , 0, 0]);
     scenes.push({
-      title: `Frase ${(i % last) + 1}`,
+      title: tr("Frase ") + ((i % last) + 1),
       patch: p,
       bars: 4,
       repeats: 1,
     });
   }
-  return { title: carol.title, patch: scenes[1].patch, scenes, repeat: false };
+  return { title: tr(carol.title), patch: scenes[1].patch, scenes, repeat: false };
 }
 /** Every carol once, and the one of the new year at the end. */
 export function round(random = Math.random): Carol[] {

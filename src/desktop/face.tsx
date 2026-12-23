@@ -13,7 +13,8 @@ const here: Record<string, string> = {
   "Piano roll":
     "Con **Escribir**, toca un espacio y arrastra para darle duración a la nota. Muévela con el dedo o alarga su borde derecho. En **VEL** ajustas la fuerza. **Borrar** o Supr elimina la elegida.",
 };
-export const lessons = book.map((lesson) => ({
+const pages = book.map((lesson) => ({
   ...lesson,
   items: lesson.items.map(([name, text]) => [name, here[name] ?? text]),
 }));
+export const lessons = () => pages;

@@ -1,3 +1,4 @@
+import { tr } from "../language";
 import { useLevels } from "../levels";
 import { RollEditor } from "./RollEditor";
 import { drumKey, gm, instruments } from "../rhythm";
@@ -225,9 +226,9 @@ export function GardenPanel({
   });
   const gesture = { onGestureStart: begin, onValueCommitted: end };
   const knobs = [
-    ["Movimiento", movement, setMovement, 100],
-    ["Apertura", spread, setSpread, 3],
-    ["Rasgueo", strum, setStrum, 95],
+    [tr("Movimiento"), movement, setMovement, 100],
+    [tr("Apertura"), spread, setSpread, 3],
+    [tr("Rasgueo"), strum, setStrum, 95],
   ] as const;
   return (
     <article className="roots">
@@ -235,10 +236,10 @@ export function GardenPanel({
         <section className="harmony">
           <div className="caption">
             <b>01 / BLOOM</b>
-            <span>HARMONY</span>
+            <span>{tr("HARMONY")}</span>
           </div>
           <div className="choices">
-            {["Guiado", "Libre"].map((n, i) => (
+            {[tr("Guiado"), tr("Libre")].map((n, i) => (
               <button
                 key={n}
                 aria-pressed={free === !!i}
@@ -263,8 +264,7 @@ export function GardenPanel({
           ) : (
             <p>
               {pitches[p.root]} ·{" "}
-              {p.scale === "Pentatónica" ? "Menor para acordes" : p.scale} /
-              Toca un grado con 1–7
+              {p.scale === "Pentatónica" ? tr("Menor para acordes") : tr(p.scale)} {tr("/ Toca un grado con 1–7")}
             </p>
           )}
           <div
@@ -287,10 +287,10 @@ export function GardenPanel({
             {!free && (
               <button
                 className="rest"
-                title="Un compás sin acorde"
+                title={tr("Un compás sin acorde")}
                 onClick={() => hit({ name: "—", notes: [], root: 0, strum: 0 })}
               >
-                <small>PAUSA</small>—
+                <small>{tr("PAUSA")}</small>—
               </button>
             )}
           </div>
@@ -309,7 +309,7 @@ export function GardenPanel({
                 aria-pressed={color === n}
                 onClick={() => setColor(n)}
               >
-                {n}
+                {tr(n)}
               </button>
             ))}
           </div>
@@ -359,11 +359,11 @@ export function GardenPanel({
                 style={{ "--tone": "var(--" + inks[i] + ")" } as CSSProperties}
               >
                 <button aria-pressed={focus === i} onClick={() => choose(i)}>
-                  {names[i]}
+                  {tr(names[i])}
                 </button>
                 <Knob
                   {...gesture}
-                  label={"Pan " + names[i]}
+                  label={"Pan " + tr(names[i])}
                   size={31}
                   min={-100}
                   max={100}
@@ -373,7 +373,7 @@ export function GardenPanel({
                 />
                 <Fader
                   {...gesture}
-                  label={"Nivel " + names[i]}
+                  label={tr("Nivel ") + tr(names[i])}
                   orientation="vertical"
                   length="fill"
                   level={levels[i]}
@@ -391,14 +391,14 @@ export function GardenPanel({
                 />
                 <div className="choices">
                   <button
-                    aria-label={"Silenciar " + names[i]}
+                    aria-label={tr("Silenciar ") + tr(names[i])}
                     aria-pressed={t.mute}
                     onClick={() => update(i, { mute: !t.mute })}
                   >
                     M
                   </button>
                   <button
-                    aria-label={"Solo " + names[i]}
+                    aria-label={"Solo " + tr(names[i])}
                     aria-pressed={t.solo}
                     onClick={() => update(i, { solo: !t.solo })}
                   >
@@ -415,13 +415,13 @@ export function GardenPanel({
           <TakeStrip player={player} garden={g} tick={tick} change={change} />
           <section className="progression">
             <div className="caption">
-              <b>04 / PROGRESIÓN · {g.chords.length}/16</b>
+              <b>{tr("04 / PROGRESIÓN ·")} {g.chords.length}/16</b>
               <span>
                 {replace !== null
-                  ? "Elige otro acorde para el compás " + (replace + 1)
+                  ? tr("Elige otro acorde para el compás ") + (replace + 1)
                   : writing
-                    ? "Cada acorde añade un compás"
-                    : "Selecciona un compás para cambiarlo"}
+                    ? tr("Cada acorde añade un compás")
+                    : tr("Selecciona un compás para cambiarlo")}
               </span>
             </div>
             <div className="sequence">
@@ -433,7 +433,7 @@ export function GardenPanel({
                   arm(!writing);
                 }}
               >
-                {writing ? "■ Terminar" : "+ Capturar"}
+                {writing ? tr("■ Terminar") : tr("+ Capturar")}
               </Button>
               <div className="slots">
                 {Array.from(
@@ -479,7 +479,7 @@ export function GardenPanel({
                   target(null);
                 }}
               >
-                Quitar
+                {tr("Quitar")}
               </Button>
             </div>
           </section>
@@ -487,14 +487,14 @@ export function GardenPanel({
       )}
       <section className="keys02">
         <div className="controls">
-          <b>05 / {names[focus].toUpperCase()}</b>
+          <b>05 / {tr(names[focus]).toUpperCase()}</b>
           <Button aria-pressed={roll} onClick={() => showRoll(!roll)}>
             Piano roll
           </Button>
           {!p.print && (
             <>
               <select
-                aria-label="Modo de pista"
+                aria-label={tr("Modo de pista")}
                 value={track.mode}
                 onChange={(e) =>
                   update(focus, { mode: e.target.value as Track["mode"] })
@@ -505,7 +505,7 @@ export function GardenPanel({
                 ))}
               </select>
               <label>
-                Pasos
+                {tr("Pasos")}
                 <select
                   value={track.size}
                   onChange={(e) => update(focus, { size: +e.target.value })}
@@ -516,7 +516,7 @@ export function GardenPanel({
                 </select>
               </label>
               <select
-                aria-label="Resolución"
+                aria-label={tr("Resolución")}
                 value={track.division}
                 onChange={(e) => update(focus, { division: +e.target.value })}
               >
@@ -527,9 +527,9 @@ export function GardenPanel({
                 ))}
               </select>
               <label>
-                Giro
+                {tr("Giro")}
                 <select
-                  aria-label="Dirección del patrón"
+                  aria-label={tr("Dirección del patrón")}
                   value={track.direction ?? "→"}
                   onChange={(e) =>
                     update(focus, {
@@ -543,9 +543,9 @@ export function GardenPanel({
                 </select>
               </label>
               <label>
-                Inicio
+                {tr("Inicio")}
                 <select
-                  aria-label="Desplazamiento"
+                  aria-label={tr("Desplazamiento")}
                   value={(track.offset ?? 0) % track.size}
                   onChange={(e) => update(focus, { offset: +e.target.value })}
                 >
@@ -579,13 +579,13 @@ export function GardenPanel({
                   record(!rec);
                 }}
               >
-                {rec ? "■ Fin de toma" : "● Grabar teclas"}
+                {rec ? tr("■ Fin de toma") : tr("● Grabar teclas")}
               </Button>
               <Button
                 disabled={!Object.keys(track.cells).length}
                 onClick={() => update(focus, { cells: {} })}
               >
-                Borrar toma
+                {tr("Borrar toma")}
               </Button>
             </>
           )}
@@ -610,7 +610,7 @@ export function GardenPanel({
             {Array.from({ length: track.size }, (_, i) => (
               <button
                 key={i}
-                aria-label={"Borrar paso " + (i + 1)}
+                aria-label={tr("Borrar paso ") + (i + 1)}
                 disabled={!track.cells[i]}
                 className={step === i ? "now" : ""}
                 onClick={() => {
@@ -621,7 +621,7 @@ export function GardenPanel({
               >
                 {track.cells[i]
                   ?.map((h) =>
-                    focus === 3 ? instruments[drumKey(h.n)] : note(h.n),
+                    focus === 3 ? tr(instruments[drumKey(h.n)]) : note(h.n),
                   )
                   .join(" ") ?? "·"}
               </button>
@@ -646,7 +646,7 @@ export function GardenPanel({
             low={focus === 2 ? 36 : 48}
             octaves={2}
             high={focus === 3 ? 55 : undefined}
-            names={focus === 3 ? (n) => instruments[n % 8] : undefined}
+            names={focus === 3 ? (n) => tr(instruments[n % 8]) : undefined}
             scale={
               focus === 3
                 ? undefined
@@ -669,7 +669,7 @@ export function GardenPanel({
           />
           <Knob
             {...gesture}
-            label="Máster"
+            label={tr("Máster")}
             value={p.volume}
             min={0}
             max={100}

@@ -1,3 +1,4 @@
+import { tr } from "../language";
 import { Knob } from "../components/lofisounds/react/Knob";
 import type { Gesture } from "../kit";
 type DialProps = Gesture & {
@@ -29,7 +30,7 @@ export function Dial({
   return (
     <div className="mgDial" data-mg={label}>
       <Knob
-        label={label}
+        label={tr(label)}
         value={value}
         min={lo}
         max={hi}

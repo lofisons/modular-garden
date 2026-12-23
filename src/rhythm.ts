@@ -1,4 +1,5 @@
 // The kit keeps original samples in the seed. The worklet never needs network access.
+import { tr } from "./language";
 export const instruments = [
   "Bombo",
   "Caja",
@@ -101,12 +102,12 @@ export function digest(text: string) {
 }
 export async function readClip(file: File): Promise<Clip> {
   if (!file.size || file.size > 12 * 1024 * 1024)
-    throw Error("Elige un sonido de hasta 12 MB.");
+    throw Error(tr("Elige un sonido de hasta 12 MB."));
   const offline = new OfflineAudioContext(1, 1, sampleRate);
   const buffer = await offline.decodeAudioData(await file.arrayBuffer());
   const size = Math.min(buffer.length, sampleRate * maxSample);
   if (size < sampleRate * 0.025)
-    throw Error("El sonido debe durar al menos 25 ms.");
+    throw Error(tr("El sonido debe durar al menos 25 ms."));
   const samples = new Float32Array(size);
   for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
     const source = buffer.getChannelData(ch);

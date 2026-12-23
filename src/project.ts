@@ -1,3 +1,4 @@
+import { tr } from "./language";
 import { samplesPerStep } from "./motion";
 import { sounds } from "./instruments";
 import { presets, scales, type Patch, type Link, type Printed } from "./music";
@@ -18,9 +19,9 @@ export const projectLimit = 12 * 1024 * 1024;
 export const sceneLimit = 12;
 export const maxPrint = 16000;
 export function finishPrint(events: Printed[], bars: number) {
-  if (!events.length) throw Error("Conserva una nota o vuelve al patrón.");
+  if (!events.length) throw Error(tr("Conserva una nota o vuelve al patrón."));
   if (events.length > maxPrint)
-    throw Error("Demasiadas notas. Elige menos compases.");
+    throw Error(tr("Demasiadas notas. Elige menos compases."));
   let last = -1,
     count = 0;
   events.sort((a, b) => a.at - b.at);
@@ -31,7 +32,7 @@ export function finishPrint(events: Printed[], bars: number) {
       count = 0;
     }
     if (++count > 128 || event.at >= bars * 16)
-      throw Error("Demasiadas notas en un paso.");
+      throw Error(tr("Demasiadas notas en un paso."));
   }
   return { bars, events };
 }
@@ -49,7 +50,7 @@ export type Book = {
   repeat: boolean;
 };
 export const initial = (patch: Patch = presets[0].patch): Book => ({
-  title: "Mi jardín",
+  title: tr("Mi jardín"),
   patch,
   scenes: [],
   repeat: false,
@@ -386,7 +387,7 @@ export function encode(book: Book) {
   );
   if (text.length > projectLimit)
     throw Error(
-      "Proyecto mayor de 12 MB. Retira una muestra o divide la sesión.",
+      tr("Proyecto mayor de 12 MB. Retira una muestra o divide la sesión."),
     );
   return text;
 }

@@ -1,3 +1,4 @@
+import { tr } from "./language";
 import { finishWebM } from "./webm";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "#face";
@@ -73,7 +74,7 @@ function film(
     recorder.onstop = async () => {
       cleanup();
       if (problem || !size) {
-        onDone("No se pudo grabar el clip en este navegador.");
+        onDone(tr("No se pudo grabar el clip en este navegador."));
         return;
       }
       const suffix = mimeType.includes("mp4") ? ".mp4" : ".webm";
@@ -84,8 +85,8 @@ function film(
       );
       chunks = [];
       onDone(
-        (limit ? "Límite del clip alcanzado. " : "") +
-          "Vídeo " +
+        (limit ? tr("Límite del clip alcanzado. ") : "") +
+          tr("Vídeo ") +
           suffix +
           " · " +
           (size / 1048576).toFixed(1) +
@@ -219,9 +220,9 @@ export function Greenhouse({
         },
       );
       record(true);
-      say("Grabando el máster y la imagen. Mantén visible esta pestaña.");
+      say(tr("Grabando el máster y la imagen. Mantén visible esta pestaña."));
     } catch {
-      say("No se pudo empezar la grabación. Prueba otro navegador.");
+      say(tr("No se pudo empezar la grabación. Prueba otro navegador."));
     }
   }
   function shot() {
@@ -243,7 +244,7 @@ export function Greenhouse({
   return (
     <dialog
       className="greenhouse"
-      aria-label="Invernadero"
+      aria-label={tr("Invernadero")}
       ref={dialog}
       onCancel={(e) => {
         e.preventDefault();
@@ -257,25 +258,25 @@ export function Greenhouse({
       <button
         className="printScreen"
         onClick={() => hide(!clean)}
-        aria-label={clean ? "Mostrar controles" : "Ocultar controles"}
+        aria-label={clean ? tr("Mostrar controles") : tr("Ocultar controles")}
       >
         <canvas
           ref={surface}
           width={Math.round(w * scale)}
           height={Math.round(h * scale)}
-          aria-label="Tornamesa, osciloscopio del máster, conexiones, teclado y mezcla en tiempo real"
+          aria-label={tr("Tornamesa, osciloscopio del máster, conexiones, teclado y mezcla en tiempo real")}
         />
       </button>
       {!clean && (
         <div className="watchBar">
           {palettes && <Prints {...ink} />}
           <div className="line">
-            <Button onClick={close}>← Volver</Button>
+            <Button onClick={close}>{tr("← Volver")}</Button>
             {paused && (
-              <Button onClick={() => player.resume()}>Reactivar audio</Button>
+              <Button onClick={() => player.resume()}>{tr("Reactivar audio")}</Button>
             )}
             <Button variant="primary" onClick={toggle}>
-              {running ? "Detener" : "Tocar"}
+              {running ? tr("Detener") : tr("Tocar")}
             </Button>
             {book.scenes.length > 0 && (
               <Button
@@ -283,12 +284,12 @@ export function Greenhouse({
                 disabled={movie}
                 onClick={() => arrange()}
               >
-                {scene >= 0 ? "Parar canción" : "Tocar canción"}
+                {scene >= 0 ? tr("Parar canción") : tr("Tocar canción")}
               </Button>
             )}
             <select
               className="ka-select"
-              aria-label="Formato de pantalla"
+              aria-label={tr("Formato de pantalla")}
               disabled={movie}
               value={layout}
               onChange={(e) => {
@@ -302,8 +303,8 @@ export function Greenhouse({
             </select>
             <select
               className="ka-select"
-              aria-label="Tamaño de imagen y vídeo"
-              title="El tamaño ligero usa menos memoria y conserva el mismo audio"
+              aria-label={tr("Tamaño de imagen y vídeo")}
+              title={tr("El tamaño ligero usa menos memoria y conserva el mismo audio")}
               disabled={movie}
               value={light ? "small" : "full"}
               onChange={(e) => {
@@ -315,27 +316,27 @@ export function Greenhouse({
                 {w} × {h}
               </option>
               <option value="small">
-                {(w * 2) / 3} × {(h * 2) / 3} · Ligero
+                {(w * 2) / 3} × {(h * 2) / 3} {tr("· Ligero")}
               </option>
             </select>
             <Button aria-expanded={palettes} onClick={() => mix(!palettes)}>
-              Paletas
+              {tr("Paletas")}
             </Button>
             <Button onClick={shot}>↓ PNG</Button>
             {mime && (
               <Button aria-pressed={movie} onClick={() => video()}>
-                {movie ? "■ Guardar vídeo" : "● Grabar vídeo"}
+                {movie ? tr("■ Guardar vídeo") : tr("● Grabar vídeo")}
               </Button>
             )}
             {mime && book.scenes.length > 0 && scene < 0 && !movie && (
-              <Button onClick={() => video(true)}>● Vídeo de canción</Button>
+              <Button onClick={() => video(true)}>{tr("● Vídeo de canción")}</Button>
             )}
-            <Button onClick={full}>Pantalla completa</Button>
+            <Button onClick={full}>{tr("Pantalla completa")}</Button>
           </div>
           <span role="status">
             {message ||
-              "Pulsa la ilustración para ocultar los controles. Vuelve a tocarla para mostrarlos."}
-            {!mime && " Este navegador no ofrece grabación de vídeo."}
+              tr("Pulsa la ilustración para ocultar los controles. Vuelve a tocarla para mostrarlos.")}
+            {!mime && tr(" Este navegador no ofrece grabación de vídeo.")}
           </span>
         </div>
       )}

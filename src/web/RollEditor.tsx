@@ -1,3 +1,4 @@
+import { tr } from "../language";
 import { useMemo, useState, type CSSProperties } from "react";
 import { PianoRoll } from "../components/lofisounds/react/PianoRoll";
 import { Button } from "../components/lofisounds/react/ui/keys";
@@ -54,17 +55,17 @@ export function RollEditor({ p, focus, tick, player, change }: Props) {
   }, [recorded, focus, p.garden, ghost, total]);
   const current = notes.find((n) => n.id === selected);
   const label = (pitch: number) =>
-    drums ? instruments[pitch - 36] : note(pitch);
+    drums ? tr(instruments[pitch - 36]) : note(pitch);
   const status = () => {
     if (!current)
-      return "Toca la rejilla para añadir. Arrastra la orilla derecha para alargar y el punto de abajo para variar la fuerza.";
+      return tr("Toca la rejilla para añadir. Arrastra la orilla derecha para alargar y el punto de abajo para variar la fuerza.");
     return (
       label(current.pitch) +
-      " · pulso " +
+      tr(" · pulso ") +
       (current.start + 1).toFixed(2) +
       " · " +
       current.length.toFixed(2) +
-      " pulsos · " +
+      tr(" pulsos · ") +
       Math.round(current.velocity * 100) +
       "%"
     );
@@ -76,7 +77,7 @@ export function RollEditor({ p, focus, tick, player, change }: Props) {
       tell("");
       return true;
     } catch (e) {
-      tell(e instanceof Error ? e.message : "No se pudo editar.");
+      tell(e instanceof Error ? e.message : tr("No se pudo editar."));
       return false;
     }
   }
@@ -97,12 +98,12 @@ export function RollEditor({ p, focus, tick, player, change }: Props) {
     >
       <div className="line">
         <b>
-          {recorded ? "COSECHA" : "PATRÓN"} · {names[focus].toUpperCase()} /{" "}
+          {recorded ? tr("COSECHA") : tr("PATRÓN")} · {tr(names[focus]).toUpperCase()} /{" "}
           {notes.length}
         </b>
         {!drums && (
           <Button aria-pressed={ghost} onClick={() => shade(!ghost)}>
-            Otras pistas
+            {tr("Otras pistas")}
           </Button>
         )}
         {!recorded ? (
@@ -121,14 +122,14 @@ export function RollEditor({ p, focus, tick, player, change }: Props) {
                   });
                 }}
               >
-                Solo mis notas
+                {tr("Solo mis notas")}
               </Button>
             )}
             <label>
-              Compases
+              {tr("Compases")}
               <select
                 value={bars}
-                aria-label="Compases para fijar"
+                aria-label={tr("Compases para fijar")}
                 onChange={(e) => set(+e.target.value)}
               >
                 {Array.from({ length: 32 }, (_, i) => (
@@ -137,12 +138,12 @@ export function RollEditor({ p, focus, tick, player, change }: Props) {
               </select>
             </label>
             <Button onClick={() => apply(() => ({ print: freeze(p, bars) }))}>
-              Fijar las cinco pistas
+              {tr("Fijar las cinco pistas")}
             </Button>
           </>
         ) : (
           <label>
-            Ajuste
+            {tr("Ajuste")}
             <select value={snap} onChange={(e) => setSnap(+e.target.value)}>
               {[0.5, 1, 2, 4].map((x) => (
                 <option key={x} value={x}>
@@ -167,7 +168,7 @@ export function RollEditor({ p, focus, tick, player, change }: Props) {
               pick(null);
           }}
         >
-          Quitar nota
+          {tr("Quitar nota")}
         </Button>
       </div>
       <div className="rollFrame" data-drums={drums}>
@@ -183,7 +184,7 @@ export function RollEditor({ p, focus, tick, player, change }: Props) {
           playhead={head}
           ruler
           velocities
-          label={"Notas de " + names[focus]}
+          label={tr("Notas de ") + tr(names[focus])}
           notes={notes}
           ghosts={ghosts}
           onAudition={(n) => player.start().audition(focus, drums ? n - 36 : n)}
@@ -193,10 +194,10 @@ export function RollEditor({ p, focus, tick, player, change }: Props) {
       <div role="status">{info || status()}</div>
       <p>
         {drums
-          ? "C2–G2 · " + instruments.join(" · ")
+          ? "C2–G2 · " + instruments.map((n) => tr(n)).join(" · ")
           : recorded
-            ? "La cosecha conserva el ritmo original. El ajuste se aplica a los movimientos nuevos."
-            : "Aquí aparecen tus notas. Fija las cinco pistas para editar también las voces que genera el jardín. El patrón original queda guardado."}
+            ? tr("La cosecha conserva el ritmo original. El ajuste se aplica a los movimientos nuevos.")
+            : tr("Aquí aparecen tus notas. Fija las cinco pistas para editar también las voces que genera el jardín. El patrón original queda guardado.")}
       </p>
     </div>
   );

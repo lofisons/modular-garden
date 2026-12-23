@@ -23,10 +23,12 @@ const html = read(desktop ? "desktop.html" : "index.html")
     (_, css) => "<style>" + read(css) + "</style>",
   );
 if (html.includes("./assets/")) throw Error("External asset in offline build");
-// The single-file edition also carries the fonts, styles and icon.
+// The single-file edition also carries the fonts, styles and icon. The web one
+// brings its texts and guide in two languages.
+const limit = desktop ? 1_250_000 : 1_320_000;
 const bytes = Buffer.byteLength(html);
-if (bytes > 1_250_000)
-  throw Error(`Offline instrument exceeds 1.25 MB (${bytes} bytes)`);
+if (bytes > limit)
+  throw Error(`Offline instrument exceeds ${limit / 1e6} MB (${bytes} bytes)`);
 writeFileSync(
   out + (desktop ? "Modular-Garden-Desktop.html" : "Modular-Garden.html"),
   html,

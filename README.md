@@ -24,6 +24,8 @@ Los tres ejemplos vienen dentro del instrumento y en la carpeta `ejemplos` del Z
 | **Marea baja** · 62 BPM | Pulsa **Tocar**, baja **Densidad** en Cultivo y deja que vuelvan los silencios. |
 | **Andén 7** · 94 BPM | Cuenta siete pasos de bajo sobre la batería. Silencia Hat en Ritmo y contesta con un pad. |
 
+El instrumento habla español e inglés. Empieza en el idioma de tu navegador y el botón **EN** o **ES** lo cambia mientras tocas. El manual en PDF está en español.
+
 **En diciembre**, abre **Sesión → Modo Navidad**. Suenan diecisiete villancicos seguidos y nieva en Invernadero. En **Patch → Sonidos cálidos** hay seis maneras de abrigar lo que ya tocas.
 
 ## Dónde tocar
@@ -53,7 +55,7 @@ Los tres ejemplos vienen dentro del instrumento y en la carpeta `ejemplos` del Z
 
 ## Quick start in English
 
-The controls and the 14 illustrated exercises are in Spanish. Extract the [ZIP](Modular-Garden.zip) and open `Modular-Garden.html`. Choose **Sesión → Café al sol → Tocar canción** for an eight-bar song. **Invernadero** shows the performance. To play your own chord, stop playback, open **Bloom en vivo**, hold **E + 1** and add **F**, then **S**. Press **Esc** for silence. **Sesión → ↓ .garden** saves an editable project. **Abrir archivo** opens it again.
+The instrument and its 14 illustrated exercises speak English and Spanish. It starts in the language of your browser, and **EN** or **ES** at the top changes it while you play. A link can ask for one with `?lang=en`. Extract the [ZIP](Modular-Garden.zip) and open `Modular-Garden.html`. Choose **Session → Café al sol → Play song** for an eight-bar song. **Greenhouse** shows the performance. To play your own chord, stop playback, open **Live Bloom**, hold **E + 1** and add **F**, then **S**. Press **Esc** for silence. **Session → ↓ .garden** saves an editable project. **Open file** opens it again. The PDF guide is in Spanish.
 
 ## Desarrollo web
 

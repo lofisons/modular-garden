@@ -1,3 +1,4 @@
+import { tr } from "../language";
 import { useLayoutEffect } from "react";
 import { gm } from "../rhythm";
 import { useRef, useState, useMemo, type CSSProperties } from "react";
@@ -67,7 +68,7 @@ function Sample({ sample, save }: { sample: Clip; save: (c: Clip) => void }) {
   const to = preview?.id === "to" ? preview.at : sample.to;
   return (
     <Waveform
-      label="Recortar muestra"
+      label={tr("Recortar muestra")}
       seconds={seconds}
       peaks={peaks}
       from={from}
@@ -77,8 +78,8 @@ function Sample({ sample, save }: { sample: Clip; save: (c: Clip) => void }) {
         br: from.toFixed(2) + " – " + to.toFixed(2) + " s",
       }}
       handles={[
-        { id: "from", at: from, label: "Inicio de muestra" },
-        { id: "to", at: to, label: "Final de muestra" },
+        { id: "from", at: from, label: tr("Inicio de muestra") },
+        { id: "to", at: to, label: tr("Final de muestra") },
       ]}
       onHandleMove={(id, at) =>
         move(at === null ? undefined : { id, at: edge(id, at) })
@@ -169,13 +170,13 @@ export function Drums({
     try {
       const clip = await readClip(f);
       if (player.patch !== original) {
-        say("La escena cambió. Elige la muestra de nuevo.");
+        say(tr("La escena cambió. Elige la muestra de nuevo."));
         return;
       }
       setRow(lane, { clip });
-      say("Muestra guardada en la semilla · hasta cuatro segundos.");
+      say(tr("Muestra guardada en la semilla · hasta cuatro segundos."));
     } catch {
-      say("No pude abrir el audio. Prueba con un WAV corto de hasta 12 MB.");
+      say(tr("No pude abrir el audio. Prueba con un WAV corto de hasta 12 MB."));
     } finally {
       load(false);
     }
@@ -184,14 +185,14 @@ export function Drums({
     <article className="rhythm">
       <section className="drumTop">
         <div className="caption">
-          <b>01 / RITMO</b>
+          <b>{tr("01 / RITMO")}</b>
           <span>RAIN · 1/16</span>
         </div>
         <div className="line">
           <label>
-            Pasos
+            {tr("Pasos")}
             <select
-              aria-label="Pasos de batería"
+              aria-label={tr("Pasos de batería")}
               value={kit.size}
               onChange={(e) => edit({ size: +e.target.value })}
             >
@@ -220,36 +221,35 @@ export function Drums({
               record(!rec);
             }}
           >
-            {rec ? "■ Fin de pads" : "● Grabar pads"}
+            {rec ? tr("■ Fin de pads") : tr("● Grabar pads")}
           </Button>
           <Button
             onClick={() =>
               edit({ rows: kit.rows.map((r) => ({ ...r, steps: {} })) })
             }
           >
-            Vaciar patrón
+            {tr("Vaciar patrón")}
           </Button>
           {p.kit && (
             <Button onClick={() => change({ kit: undefined })}>
-              Volver al ritmo de 8
+              {tr("Volver al ritmo de 8")}
             </Button>
           )}
           <span className="aside">
             {!p.kit
-              ? "Edita un paso para ampliar el ritmo de 8 a 16."
-              : "Mantén un golpe para editarlo. Arrastra arriba para acentuar."}
+              ? tr("Edita un paso para ampliar el ritmo de 8 a 16.")
+              : tr("Mantén un golpe para editarlo. Arrastra arriba para acentuar.")}
           </span>
         </div>
         {disabled && (
           <p role="status">
-            Drums está en {track.mode} o silenciado. Revisa la pista en Jardín
-            antes de escuchar el patrón.
+            {tr("Drums está en")} {track.mode} {tr("o silenciado. Revisa la pista en Jardín antes de escuchar el patrón.")}
           </p>
         )}
         <div
           className="beatScroll"
           tabIndex={0}
-          aria-label="Cuadrícula de batería"
+          aria-label={tr("Cuadrícula de batería")}
         >
           <div
             className="beatGrid"
@@ -258,7 +258,7 @@ export function Drums({
             {kit.rows.map((r, i) => (
               <StepLane
                 key={i}
-                label={r.name}
+                label={tr(r.name)}
                 style={ink(i)}
                 active={lane === i}
                 muted={r.mute}
@@ -301,6 +301,7 @@ export function Drums({
           <Pads
             pads={pads.map((pad, i) => ({
               ...pad,
+              label: tr(pad.label),
               used: !!Object.keys(kit.rows[i].steps).length,
             }))}
             computerKeyboard={!locked}
@@ -323,7 +324,7 @@ export function Drums({
           />
           <div className="line">
             <Button onClick={() => file.current?.click()} disabled={loading}>
-              {loading ? "Leyendo…" : "Cargar audio"}
+              {loading ? tr("Leyendo…") : tr("Cargar audio")}
             </Button>
             <input
               hidden
@@ -338,10 +339,10 @@ export function Drums({
             />
             {row.clip && (
               <Button onClick={() => setRow(lane, { clip: undefined })}>
-                Usar síntesis
+                {tr("Usar síntesis")}
               </Button>
             )}
-            <span className="aside">{row.name} · máx. 4 s</span>
+            <span className="aside">{tr(row.name)} {tr("· máx. 4 s")}</span>
           </div>
           {row.clip && (
             <Sample
@@ -354,13 +355,13 @@ export function Drums({
         <section>
           <div className="caption">
             <b>
-              03 / {row.name.toUpperCase()} · PASO {index + 1}
+              03 / {tr(row.name).toUpperCase()} {tr("· PASO")} {index + 1}
             </b>
             <Button
               size="sm"
               onClick={() => setHit(lane, index, h ? undefined : strike())}
             >
-              {h ? "Quitar golpe" : "Añadir golpe"}
+              {h ? tr("Quitar golpe") : tr("Añadir golpe")}
             </Button>
           </div>
           <div className="dials">
@@ -428,28 +429,28 @@ export function Drums({
           </div>
           <div className="line">
             <label>
-              Cada
+              {tr("Cada")}
               <select
-                aria-label="Condición del golpe"
+                aria-label={tr("Condición del golpe")}
                 value={h?.every ?? 1}
                 onChange={(e) => adjust({ every: +e.target.value })}
               >
                 {[1, 2, 3, 4, 8, 16].map((n) => (
                   <option key={n} value={n}>
-                    {n} comp.
+                    {n} {tr("comp.", n === 1 ? "bar" : "bars")}
                   </option>
                 ))}
               </select>
             </label>
             <span className="aside">
               {h
-                ? "El ajuste solo afecta a este golpe."
-                : "Mueve un control de golpe para crearlo."}
+                ? tr("El ajuste solo afecta a este golpe.")
+                : tr("Mueve un control de golpe para crearlo.")}
             </span>
           </div>
           <div className="line euclid">
             <label>
-              Golpes
+              {tr("Golpes")}
               <select
                 value={Math.min(density, kit.size)}
                 onChange={(e) => setDensity(+e.target.value)}
@@ -460,7 +461,7 @@ export function Drums({
               </select>
             </label>
             <label>
-              Giro
+              {tr("Giro")}
               <select
                 value={rotation % kit.size}
                 onChange={(e) => rotate(+e.target.value)}
@@ -481,7 +482,7 @@ export function Drums({
                 })
               }
             >
-              Repartir fila
+              {tr("Repartir fila")}
             </Button>
           </div>
         </section>

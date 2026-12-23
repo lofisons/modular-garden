@@ -1,3 +1,4 @@
+import { tr } from "./language";
 import {
   decode,
   encode,
@@ -27,7 +28,7 @@ function store() {
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
     req.onblocked = () =>
-      reject(Error("Cierra las otras pestañas de Modular Garden."));
+      reject(Error(tr("Cierra las otras pestañas de Modular Garden.")));
   }));
 }
 async function db<T>(
@@ -75,7 +76,7 @@ export async function listBooks() {
 }
 export async function loadBook(id: string) {
   const entry = (await db((s) => s.get(id))) as Saved | undefined;
-  if (!entry) throw Error("No se encuentra esa copia local.");
+  if (!entry) throw Error(tr("No se encuentra esa copia local."));
   return decode(entry.text);
 }
 export async function removeBook(id: string) {
@@ -108,7 +109,7 @@ export function restore(): { book: Book; large: boolean; warning?: string } {
     return {
       book: initial(),
       large: false,
-      warning: "No se pudo leer la última sesión. Conserva una copia .garden.",
+      warning: tr("No se pudo leer la última sesión. Conserva una copia .garden."),
     };
   }
   return { book: initial(), large: false };
@@ -133,7 +134,7 @@ export async function autosave(book: Book) {
 }
 export async function readBook(file: File) {
   if (file.size > projectLimit)
-    throw Error("Elige una semilla de hasta 12 MB.");
+    throw Error(tr("Elige una semilla de hasta 12 MB."));
   return decode(await file.text());
 }
 export async function shareURL(book: Book) {
@@ -142,36 +143,36 @@ export async function shareURL(book: Book) {
     book.scenes.some((s) => s.patch.kit?.rows.some((r) => r.clip))
   )
     throw Error(
-      "Hay muestras locales. Exporta un .garden si tienes permiso para compartirlas.",
+      tr("Hay muestras locales. Exporta un .garden si tienes permiso para compartirlas."),
     );
   if (typeof CompressionStream === "undefined")
     throw Error(
-      "Este navegador no puede crear enlaces. Usa el botón .garden para compartir tu música.",
+      tr("Este navegador no puede crear enlaces. Usa el botón .garden para compartir tu música."),
     );
   const data = new Blob([encode(book)])
     .stream()
     .pipeThrough(new CompressionStream("deflate"));
   const bytes = new Uint8Array(await new Response(data).arrayBuffer());
   if (bytes.length > 5500)
-    throw Error("Semilla extensa. Compártela como archivo .garden.");
+    throw Error(tr("Semilla extensa. Compártela como archivo .garden."));
   const hash = btoa(String.fromCharCode(...bytes))
     .replaceAll("+", "-")
     .replaceAll("/", "_")
     .replaceAll("=", "");
   if (location.protocol === "file:")
     throw Error(
-      "La copia sin conexión comparte proyectos con el botón .garden.",
+      tr("La copia sin conexión comparte proyectos con el botón .garden."),
     );
   return location.origin + location.pathname + "#garden=" + hash;
 }
 export async function fromHash(hash: string) {
   if (typeof DecompressionStream === "undefined")
     throw Error(
-      "Este navegador no puede abrir enlaces comprimidos. Pide la copia .garden.",
+      tr("Este navegador no puede abrir enlaces comprimidos. Pide la copia .garden."),
     );
   const value = hash.slice(8);
   if (!hash.startsWith("#garden=") || value.length > 7400)
-    throw Error("Enlace incompleto.");
+    throw Error(tr("Enlace incompleto."));
   const bytes = Uint8Array.from(
     atob(value.replaceAll("-", "+").replaceAll("_", "/")),
     (s) => s.charCodeAt(0),
@@ -188,7 +189,7 @@ export async function fromHash(hash: string) {
     size += value.length;
     if (size > projectLimit) {
       await stream.cancel();
-      throw Error("Archivo demasiado grande.");
+      throw Error(tr("Archivo demasiado grande."));
     }
     chunks.push(value);
   }

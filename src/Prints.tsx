@@ -1,3 +1,4 @@
+import { tr } from "./language";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Button, Segment } from "#face";
 import {
@@ -154,13 +155,13 @@ export function Prints({ choice, choose }: ReturnType<typeof usePrint>) {
     choice.mode === "light" ? "light" : "dark",
   );
   const cards: Card[] = pickerCards(choice, mode).map((card) =>
-    card.id === "custom" ? { ...card, label: "Tu mezcla" } : card,
+    card.id === "custom" ? { ...card, label: tr("Tu mezcla") } : card,
   );
   const born = Object.keys(own)
     .filter((name) => night(name) === (mode === "dark"))
     .map((name) => ({
       id: name,
-      label: name,
+      label: tr(name),
       choice: { ...withMode(choice, mode), own: name },
     }));
   cards.unshift(...born.filter((c) => feast(c.id)));
@@ -178,28 +179,28 @@ export function Prints({ choice, choose }: ReturnType<typeof usePrint>) {
   }, [mode]);
   const mine = !choice.own && choice.scheme === "custom" && choice.custom;
   return (
-    <section className="prints" aria-label="Paletas de lofisounds">
+    <section className="prints" aria-label={tr("Paletas de lofisounds")}>
       <div className="line">
-        <div className="lf-row ka-segments" role="group" aria-label="Luz">
+        <div className="lf-row ka-segments" role="group" aria-label={tr("Luz")}>
           <Segment
             aria-pressed={mode === "light"}
             onClick={() => light("light")}
           >
-            Claras
+            {tr("Claras")}
           </Segment>
           <Segment aria-pressed={mode === "dark"} onClick={() => light("dark")}>
-            Oscuras
+            {tr("Oscuras")}
           </Segment>
         </div>
         {!mine && (
           <Button onClick={() => choose(withCustom(choice, {}))}>
-            {choice.custom ? "Volver a tu mezcla" : "Mezclar la tuya"}
+            {choice.custom ? tr("Volver a tu mezcla") : tr("Mezclar la tuya")}
           </Button>
         )}
         {mine &&
           mixed.map(([part, label]) => (
             <label key={part}>
-              {label}
+              {tr(label)}
               <input
                 type="color"
                 value={mine[part]}
@@ -210,10 +211,10 @@ export function Prints({ choice, choose }: ReturnType<typeof usePrint>) {
             </label>
           ))}
         {mine && !customReads(mine).reads && (
-          <span role="alert">Separa más el papel y la tinta para leer.</span>
+          <span role="alert">{tr("Separa más el papel y la tinta para leer.")}</span>
         )}
       </div>
-      <div className="printCards" ref={shelf} role="group" aria-label="Paleta">
+      <div className="printCards" ref={shelf} role="group" aria-label={tr("Paleta")}>
         {cards.map((card) => {
           const [paper, ink, ...bands] = print(card.choice).colors;
           return (

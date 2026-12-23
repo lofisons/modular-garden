@@ -1,3 +1,4 @@
+import { tr } from "../language";
 import { useEffect, useRef } from "react";
 import type { Player } from "../player";
 import { Flora, lattice } from "../flora";
@@ -62,7 +63,7 @@ export function Monitor({ player, dark }: { player: Player; dark: boolean }) {
       width={900}
       height={540}
       ref={ref}
-      aria-label="Flor modulada por el nivel de salida y forma de onda del máster"
+      aria-label={tr("Flor modulada por el nivel de salida y forma de onda del máster")}
     />
   );
 }

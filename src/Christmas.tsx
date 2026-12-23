@@ -1,3 +1,4 @@
+import { tr } from "./language";
 import { Button } from "#face";
 import { carolBook, carols, looks, wear, worn } from "./carols";
 import { presets, type Patch } from "./music";
@@ -10,18 +11,20 @@ export function PatchNames({ p, preset }: { p: Patch; preset?: string }) {
     <>
       {!preset && !worn(p) && (
         <option disabled value="">
-          Personalizado
+          {tr("Personalizado")}
         </option>
       )}
-      <optgroup label="Jardines">
+      <optgroup label={tr("Jardines")}>
         {presets.map((x) => (
-          <option key={x.name}>{x.name}</option>
+          <option key={x.name} value={x.name}>
+            {tr(x.name)}
+          </option>
         ))}
       </optgroup>
-      <optgroup label="Sonidos cálidos">
+      <optgroup label={tr("Sonidos cálidos")}>
         {looks.map((l) => (
-          <option key={l.name} title={l.about}>
-            {l.title}
+          <option key={l.name} value={l.title} title={tr(l.about)}>
+            {tr(l.title)}
           </option>
         ))}
       </optgroup>
@@ -44,11 +47,11 @@ export function Carols({
 }) {
   return (
     <div className="line">
-      <b>Navidad</b>
-      <Button onClick={festive}>❄ Modo Navidad</Button>
+      <b>{tr("Navidad")}</b>
+      <Button onClick={festive}>{tr("❄ Modo Navidad")}</Button>
       <select
         className="ka-select"
-        aria-label="Villancicos"
+        aria-label={tr("Villancicos")}
         value=""
         onChange={(e) => {
           open(carolBook(carols[+e.target.value]));
@@ -56,16 +59,16 @@ export function Carols({
         }}
       >
         <option value="" disabled>
-          Abrir un villancico
+          {tr("Abrir un villancico")}
         </option>
         {carols.map((c, i) => (
-          <option key={c.name} value={i} title={c.by}>
-            {c.title}
+          <option key={c.name} value={i} title={tr(c.by)}>
+            {tr(c.title)}
           </option>
         ))}
       </select>
       <span className="aside">
-        Diecisiete villancicos seguidos, con nieve en Invernadero.
+        {tr("Diecisiete villancicos seguidos, con nieve en Invernadero.")}
       </span>
     </div>
   );

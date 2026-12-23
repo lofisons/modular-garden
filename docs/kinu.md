@@ -52,6 +52,6 @@ Para actualizar, genera el paquete en lofisons/ui con `npm pack`, cámbialo en `
 
 ## Límites
 
-- El HTML autónomo debe quedar por debajo de 1,25 MB. Lleva dentro las fuentes y texturas.
+- El HTML autónomo del escritorio debe quedar por debajo de 1,25 MB y el de la web, que lleva dos idiomas, por debajo de 1,32 MB. Llevan dentro las fuentes y texturas.
 - Kinu figura como `UNLICENSED`. Se incluye por decisión de su autoría y queda fuera de la licencia MIT. Consulta `vendor/LICENSE-kinu.txt`.
 - Sin probar todavía en Safari, Firefox, un teléfono real ni con lector de pantalla.

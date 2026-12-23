@@ -19,10 +19,11 @@ const scripts = [
   "ink",
   "watch",
   "winter",
+  "english",
 ];
 for (const name of scripts) {
-  // Only the web edition is hosted.
-  if (desktop && name === "hosted") continue;
+  // Only the web edition is hosted and speaks English.
+  if (desktop && ["hosted", "english"].includes(name)) continue;
   const own = "tools/desktop/" + name + ".mjs";
   const file = desktop && existsSync(own) ? own : "tools/" + name + ".mjs";
   console.log("\n• " + name);

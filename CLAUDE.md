@@ -12,6 +12,8 @@ Abre Sesión → Café al sol → Tocar canción. Espera la entrada del ritmo y 
 
 El instrumento público debe poder tocarse sin cuenta, conexión, controlador, agente ni modelo. Hay dos caras y no se mezclan. La web usa lofisounds (`src/web`), con su geometría y sus paletas. La aplicación de escritorio y el plugin usan Kinu (`src/desktop`). Ahí parte de la forma de sus piezas y sigue [la guía de adopción](docs/kinu.md). Invernadero, las imágenes, los vídeos y las sesiones dirigidas por agentes son siempre de lofisounds, en las dos. Un acabado de Kinu nunca cambia una grabación. La música, los archivos y la sesión (`src/useGarden.ts`) se comparten. Un cambio de comportamiento va ahí o en las dos caras. Mantén los controles táctiles, atajos y navegación por teclado. Conserva los proyectos de usuarios y su biblioteca local.
 
+La web habla español e inglés. Cada texto se escribe en español dentro de `tr()` (`src/language.ts`) y su traducción va en `src/english.json`. Los ejercicios se traducen en `src/lessons.en.json`. Los nombres que guarda un proyecto (escalas, timbres, destinos, paneles) siguen en español en el código y en el archivo, y se traducen al dibujarlos. El escritorio está en español.
+
 ## Mapa de trabajo
 
 | Área | Dónde empezar | Prueba de salida |

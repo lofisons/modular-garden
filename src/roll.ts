@@ -1,3 +1,4 @@
+import { tr } from "./language";
 import type { Patch, Printed } from "./music";
 import { empty, type Hit, type Track } from "./roots";
 import { finishPrint } from "./project";
@@ -51,7 +52,7 @@ export function setPattern(
       Math.min(track.size - 1, Math.round(n.start / step)),
     );
     const list = (cells[index] ??= []);
-    if (list.length >= 32) throw Error("Ese paso ya tiene 32 notas.");
+    if (list.length >= 32) throw Error(tr("Ese paso ya tiene 32 notas."));
     const hit: Hit = {
       n: drums ? n.pitch - 36 : n.pitch,
       len: Math.max(0.001, Math.min(64, n.length / step)),

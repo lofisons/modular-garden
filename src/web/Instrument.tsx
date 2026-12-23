@@ -1,3 +1,4 @@
+import { tr } from "../language";
 import { VoicePick } from "../kit";
 import { TakeStrip } from "./TakeStrip";
 import {
@@ -274,11 +275,11 @@ export function Instrument({
                 aria-pressed={type === n}
                 onClick={() => setShape(n)}
               >
-                {n}
+                {tr(n)}
               </button>
             ))}
             <button aria-pressed={fixed} onClick={() => fix(!fixed)}>
-              {fixed ? "Fijar" : "Pulsar"}
+              {fixed ? tr("Fijar") : tr("Pulsar")}
             </button>
           </div>
           <div className="modifiers">
@@ -303,10 +304,10 @@ export function Instrument({
             {type === "Guía"
               ? pitches[p.root] +
                 " · " +
-                (p.scale === "Pentatónica" ? "Menor" : p.scale) +
-                " · 7 según grado"
-              : "Q W E R · Tipo de acorde"}
-            <br />A S D F · Extensiones
+                tr(p.scale === "Pentatónica" ? "Menor" : p.scale) +
+                tr(" · 7 según grado")
+              : tr("Q W E R · Tipo de acorde")}
+            <br />{tr("A S D F · Extensiones")}
           </p>
         </div>
         <div>
@@ -327,7 +328,7 @@ export function Instrument({
         </div>
         <div>
           <div className="caption">
-            <b>03 / VOCES</b>
+            <b>{tr("03 / VOCES")}</b>
             <VoicePick id={1} p={p} change={change} />
           </div>
           <div className="mix">
@@ -343,7 +344,7 @@ export function Instrument({
               onValueChange={rotate}
             />
             <Knob
-              label="Oct. bajo"
+              label={tr("Oct. bajo")}
               value={register}
               min={-1}
               max={1}
@@ -372,7 +373,7 @@ export function Instrument({
                   : setBass(!bass)
               }
             >
-              Bajo
+              {tr("Bajo")}
             </button>
             <button
               aria-pressed={hold}
@@ -383,7 +384,7 @@ export function Instrument({
             >
               Hold
             </button>
-            <button onClick={reset}>Soltar</button>
+            <button onClick={reset}>{tr("Soltar")}</button>
           </div>
           <div className="choices">
             <button
@@ -393,7 +394,7 @@ export function Instrument({
                 lockTop(top === undefined ? chord?.notes.at(-1) : undefined)
               }
             >
-              {top === undefined ? "Fijar agudo" : "Agudo " + note(top)}
+              {top === undefined ? tr("Fijar agudo") : tr("Agudo ") + note(top)}
             </button>
             <button
               disabled={low === undefined && pedalBass === undefined}
@@ -403,13 +404,13 @@ export function Instrument({
               }
             >
               {pedalBass === undefined
-                ? "Fijar bajo"
-                : "Bajo " + note(pedalBass)}
+                ? tr("Fijar bajo")
+                : tr("Bajo ") + note(pedalBass)}
             </button>
           </div>
           <div className="choices">
             <button
-              title="Pulso de referencia durante la reproducción"
+              title={tr("Pulso de referencia durante la reproducción")}
               aria-pressed={click}
               onClick={() => {
                 player.metronome = !click;
@@ -425,7 +426,7 @@ export function Instrument({
                 change({ garden: capture(garden, { ...chord, bass: low }) })
               }
             >
-              Capturar {garden.chords.length}/16
+              {tr("Capturar")} {garden.chords.length}/16
             </button>
           </div>
         </div>
@@ -490,8 +491,7 @@ export function Instrument({
           })}
         </div>
         <p>
-          Desliza entre teclas · [ ] invierten el acorde · Esc suelta todo ·
-          Hold sostiene la última nota
+          {tr("Desliza entre teclas · [ ] invierten el acorde · Esc suelta todo · Hold sostiene la última nota")}
         </p>
       </section>
       <TakeStrip

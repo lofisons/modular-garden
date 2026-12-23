@@ -1,0 +1,366 @@
+[
+  {
+    "title": "Your first time round",
+    "panel": "Sesión",
+    "key": "start",
+    "intro": "Modular Garden is an instrument for playing an idea and deciding who joins in. All you need to hear it is a browser and a little volume.",
+    "items": [
+      [
+        "The top bar",
+        "**Play** starts the pattern. **Stop** ends it. **Patch** picks a sound and a pattern to begin with. Try **Garden piano**."
+      ],
+      [
+        "Root, scale and BPM",
+        "Root and scale guide the new notes. BPM sets the speed. Type **76** and press Enter to change it."
+      ],
+      [
+        "If you get lost",
+        "**Undo** goes back one change. The arrow on its right brings it back. **Esc** cuts the sound. To change the ink, press the color swatch at the foot of the page. **Follow lofisons** returns to the site's theme."
+      ]
+    ],
+    "steps": [
+      "Open **Session** and choose **Café al sol**.",
+      "Press **Play song**. Listen to the bed of chords on its own and wait two bars for the beat to come in.",
+      "Go into **Greenhouse**. Watch the keys light up. Press the picture to hide the controls."
+    ],
+    "tip": "The song lasts about 28 seconds. To improvise without it ending, use Play in the top bar."
+  },
+  {
+    "title": "A chord in your hand",
+    "panel": "Bloom en vivo",
+    "key": "bloom",
+    "intro": "Play without starting the clock. One key picks the starting note and your other hand colors the chord. Press **Focus** to bring the keys, the chords and **Record** together. Slide your finger from key to key.",
+    "items": [
+      [
+        "Guide and Note",
+        "**Guide** fits each key to your scale. A note outside it drops to the degree below. **Note** plays a single voice. In Pentatonic, Guide harmonizes in minor."
+      ],
+      [
+        "Type and color",
+        "**Q W E R** choose diminished, minor, major and suspended. **A S D F** add a sixth, major seventh, seventh and ninth. In Guide, the seventh on D depends on the degree."
+      ],
+      [
+        "With one finger",
+        "In **Latch**, tap the buttons to leave them on. **Press** keeps them only while you hold them. **Hold** sustains the last key. **Release** lets it go."
+      ]
+    ],
+    "steps": [
+      "Hold **E + 1** to hear C major. On screen you can choose **Maj** and play **C3**.",
+      "Without letting go, add **F**. You will see **Cadd9**. Add **S** and hear **Cmaj9**.",
+      "Try **[** or **]**. Voicing moves one voice up or down and keeps the chord."
+    ],
+    "tip": "The number next to a note tells you its octave. C4 is an octave above C3."
+  },
+  {
+    "title": "Record your silences",
+    "panel": "Bloom en vivo",
+    "key": "record",
+    "intro": "There are two ways to save harmony. Capture adds one chord per bar. Record chords remembers when you came in and how much silence you left.",
+    "items": [
+      [
+        "Locked voices",
+        "Turn on **Bass** and change its octave with **Bass oct.** While a chord sounds, **Lock bass** keeps the low note as the chord changes. **Lock top** keeps the highest one."
+      ],
+      [
+        "The take",
+        "**Free** respects your timing. In **Snap**, 1/4 pulls toward beats and 1/16 toward smaller steps. **Snap take** applies the grid. A take holds up to 32 bars."
+      ],
+      [
+        "Play it again",
+        "**Take on** switches between the recording and the Garden progression. Press a block to hear it or silence it. While the take plays, **Overdub** replaces only what you play again."
+      ]
+    ],
+    "steps": [
+      "With the clock stopped, turn **Hold** off and press **Record chords**. The first key starts the count.",
+      "Hold **E**. Play **1**, let go, breathe and play **6**. Let go with both hands.",
+      "Press **Save take** and then **Play**. Listen to the gap between C and F."
+    ],
+    "tip": "To write a single bar with the mouse, turn Hold on, play the chord, press Capture and then Release."
+  },
+  {
+    "title": "Let them play together",
+    "panel": "Bloom en vivo",
+    "key": "ensemble",
+    "intro": "Connect the ensemble and hand one chord to several voices. Each decides what to do with those notes.",
+    "items": [
+      [
+        "Who plays",
+        "**Pad** sustains the chord. **Bass** lays the floor. **Lead** carries the melody and **Air** adds a high voice. **Drums** has its own beat and comes in with the clock."
+      ],
+      [
+        "How they answer",
+        "**Follow** tracks the harmony. **Grow** suggests variations. **Manual** waits for you to play that track. **Loop** repeats the notes you recorded on it."
+      ],
+      [
+        "Arp",
+        "On **Lead**, **Arp** runs through the chord up, down or both ways. Try 1/4, 1/8 and 1/16 to change its speed."
+      ]
+    ],
+    "steps": [
+      "Stop the transport and press **Connect ensemble**. Set Pad and Bass to **Follow** and Lead to **Arp**.",
+      "Turn **Hold** on and play a key. Set Lead to **1/8**, up and down. Add a ninth.",
+      "Set Bass to **Manual** to take it out. Put it back on **Follow** and change the chord."
+    ],
+    "tip": "During playback, Bloom takes over the harmony while you play. When you let go, the progression returns. Recorded patterns carry on by themselves."
+  },
+  {
+    "title": "Four chords",
+    "panel": "Jardín",
+    "key": "harmony",
+    "intro": "Here you can compose without playing in time. Each square of the progression lasts one bar of four beats. A progression holds up to 16.",
+    "items": [
+      [
+        "Guided and Free",
+        "**Guided** offers seven degrees that fit the scale, and a rest. **Free** lets you pick any of the twelve notes and the chord type."
+      ],
+      [
+        "From one to the next",
+        "High **Movement** looks for the nearest notes. **Spread** opens the voices by octaves. **Strum** leaves a few milliseconds between notes. Set these before you capture."
+      ],
+      [
+        "Change a bar",
+        "Press its square and choose another chord or a rest. **Remove** deletes the selected one or, if none is selected, the last."
+      ]
+    ],
+    "steps": [
+      "Save your idea and start with **Session → New**. Choose root **C**, scale **Major**, and go to **Garden**.",
+      "Choose **Guided** and **7**. Press **Capture** and play degrees **6, 4, 1, 5**.",
+      "Press **Finish** and **Play**. You will hear Am7, Fmaj7, Cmaj7 and G7."
+    ],
+    "tip": "To hear another ending, press the fourth square and choose Rest. The drums can keep playing between chords."
+  },
+  {
+    "title": "Tracks and piano roll",
+    "panel": "Jardín",
+    "key": "roll",
+    "intro": "Press a track's name in the mixer. The keyboard below and the piano roll now control it. The other tracks keep playing.",
+    "items": [
+      [
+        "Mix",
+        "The slider changes the level. The column beside it measures the signal. **Pan** moves it between left and right. **M** mutes a track and **S** lets only the chosen ones sound."
+      ],
+      [
+        "Pattern",
+        "Choose from 1 to 64 **Steps** and their length. **Rotate** changes direction, **Start** shifts the first step and **Swing** delays every other step. **Record keys** saves what you play on that grid."
+      ],
+      [
+        "Piano roll",
+        "Tap a space to write. Drag a note to move it, or its right edge to stretch it. The bar below sets its strength. Delete removes the selected note."
+      ]
+    ],
+    "steps": [
+      "Choose **Bass** and **Loop**, open **Piano roll** and write two separate notes. Press **Play**.",
+      "Try 15 steps on Lead and 16 on Bass. Listen to the accents change places.",
+      "Press **Lock all five tracks**. Choose Pad and move one of its notes. **Back to the pattern** brings the original back."
+    ],
+    "tip": "With the focus on the grid, Enter adds a note. The arrows move it. Shift with left or right changes its length."
+  },
+  {
+    "title": "A beat with air",
+    "panel": "Ritmo",
+    "key": "drums",
+    "intro": "Each row is a sound and each column a sixteenth note. A bar has 16. Editing the first eight-step beat opens the version with eight rows.",
+    "items": [
+      [
+        "Play and write",
+        "Tap a square to add or remove a hit. Hold it to edit it. **Z X C V** and **A S D F** trigger the pads. **Record pads** puts what you play on the grid."
+      ],
+      [
+        "One hit apart",
+        "**Accent** changes strength. **Prob.** decides how often it sounds. **Nudge** pulls it early or late. **Pitch** tunes it and **Tail** shortens or lengthens it. The row controls affect the whole voice."
+      ],
+      [
+        "Use your own audio",
+        "Choose a pad, press **Load audio** and trim the ends. The first four seconds are used. **Use synthesis** brings the instrument's own sound back."
+      ]
+    ],
+    "steps": [
+      "Mark the kick on **1 and 9** and the snare on **5 and 13**. Add a snare hit on **16**.",
+      "On that last hit, set **Roll** to 2 and choose **4 bars** in the condition. Listen for four rounds.",
+      "On Hat choose **5** hits and **Spread row**. Rotate them and apply it again."
+    ],
+    "tip": "If the beat is missing, check Drums in Garden. Use Grow, raise its level and turn off M and any solo on another track."
+  },
+  {
+    "title": "Shape the sound",
+    "panel": "Panel de sonido",
+    "key": "sound",
+    "intro": "Change the voice and then decide where it travels. Drag a knob up or down to set it.",
+    "items": [
+      [
+        "Choose a voice",
+        "**Reed** is an electric piano. **Glass** sounds like a bell. **Mist** joins two oscillators. **Wood** is a short string and **Tape** gently wobbles in pitch. **Felt** is a muted piano, **Music box** is what it says, **Wool** is soft strings and **Bellows** a harmonium. Changing the waveform selects **VCO**."
+      ],
+      [
+        "ADSR",
+        "Move the squares. **A** gives the sound time to come in. **D** falls from the peak. **S** sets the level while you hold. **R** leaves a tail when you let go. Air has its own slow envelope."
+      ],
+      [
+        "Cables",
+        "VCO A is Lead, VCO B is Pad, SUB is Bass and BEAT is Drums. Choose a source and a target. If the target already has a cable, they swap. Repeat the connection to unplug it. Air always goes through Room."
+      ]
+    ],
+    "steps": [
+      "Press **Play**. Connect **VCO B** to **Filter**. If they are already joined, leave them so.",
+      "Lower **Cutoff** and raise **Res** a little. The chord gets darker and the edge of the filter stands out.",
+      "Try **Echo**, **Room** and **Direct**. On the wheel, click a note to raise it, or Shift and click to lower it."
+    ],
+    "tip": "If a voice disappears, look for a loose cable. Connect its output to Direct and check its level in Garden."
+  },
+  {
+    "title": "Let an idea grow",
+    "panel": "Cultivo",
+    "key": "growth",
+    "intro": "A numeric seed lets you repeat the same musical decisions if you keep the other settings. The four-bar view shows the notes ahead.",
+    "items": [
+      [
+        "When it changes",
+        "**Evolve** allows changes on each repeat. **Loop** keeps the base motif. **Cycle** sets how many bars pass before the automatic harmony moves. Your own chords keep their timing."
+      ],
+      [
+        "How much it changes",
+        "**Density** leaves gaps. **Change** varies the melody. **Memory** brings the motif back. **Tension** lifts some notes. **Pulse** moves timing and strength. **Drift** opens and closes the filter."
+      ],
+      [
+        "What stays",
+        "Set a track to **Locked** to limit its variations. **Grow** mode is chosen in Garden. The notes you recorded stay where they are."
+      ]
+    ],
+    "steps": [
+      "In a new session, choose **Garden piano**, press **Play** and go to **Growth**.",
+      "Set the seed to **421**. Try Density **45%**, Memory **80%** and Pulse **18%**. Let four bars go by.",
+      "Press **Vary motif** and then **Undo**. Lock Lead to keep the melody."
+    ],
+    "tip": "If you cannot hear a change, check which track uses Grow. A harvest plays the notes you had already locked."
+  },
+  {
+    "title": "Draw a movement",
+    "panel": "Cultivo",
+    "key": "motion",
+    "intro": "With modulation, one thing moves another. With the X/Y stroke you can record that movement yourself.",
+    "items": [
+      [
+        "Sources",
+        "**Orbit** draws a steady wave. **Wind** changes gently at random. **Kick** follows the kick drum, **Clock** the clock and **Pitch** the root of the chord."
+      ],
+      [
+        "Targets",
+        "Press **Connect**. Choose Cutoff, Echo, Tuning, Chance or Velocity. **Amount** decides how much and in which direction. **Period** sets the length of the cycle for sources that use the clock."
+      ],
+      [
+        "X/Y stroke",
+        "The square moves the filter left and right and the echo up and down. The center keeps the original setting. Choose 1, 2, 4 or 8 bars."
+      ]
+    ],
+    "steps": [
+      "With **Garden piano**, leave Lead on Filter and Drums on Echo. In **Growth**, press **Record stroke**.",
+      "Drag the square diagonally and bring it back to the center. Stay in this view until the bar fills up.",
+      "Listen to it repeat. Press **Stroke on** to pause it and **Use stroke** to bring it back."
+    ],
+    "tip": "Try Andén 7. There the kick closes the pad's filter a little. Remove the Kick connection to hear the difference."
+  },
+  {
+    "title": "From seed to song",
+    "panel": "Sesión",
+    "key": "session",
+    "intro": "A .garden seed holds your instrument, notes, beat, cables, samples and scenes. A scene is a musical snapshot of that moment.",
+    "items": [
+      [
+        "Save twice",
+        "The library keeps the previous session when you open another. **Save copy** adds a local version. **↓ .garden** downloads your project. Use **Open file** to bring it back on another computer."
+      ],
+      [
+        "Put it in order",
+        "**Save scene** adds the current state to the song. Change its name, bars and repeats. The arrows change the order. **Update** replaces the snapshot with what you have now."
+      ],
+      [
+        "Live",
+        "With the clock stopped, **Recall** brings a scene to the panel. With the clock running, **Launch** waits for the next beat, bar or group of four."
+      ]
+    ],
+    "steps": [
+      "In a new session, save a scene with Drums muted and call it **Intro**.",
+      "Turn Drums on and save another scene. Give it four bars and two repeats.",
+      "Press **Play song**. **Repeat song** goes back to the start after the last scene."
+    ],
+    "tip": "On the web, Copy link shares small seeds without samples. Whoever gets the link decides whether to open the copy. Share only audio you have the right to distribute."
+  },
+  {
+    "title": "Rescue what you played",
+    "panel": "Sesión",
+    "key": "harvest",
+    "intro": "Even if you forgot to record, Harvest keeps a recent stretch of the master and the notes played in memory while the instrument is open.",
+    "items": [
+      [
+        "The exact moment",
+        "Choose from 1 to 32 bars. **Free** takes the last seconds. **On the bar** cuts by whole rounds of the clock, even if you stop late. **Save live audio** keeps the real sound as WAV."
+      ],
+      [
+        "A second chance",
+        "**Recover notes** loads an editable copy with the current sounds. You can fix an event or open the piano roll. **Back to the pattern** leaves that copy. Save a scene first if you want to keep it."
+      ],
+      [
+        "Export",
+        "Choose the pattern or the song. **WAV mix** gives you the stereo. **WAV peak at −1 dB** sets the volume of the whole mix at once. **Stems ZIP** gives you five aligned WAVs. **MIDI file** saves notes and tempos."
+      ]
+    ],
+    "steps": [
+      "Press **Play** and improvise. Stop the clock halfway through the third bar.",
+      "In **Session** choose **2** and **On the bar**. Save the live audio.",
+      "Press **Recover notes** and then **Play**. Try moving a bass note."
+    ],
+    "tip": "Memory starts over when you play again after stopping. If audio was missing, Harvest tells you. Use WAV mix to render your pattern or song without playing it live."
+  },
+  {
+    "title": "Connect your hands",
+    "panel": "Bloom en vivo",
+    "key": "midi",
+    "intro": "You can use a controller that sends notes or MIDI CC messages. Your computer keyboard and the on-screen controls also work on their own.",
+    "items": [
+      [
+        "Connection",
+        "Plug the device in and press **MIDI**. Accept the browser's permission. The number shows the inputs available. If there are none, check the cable and the MIDI port."
+      ],
+      [
+        "Map",
+        "Choose a target, press **Learn** and move a knob or press a button. The mapping is saved in this browser for that device and channel. Use the cross to remove it."
+      ],
+      [
+        "What it controls",
+        "The CC64 pedal sustains. In Bloom you can map the modifiers and Hold. In Garden, **Track** picks the voice you play. In Rhythm, notes trigger the pads."
+      ]
+    ],
+    "steps": [
+      "In **Map**, choose **Cutoff** and press **Learn**. Move a knob that sends CC.",
+      "Press **Play**. Move the knob until it crosses the value on screen. That way nothing jumps when you take over.",
+      "Do the same with **Transport** and a button. Press and let go to start or stop."
+    ],
+    "tip": "For Web MIDI, use a browser that supports it, such as Chrome or Edge, on HTTPS or localhost. If a note keeps ringing, press Esc."
+  },
+  {
+    "title": "Your garden on screen",
+    "panel": "Invernadero",
+    "key": "watch",
+    "intro": "Greenhouse turns your session into a live illustration. The needle travels along the piece, the keys show what is sounding in their register and the oscilloscope listens to the master.",
+    "items": [
+      [
+        "Format and ink",
+        "Choose **16:9**, **1:1** or **9:16** and open **Palettes** to change the ink or mix your own. **Christmas** and **Christmas Eve** bring snow. **Light** makes the video smaller and keeps the audio. **PNG** saves the picture without controls."
+      ],
+      [
+        "Record",
+        "**Record video** captures from now on. **Save video** ends the clip. With scenes, **Song video** starts at the first one and ends when the echo fades. The sound comes straight from the instrument."
+      ],
+      [
+        "In the room",
+        "Use **Full screen**. Press the picture to show or hide the bar. **Back** returns you to the instrument. The music can keep playing."
+      ]
+    ],
+    "steps": [
+      "Open **Session → Café al sol** and go into **Greenhouse** with the song stopped.",
+      "Choose **16:9**. In **Palettes** open **Dark** and tap **lofisons**. Press **Song video**. Keep the tab visible.",
+      "Look for the file in your downloads. Then try it with a session of your own and another palette."
+    ],
+    "tip": "The browser decides whether it can record WebM or MP4. The clip ends at around 240 MB. For a long session, use the screen with OBS."
+  }
+]

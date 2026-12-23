@@ -1,3 +1,6 @@
+import "./greet";
+import { language, speak, tr } from "../language";
+import { useState } from "react";
 import { useInk, Inks } from "./Ink";
 import { examples } from "../examples";
 import { Manual, Exercise } from "../Manual";
@@ -81,6 +84,8 @@ function App() {
   } = useGarden();
   const ink = useInk();
   const { dark } = ink;
+  const [, redraw] = useState(language);
+  const other = language() === "es" ? "en" : "es";
   const props = {
     locked: scene >= 0,
     p,
@@ -93,7 +98,7 @@ function App() {
     end,
     say,
   };
-  if (!ready) return <main>Abriendo jardín…</main>;
+  if (!ready) return <main>{tr("Abriendo jardín…")}</main>;
   return (
     <main className={stage ? "onStage" : undefined}>
       <header>
@@ -105,26 +110,38 @@ function App() {
         </div>
         <div className="actions">
           <Button onClick={() => read(true)} title="Manual · ?">
-            Manual
+            {tr("Manual")}
           </Button>
-          <Button onClick={() => screen(true)}>Invernadero</Button>
+          <Button onClick={() => screen(true)}>{tr("Invernadero")}</Button>
+          <Button
+            lang={other}
+            aria-label={other === "en" ? "English" : "Español"}
+            title={other === "en" ? "English" : "Español"}
+            onClick={() => {
+              speak(other);
+              say("");
+              redraw(other);
+            }}
+          >
+            {other.toUpperCase()}
+          </Button>
           <Button onClick={ink.flip}>
             {ink.colors
               ? dark
-                ? "Claro"
-                : "Oscuro"
+                ? tr("Claro")
+                : tr("Oscuro")
               : dark
-                ? "Papel"
-                : "Ultramar"}
+                ? tr("Papel")
+                : tr("Ultramar")}
           </Button>
           <select
-            aria-label="Compases para exportar"
+            aria-label={tr("Compases para exportar")}
             value={bars}
             onChange={(e) => setBars(+e.target.value)}
           >
             {Array.from({ length: 32 }, (_, i) => (
               <option key={i} value={i + 1}>
-                {i + 1} comp.
+                {i + 1} {tr("comp.", i ? "bars" : "bar")}
               </option>
             ))}
           </select>
@@ -135,21 +152,20 @@ function App() {
       </header>
       {paused && (
         <div className="line banner" role="status">
-          El audio está en pausa. Revisa la salida de sonido y el permiso del
-          navegador.
-          <Button onClick={() => player.resume()}>Reactivar audio</Button>
+          {tr("El audio está en pausa. Revisa la salida de sonido y el permiso del navegador.")}
+          <Button onClick={() => player.resume()}>{tr("Reactivar audio")}</Button>
         </div>
       )}
       {incoming && (
         <div className="line banner">
           <b>
             {incoming === winter
-              ? "❄ Modo Navidad"
+              ? tr("❄ Modo Navidad")
               : (examples.includes(incoming)
-                  ? "Ejemplo · "
-                  : "Semilla compartida · ") + incoming.title}
+                  ? tr("Ejemplo · ")
+                  : tr("Semilla compartida · ")) + incoming.title}
           </b>
-          <span>Se abrirá una copia. Puedes deshacer el cambio.</span>
+          <span>{tr("Se abrirá una copia. Puedes deshacer el cambio.")}</span>
           {incoming === winter && (
             <Button
               variant="primary"
@@ -158,7 +174,7 @@ function App() {
                 festive();
               }}
             >
-              Tocar villancicos
+              {tr("Tocar villancicos")}
             </Button>
           )}
           {examples.includes(incoming) && (
@@ -180,10 +196,10 @@ function App() {
                   player.run(tick);
                   run(true);
                 }
-                say("Tocando · " + example.title);
+                say(tr("Tocando · ") + example.title);
               }}
             >
-              Abrir y tocar
+              {tr("Abrir y tocar")}
             </Button>
           )}
           <Button
@@ -192,26 +208,26 @@ function App() {
               closeIncoming();
             }}
           >
-            Abrir semilla
+            {tr("Abrir semilla")}
           </Button>
-          <Button onClick={closeIncoming}>Conservar sesión</Button>
+          <Button onClick={closeIncoming}>{tr("Conservar sesión")}</Button>
         </div>
       )}
       <div className="bar transportBar">
         <Button variant="primary" size="lg" onClick={toggle}>
-          {running ? "■ Detener" : "▶ Tocar"}
+          {running ? tr("■ Detener") : tr("▶ Tocar")}
         </Button>
         {page === "Bloom en vivo" && scene < 0 && (
           <Button
             aria-pressed={stage}
             className="stageSwitch"
-            title="Reunir las teclas, los acordes y la grabación"
+            title={tr("Reunir las teclas, los acordes y la grabación")}
             onClick={() => {
               focusKeys(!stage);
               window.scrollTo(0, 0);
             }}
           >
-            {stage ? "← Volver" : "Enfocar"}
+            {stage ? tr("← Volver") : tr("Enfocar")}
           </Button>
         )}
         {stage && <div ref={dock} className="recordDock" />}
@@ -234,7 +250,7 @@ function App() {
           </select>
         </label>
         <label>
-          RAÍZ
+          {tr("RAÍZ")}
           <select
             disabled={scene >= 0}
             value={p.root}
@@ -248,7 +264,7 @@ function App() {
           </select>
         </label>
         <label>
-          ESCALA
+          {tr("ESCALA")}
           <select
             disabled={scene >= 0}
             value={p.scale}
@@ -257,7 +273,9 @@ function App() {
             }
           >
             {Object.keys(scales).map((n) => (
-              <option key={n}>{n}</option>
+              <option key={n} value={n}>
+                {tr(n)}
+              </option>
             ))}
           </select>
         </label>
@@ -284,15 +302,15 @@ function App() {
           />
         </label>
         <Button
-          title="Deshacer · Ctrl Z"
+          title={tr("Deshacer · Ctrl Z")}
           disabled={!history.length || scene >= 0}
           onClick={() => undo()}
         >
-          ↶ Deshacer
+          {tr("↶ Deshacer")}
         </Button>
         <Button
-          aria-label="Rehacer"
-          title="Rehacer · Ctrl Mayús Z"
+          aria-label={tr("Rehacer")}
+          title={tr("Rehacer · Ctrl Mayús Z")}
           disabled={!redo.length || scene >= 0}
           onClick={() => undo(true)}
         >
@@ -305,10 +323,10 @@ function App() {
           {String((Math.max(0, index) % 16) + 1).padStart(2, "0")}
         </div>
       </div>
-      <nav className="pages" aria-label="Paneles">
+      <nav className="pages" aria-label={tr("Paneles")}>
         {views.map((n) => (
           <button key={n} aria-pressed={n === page} onClick={() => go(n)}>
-            {n}
+            {tr(n)}
           </button>
         ))}
       </nav>
@@ -322,18 +340,18 @@ function App() {
       )}
       {scene >= 0 && (
         <div className="line banner">
-          <b>CANCIÓN · {book.scenes[scene]?.title}</b>
-          <span>Detén la canción para volver a editar tu sesión.</span>
+          <b>{tr("CANCIÓN ·")} {book.scenes[scene]?.title}</b>
+          <span>{tr("Detén la canción para volver a editar tu sesión.")}</span>
         </div>
       )}
       {p.print && (
         <div className="line banner">
-          Cosecha · {p.print.events.length} notas · el patrón queda en pausa
+          {tr("Cosecha ·")} {p.print.events.length} {tr("notas · el patrón queda en pausa")}
           {page !== "Jardín" && (
-            <Button onClick={() => go("Jardín")}>Editar en piano roll</Button>
+            <Button onClick={() => go("Jardín")}>{tr("Editar en piano roll")}</Button>
           )}
           <Button onClick={() => change({ print: undefined })}>
-            Volver al patrón
+            {tr("Volver al patrón")}
           </Button>
         </div>
       )}
@@ -393,7 +411,7 @@ function App() {
         />
       )}
       <footer>
-        <span role="status">{status || guides[page]}</span>
+        <span role="status">{status || tr(guides[page])}</span>
         <Inks ink={ink} />
         <b>WEB / {release}</b>
       </footer>

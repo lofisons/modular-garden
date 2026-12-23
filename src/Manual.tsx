@@ -1,5 +1,6 @@
+import { tr } from "./language";
 import { useLayoutEffect, useRef, useState } from "react";
-import { Button, Diagram, lessons } from "#face";
+import { Button, Diagram, lessons as book } from "#face";
 const number = (n: number) => String(n + 1).padStart(2, "0");
 function line(text: string) {
   return text
@@ -7,11 +8,11 @@ function line(text: string) {
     .map((word, i) => (i % 2 ? <strong key={i}>{word}</strong> : word));
 }
 export function Lesson({ index }: { index: number }) {
-  const l = lessons[index];
+  const l = book()[index];
   return (
     <div className="lesson">
       <div className="chapter">
-        {number(index)} / {l.panel}
+        {number(index)} / {tr(l.panel)}
       </div>
       <h2>{l.title}</h2>
       <p className="intro">{line(l.intro)}</p>
@@ -25,7 +26,7 @@ export function Lesson({ index }: { index: number }) {
         ))}
       </dl>
       <div className="try">
-        <h3>Pruébalo</h3>
+        <h3>{tr("Pruébalo")}</h3>
         <ol>
           {l.steps.map((s, i) => (
             <li key={i}>{line(s)}</li>
@@ -47,6 +48,7 @@ export function Manual({
   visit: (p: string, index: number) => void;
   panel: string;
 }) {
+  const lessons = book();
   const [index, choose] = useState(() => {
     if (exercise !== undefined) return exercise;
     const n = lessons.findIndex((l) => l.panel === panel);
@@ -72,13 +74,13 @@ export function Manual({
         e.preventDefault();
         onClose();
       }}
-      aria-label="Manual de Modular Garden"
+      aria-label={tr("Manual de Modular Garden")}
     >
       <div className="guideTop">
-        <h2>Manual</h2>
+        <h2>{tr("Manual")}</h2>
         <select
           className="ka-select"
-          aria-label="Tema del manual"
+          aria-label={tr("Tema del manual")}
           value={index}
           onChange={(e) => choose(+e.target.value)}
         >
@@ -88,7 +90,7 @@ export function Manual({
             </option>
           ))}
         </select>
-        <Button onClick={onClose}>Cerrar</Button>
+        <Button onClick={onClose}>{tr("Cerrar")}</Button>
       </div>
       <div className="guideBody">
         <div className="guideMenu">
@@ -111,7 +113,7 @@ export function Manual({
       <div className="guideBottom">
         <Button
           disabled={index === 0}
-          aria-label="Tema anterior"
+          aria-label={tr("Tema anterior")}
           onClick={() => choose(index - 1)}
         >
           ←
@@ -121,13 +123,13 @@ export function Manual({
         </b>
         <Button
           disabled={index === lessons.length - 1}
-          aria-label="Tema siguiente"
+          aria-label={tr("Tema siguiente")}
           onClick={() => choose(index + 1)}
         >
           →
         </Button>
         <Button variant="primary" onClick={() => visit(current.panel, index)}>
-          Ir a {current.panel}
+          {tr("Ir a")} {tr(current.panel)}
         </Button>
       </div>
     </dialog>
@@ -146,14 +148,14 @@ export function Exercise({
   close: () => void;
 }) {
   const [step, choose] = useState(0);
-  const lesson = lessons[index];
+  const lesson = book()[index];
   const done = step === lesson.steps.length - 1;
   return (
-    <aside className="lf-notice exercise" aria-label="Ejercicio del manual">
+    <aside className="lf-notice exercise" aria-label={tr("Ejercicio del manual")}>
       <button
         className="exerciseTitle"
         onClick={read}
-        title="Abrir esta página del manual"
+        title={tr("Abrir esta página del manual")}
       >
         {number(index)} / {lesson.title}
       </button>
@@ -166,18 +168,18 @@ export function Exercise({
       <div>
         <Button
           disabled={step === 0}
-          aria-label="Paso anterior"
+          aria-label={tr("Paso anterior")}
           onClick={() => choose(step - 1)}
         >
           ←
         </Button>
         <Button
-          aria-label={done ? "Completar ejercicio" : "Paso siguiente"}
+          aria-label={done ? tr("Completar ejercicio") : tr("Paso siguiente")}
           onClick={done ? close : () => choose(step + 1)}
         >
-          {done ? "Listo" : "→"}
+          {done ? tr("Listo") : "→"}
         </Button>
-        <Button aria-label="Cerrar ejercicio" onClick={close}>
+        <Button aria-label={tr("Cerrar ejercicio")} onClick={close}>
           ×
         </Button>
       </div>

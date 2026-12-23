@@ -1,3 +1,4 @@
+import { tr } from "../language";
 import { StereoMeter } from "../components/lofisounds/react/StereoMeter";
 import { useLevels } from "../levels";
 import { VoicePick } from "../kit";
@@ -58,10 +59,10 @@ function Patchbay({
         <b>04 / PATCH BAY</b>
         <span aria-live="polite">
           {chosen === null
-            ? "Elige una fuente y un destino. Repite para soltar."
+            ? tr("Elige una fuente y un destino. Repite para soltar.")
             : chosen < 4
-              ? sources[chosen] + " → elige destino"
-              : "Elige fuente → " + inputs[chosen - 4]}
+              ? sources[chosen] + tr(" → elige destino")
+              : tr("Elige fuente → ") + tr(inputs[chosen - 4])}
         </span>
       </div>
       <div
@@ -147,10 +148,10 @@ function Patchbay({
               style={tone(c)}
               aria-pressed={chosen === i}
               aria-label={
-                name +
+                tr(name) +
                 (attached
-                  ? " conectado a " + (i < 4 ? inputs[routes[i]] : sources[c])
-                  : " libre")
+                  ? tr(" conectado a ") + (i < 4 ? tr(inputs[routes[i]]) : sources[c])
+                  : tr(" libre"))
               }
               onPointerDown={(e) => {
                 dragged.current = false;
@@ -163,7 +164,7 @@ function Patchbay({
                 if (e.detail === 0 || !dragged.current) plug(i);
               }}
             >
-              {name}
+              {tr(name)}
               <i className={attached ? "plug" : ""} />
             </button>
           );
@@ -208,7 +209,7 @@ export function Sound({
       <Knob
         onGestureStart={begin}
         onValueCommitted={end}
-        label={label}
+        label={tr(label)}
         value={value}
         size={51}
         min={min}
@@ -227,12 +228,12 @@ export function Sound({
         {[0, 1, 2, 4].map((id) => (
           <VoicePick key={id} p={p} change={change} id={id} />
         ))}
-        <span>La forma de onda elige VCO.</span>
+        <span>{tr("La forma de onda elige VCO.")}</span>
       </section>
       <div className="rack">
         <section className="voice">
           <div className="caption">
-            <b>01 / VOCES</b>
+            <b>{tr("01 / VOCES")}</b>
             <span>DUAL VCO</span>
           </div>
           {[0, 1].map((i) => (
@@ -240,7 +241,7 @@ export function Sound({
               <button
                 className="wave"
                 aria-label={
-                  sources[i] + " " + labels[p.wave[i]] + " › cambiar onda"
+                  sources[i] + " " + tr(labels[p.wave[i]]) + tr(" › cambiar onda")
                 }
                 onClick={() =>
                   change({
@@ -260,9 +261,9 @@ export function Sound({
                     fill="none"
                   />
                 </svg>
-                <small>{labels[p.wave[i]]} ›</small>
+                <small>{tr(labels[p.wave[i]])} ›</small>
               </button>
-              {dial("Nivel " + (i ? "B" : "A"), p.levels[i], (v) =>
+              {dial(tr("Nivel ") + (i ? "B" : "A"), p.levels[i], (v) =>
                 change({ levels: setAt(p.levels, i, v) }),
               )}
               {i === 0
@@ -336,7 +337,7 @@ export function Sound({
         </section>
         <section className="seq">
           <div className="caption">
-            <b>03 / SECUENCIA</b>
+            <b>{tr("03 / SECUENCIA")}</b>
             <span>1/{16 / (p.garden?.tracks[0]?.division ?? 2)}</span>
           </div>
           <div className="orbit">
@@ -372,7 +373,7 @@ export function Sound({
                     left: 50 + 38 * Math.sin((i * Math.PI) / 4) + "%",
                     top: 50 - 38 * Math.cos((i * Math.PI) / 4) + "%",
                   }}
-                  title="Clic para subir, Mayús para bajar"
+                  title={tr("Clic para subir, Mayús para bajar")}
                   onClick={(e) => shift(e.shiftKey ? -1 : 1)}
                   onContextMenu={(e) => {
                     e.preventDefault();
@@ -390,7 +391,7 @@ export function Sound({
               aria-pressed={p.evolve}
               onClick={() => change({ evolve: !p.evolve })}
             >
-              {p.evolve ? "● Evolución" : "○ Bucle"}
+              {p.evolve ? tr("● Evolución") : tr("○ Bucle")}
             </Button>
             <Button
               disabled={!!p.growth?.locks[0]}
@@ -400,7 +401,7 @@ export function Sound({
                 })
               }
             >
-              ↻ Variar
+              {tr("↻ Variar")}
             </Button>
           </div>
         </section>
@@ -409,16 +410,15 @@ export function Sound({
       <div className="lower">
         <section className="beats">
           <div className="caption">
-            <b>05 / RITMO</b>
+            <b>{tr("05 / RITMO")}</b>
             <span>8 STEPS</span>
           </div>
           {p.kit ? (
             <>
               <p>
-                Rain controla las ocho voces de batería. Las máscaras de ocho
-                pasos se conservan por separado.
+                {tr("Rain controla las ocho voces de batería. Las máscaras de ocho pasos se conservan por separado.")}
               </p>
-              <Button onClick={openDrums}>Editar batería</Button>
+              <Button onClick={openDrums}>{tr("Editar batería")}</Button>
             </>
           ) : (
             p.drums.map((mask, j) => (
@@ -427,7 +427,7 @@ export function Sound({
                 {Array.from({ length: 8 }, (_, i) => (
                   <button
                     key={i}
-                    aria-label={["Bombo", "Caja", "Hi-hat"][j] + " " + (i + 1)}
+                    aria-label={tr(["Bombo", "Caja", "Hi-hat"][j]) + " " + (i + 1)}
                     aria-pressed={!!(mask & (1 << i))}
                     className={drums === i ? "current" : ""}
                     onClick={() =>
@@ -441,7 +441,7 @@ export function Sound({
         </section>
         <section className="piano">
           <div className="caption">
-            <b>06 / TECLADO</b>
+            <b>{tr("06 / TECLADO")}</b>
             <span>A W S E D F T G Y H U J K</span>
           </div>
           <div className="manual">

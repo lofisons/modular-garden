@@ -1,3 +1,4 @@
+import { tr } from "./language";
 import { useState, useEffect, useRef } from "react";
 import { Button } from "#face";
 import { type PanelProps } from "./kit";
@@ -71,7 +72,7 @@ export function Hands(props: PanelProps & { locked: boolean }) {
     }
     if (!navigator.requestMIDIAccess) {
       recent.current.say(
-        "Web MIDI no está disponible. Usa un navegador compatible con HTTPS.",
+        tr("Web MIDI no está disponible. Usa un navegador compatible con HTTPS."),
       );
       return;
     }
@@ -80,7 +81,7 @@ export function Hands(props: PanelProps & { locked: boolean }) {
       connect(await navigator.requestMIDIAccess());
     } catch {
       recent.current.say(
-        "No se pudo abrir MIDI. Revisa el permiso del navegador.",
+        tr("No se pudo abrir MIDI. Revisa el permiso del navegador."),
       );
     }
   }
@@ -136,7 +137,7 @@ export function Hands(props: PanelProps & { locked: boolean }) {
       if (waiting) {
         if (note && !down) return;
         if (isKnob(target) && note) {
-          report("Mueve una perilla que envíe CC.");
+          report(tr("Mueve una perilla que envíe CC."));
           return;
         }
         const binding = { channel, device, cc, note, target };
@@ -162,7 +163,7 @@ export function Hands(props: PanelProps & { locked: boolean }) {
           const current = currentCC(player.patch, name, sink);
           if (!pickup.read(v, current)) {
             report(
-              name + " · acerca el control a " + Math.round(current * 127),
+              name + tr(" · acerca el control a ") + Math.round(current * 127),
             );
             return;
           }
@@ -239,7 +240,7 @@ export function Hands(props: PanelProps & { locked: boolean }) {
   return (
     <>
       <Button aria-pressed={!!access} onClick={toggle}>
-        {!access ? "MIDI" : count ? "MIDI · " + count : "MIDI · esperando"}
+        {!access ? "MIDI" : count ? "MIDI · " + count : tr("MIDI · esperando")}
       </Button>
       {access && (
         <Button
@@ -249,7 +250,7 @@ export function Hands(props: PanelProps & { locked: boolean }) {
             learn(false);
           }}
         >
-          Mapear
+          {tr("Mapear")}
         </Button>
       )}
       {access && expanded && (
@@ -257,7 +258,7 @@ export function Hands(props: PanelProps & { locked: boolean }) {
           <div className="line">
             <b>MIDI Learn</b>
             <label>
-              Destino
+              {tr("Destino")}
               <select
                 className="ka-select"
                 value={target}
@@ -266,14 +267,18 @@ export function Hands(props: PanelProps & { locked: boolean }) {
                   learn(false);
                 }}
               >
-                <optgroup label="Perilla CC">
+                <optgroup label={tr("Perilla CC")}>
                   {knobs.map((t) => (
-                    <option key={t}>{t}</option>
+                    <option key={t} value={t}>
+                      {tr(t)}
+                    </option>
                   ))}
                 </optgroup>
-                <optgroup label="Botón o nota">
+                <optgroup label={tr("Botón o nota")}>
                   {buttons.map((t) => (
-                    <option key={t}>{t}</option>
+                    <option key={t} value={t}>
+                      {tr(t)}
+                    </option>
                   ))}
                 </optgroup>
               </select>
@@ -285,14 +290,14 @@ export function Hands(props: PanelProps & { locked: boolean }) {
                 learn(!waiting);
               }}
             >
-              {waiting ? "Cancelar" : "Aprender"}
+              {waiting ? tr("Cancelar") : tr("Aprender")}
             </Button>
             <span role="status">
               {waiting
                 ? isKnob(target)
-                  ? "Mueve una perilla."
-                  : "Pulsa una tecla o botón."
-                : feedback || "El mapa queda en este navegador."}
+                  ? tr("Mueve una perilla.")
+                  : tr("Pulsa una tecla o botón.")
+                : feedback || tr("El mapa queda en este navegador.")}
             </span>
           </div>
           {bindings.length > 0 && (
@@ -301,22 +306,20 @@ export function Hands(props: PanelProps & { locked: boolean }) {
                 <Button
                   key={i}
                   title={describe(b)}
-                  aria-label={"Quitar mapa " + b.target}
+                  aria-label={tr("Quitar mapa ") + tr(b.target)}
                   onClick={() => {
                     release();
                     set(bindings.filter((item) => item !== b));
                   }}
                 >
-                  {b.target} · {b.note ? "N" : "CC"}
+                  {tr(b.target)} · {b.note ? "N" : "CC"}
                   {b.cc} ×
                 </Button>
               ))}
             </div>
           )}
           <p>
-            Los modificadores funcionan en Bloom. Pista selecciona la voz de
-            Jardín. CC64 sostiene. Mueve cada perilla hasta cruzar el valor en
-            pantalla.
+            {tr("Los modificadores funcionan en Bloom. Pista selecciona la voz de Jardín. CC64 sostiene. Mueve cada perilla hasta cruzar el valor en pantalla.")}
           </p>
         </div>
       )}

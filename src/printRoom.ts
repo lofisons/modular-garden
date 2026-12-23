@@ -1,3 +1,4 @@
+import { tr } from "./language";
 import {
   keyboard,
   knob,
@@ -284,7 +285,7 @@ export function createRoom(canvas: HTMLCanvasElement) {
       song
         ? numeral(scene + 1) + " / " + book.scenes[scene].title
         : night
-          ? "FELICES FIESTAS   /   LIVE"
+          ? tr("FELICES FIESTAS   /   LIVE")
           : "MODULAR GARDEN   /   LIVE",
       w - x,
       y - 46,
@@ -374,7 +375,7 @@ export function createRoom(canvas: HTMLCanvasElement) {
       const text = !k
         ? "MODULAR GARDEN"
         : night
-          ? "FELIZ NAVIDAD"
+          ? tr("FELIZ NAVIDAD")
           : "モジュラーガーデン";
       const width = wide ? 0.157 : 0.105;
       for (let i = 0; i < text.length; i++) {
@@ -475,7 +476,7 @@ export function createRoom(canvas: HTMLCanvasElement) {
     const chord =
       player.engine?.chord ?? chordAt(p.garden ?? plain, Math.max(0, tick));
     label(
-      chord?.name ?? notes[p.root] + " / " + p.scale.toUpperCase(),
+      chord?.name ?? notes[p.root] + " / " + tr(p.scale).toUpperCase(),
       328,
       216,
       16,
@@ -586,7 +587,7 @@ export function createRoom(canvas: HTMLCanvasElement) {
         box(x + 19, 332 - k * 6.7, 9, 4.7, k > 25 ? orange : ink, "");
       }
       g.globalAlpha = 1;
-      label(names[i].toUpperCase(), x + 5, 362, 13, "center");
+      label(tr(names[i]).toUpperCase(), x + 5, 362, 13, "center");
     });
   }
 

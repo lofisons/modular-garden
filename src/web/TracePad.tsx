@@ -1,3 +1,4 @@
+import { tr } from "../language";
 import { useEffect, useState, useRef } from "react";
 import { XYPad } from "../components/lofisounds/react/XYPad";
 import { Button } from "../components/lofisounds/react/ui/keys";
@@ -84,15 +85,15 @@ export function TracePad({ p, player, change, toggle, tick }: PanelProps) {
   return (
     <section className="trace">
       <div className="caption">
-        <b>04 / TRAZO X · Y</b>
+        <b>{tr("04 / TRAZO X · Y")}</b>
         <span>VCF × ECHO</span>
       </div>
       <div className="strokeGrid">
         <XYPad
           value={visible}
-          label="Movimiento de corte y eco"
-          xLabel="Corte"
-          yLabel="Eco"
+          label={tr("Movimiento de corte y eco")}
+          xLabel={tr("Corte")}
+          yLabel={tr("Eco")}
           format={(axis, value) =>
             axis === "x"
               ? display(Math.round((value - 0.5) * 60) / 10, " oct.")
@@ -109,10 +110,10 @@ export function TracePad({ p, player, change, toggle, tick }: PanelProps) {
         <div>
           <div className="line">
             <label>
-              Compases
+              {tr("Compases")}
               <select
                 value={bars}
-                aria-label="Duración del trazo"
+                aria-label={tr("Duración del trazo")}
                 disabled={recording}
                 onChange={(e) => span(+e.target.value)}
               >
@@ -122,7 +123,7 @@ export function TracePad({ p, player, change, toggle, tick }: PanelProps) {
               </select>
             </label>
             <Button aria-pressed={recording} onClick={arm}>
-              {recording ? "■ Terminar trazo" : "● Grabar trazo"}
+              {recording ? tr("■ Terminar trazo") : tr("● Grabar trazo")}
             </Button>
             {m && !recording && (
               <>
@@ -132,22 +133,22 @@ export function TracePad({ p, player, change, toggle, tick }: PanelProps) {
                     change({ motion: { ...m, enabled: !m.enabled } })
                   }
                 >
-                  {m.enabled ? "Trazo activo" : "Usar trazo"}
+                  {m.enabled ? tr("Trazo activo") : tr("Usar trazo")}
                 </Button>
                 <Button onClick={() => change({ motion: undefined })}>
-                  Borrar trazo
+                  {tr("Borrar trazo")}
                 </Button>
               </>
             )}
           </div>
           <p>
             {recording
-              ? "Mueve el cuadro hasta que se llene la barra. Mantén esta vista abierta."
-              : "Arrastra el cuadro hacia la derecha para abrir el filtro y hacia arriba para sumar eco. Graba el recorrido para repetirlo al tempo de tu sesión."}
+              ? tr("Mueve el cuadro hasta que se llene la barra. Mantén esta vista abierta.")
+              : tr("Arrastra el cuadro hacia la derecha para abrir el filtro y hacia arriba para sumar eco. Graba el recorrido para repetirlo al tempo de tu sesión.")}
           </p>
           <svg
             viewBox="0 0 480 46"
-            aria-label="Movimiento de corte y eco por compás"
+            aria-label={tr("Movimiento de corte y eco por compás")}
             role="img"
           >
             <path d="M0 23H480" stroke="currentColor" opacity=".4" />
@@ -182,13 +183,13 @@ export function TracePad({ p, player, change, toggle, tick }: PanelProps) {
           </svg>
           <span role="status">
             {recording
-              ? "Grabando · " + Math.round(elapsed * 100) + "%"
+              ? tr("Grabando · ") + Math.round(elapsed * 100) + "%"
               : m
-                ? "Trazo de " +
+                ? tr("Trazo de ") +
                   m.bars +
-                  " comp. · " +
-                  (m.enabled ? "activo" : "en pausa")
-                : "El centro conserva los valores de tu panel."}
+                  tr(" comp. · ", m.bars === 1 ? "bar ·" : "bars ·") +
+                  (m.enabled ? tr("activo") : tr("en pausa"))
+                : tr("El centro conserva los valores de tu panel.")}
           </span>
         </div>
       </div>

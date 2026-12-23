@@ -12,6 +12,7 @@
 // Controlled: what sounds is the app's. The keyboard says which notes start
 // and stop (`onNoteOn`, `onNoteOff`) and draws `held` (notes from elsewhere:
 // MIDI in, a playing part) pressed, with the ones its own fingers hold.
+import { tr } from "../../../language";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { keyboard, keys } from "../core/geometry";
 import { isNamed, markDots, noteName, noteSpoken, pianoKey, scaleMark, strike, VELOCITY, type Scale } from "../core/keys";
@@ -174,7 +175,7 @@ export function Keys({
     // The visible name comes first for speech input (e.g. C3, without a space).
     const name = names
       ? (word ? `${word}, ` : "") + noteSpoken(pitch)
-      : (word?.toUpperCase() ?? noteSpoken(pitch)) + (mark === 2 ? ", raíz" : mark === 1 ? ", en la escala" : "");
+      : (word?.toUpperCase() ?? noteSpoken(pitch)) + (mark === 2 ? tr(", raíz") : mark === 1 ? tr(", en la escala") : "");
     return (
       <button
         key={pitch}

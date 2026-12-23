@@ -1,3 +1,4 @@
+import "./face.mjs";
 import { chromium } from "playwright";
 import { readFileSync, writeFileSync } from "node:fs";
 import assert from "node:assert/strict";

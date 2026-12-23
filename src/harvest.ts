@@ -1,3 +1,4 @@
+import { tr } from "./language";
 import { BarClock, toStep, type BarCut } from "./barClock";
 import type { Played } from "./engine";
 import type { Patch, Printed } from "./music";
@@ -111,7 +112,7 @@ export function captureWave(
   to: number,
 ) {
   if (from >= to || !blocks.length)
-    throw Error("Aún no hay audio en la memoria.");
+    throw Error(tr("Aún no hay audio en la memoria."));
   const frames = to - from;
   const pcm = new DataView(new ArrayBuffer(frames * 4));
   let head = from,
@@ -161,7 +162,7 @@ export function captureWave(
     taper(b, 1);
   }
   if (lost === frames)
-    throw Error("No hay audio en ese tramo. Elige otro corte.");
+    throw Error(tr("No hay audio en ese tramo. Elige otro corte."));
   return {
     blob: new Blob([waveHeader(rate, frames), pcm], { type: "audio/wav" }),
     missingMs: Math.ceil((lost * 1000) / rate),
@@ -325,9 +326,9 @@ export class Memory {
       last = this.blocks.at(-1);
     if (cut && !this.canHear(cut))
       throw Error(
-        "Falta audio para ese corte. Prueba con menos compases o elige Libre.",
+        tr("Falta audio para ese corte. Prueba con menos compases o elige Libre."),
       );
-    if (!first || !last) throw Error("Aún no hay audio en la memoria.");
+    if (!first || !last) throw Error(tr("Aún no hay audio en la memoria."));
     const to = cut
       ? Math.round(cut.to * this.rate)
       : last.at + last.left.length;

@@ -1,3 +1,4 @@
+import { tr } from "../language";
 import { createPortal } from "react-dom";
 import { useEffect, useState } from "react";
 import { Button } from "../components/lofisounds/react/ui/keys";
@@ -37,8 +38,8 @@ export function TakeStrip({
     const take = player.finishRecording();
     if (take) {
       update(take);
-      setLabel(take.events.length + " acordes guardados");
-    } else setLabel("Toma vacía · se conservó la anterior");
+      setLabel(take.events.length + tr(" acordes guardados"));
+    } else setLabel(tr("Toma vacía · se conservó la anterior"));
     setBusy(false);
     reset?.();
   }
@@ -46,7 +47,7 @@ export function TakeStrip({
     reset?.();
     player.record(grid, layer ? t : undefined);
     setBusy(true);
-    setLabel("Esperando el primer acorde");
+    setLabel(tr("Esperando el primer acorde"));
   }
   useEffect(() => {
     if (!busy) return;
@@ -64,7 +65,7 @@ export function TakeStrip({
             (1 + Math.floor(r.position(now) / 16)) +
             " / " +
             r.limit / 16 +
-            " comp.",
+            tr(" comp."),
         );
     }, 90);
     return () => clearInterval(id);
@@ -75,32 +76,35 @@ export function TakeStrip({
     <Button
       aria-pressed={busy}
       onClick={() => (busy ? finish() : start())}
-      title={busy ? "Guardar toma" : "Grabar acordes"}
+      title={busy ? tr("Guardar toma") : tr("Grabar acordes")}
     >
       {recordDock
         ? busy
-          ? "■ Guardar"
-          : "● Grabar"
+          ? tr("■ Guardar")
+          : tr("● Grabar")
         : busy
-          ? "■ Guardar toma"
-          : "● Grabar acordes"}
+          ? tr("■ Guardar toma")
+          : tr("● Grabar acordes")}
     </Button>
   );
   return (
     <section className="takeStrip">
       <div className="takeControls">
         <b>
-          TOMA ·{" "}
-          {t ? t.bars + " comp. · " + t.events.length + " acordes" : "Bloom"}
+          {tr("TOMA ·")}{" "}
+          {t ? t.bars +
+              tr(" comp. · ", t.bars === 1 ? "bar ·" : "bars ·") +
+              t.events.length +
+              tr(" acordes", t.events.length === 1 ? "chord" : "chords") : "Bloom"}
         </b>
         {reset && (recordDock ? createPortal(button, recordDock) : button)}
         {t && !busy && reset && (
           <Button
             disabled={tick < 0 || !g.useTake}
-            title="Activa la toma y pulsa Tocar para sustituir solo las notas que interpretes"
+            title={tr("Activa la toma y pulsa Tocar para sustituir solo las notas que interpretes")}
             onClick={() => start(true)}
           >
-            Sobregrabar
+            {tr("Sobregrabar")}
           </Button>
         )}
         {t && (
@@ -109,18 +113,18 @@ export function TakeStrip({
             aria-pressed={!!g.useTake}
             onClick={() => change({ garden: { ...g, useTake: !g.useTake } })}
           >
-            {g.useTake ? "Toma activa" : "Usar toma"}
+            {g.useTake ? tr("Toma activa") : tr("Usar toma")}
           </Button>
         )}
         <label>
-          Ajuste
+          {tr("Ajuste")}
           <select
             disabled={busy}
-            aria-label="Cuantizar acordes"
+            aria-label={tr("Cuantizar acordes")}
             value={grid}
             onChange={(e) => snap(+e.target.value)}
           >
-            <option value={0}>Libre</option>
+            <option value={0}>{tr("Libre")}</option>
             {[0.5, 1, 2, 4].map((d) => (
               <option key={d} value={d}>
                 1/{16 / d}
@@ -130,16 +134,16 @@ export function TakeStrip({
         </label>
         {t && !!grid && !busy && (
           <Button onClick={() => update(snapTake(t, grid))}>
-            Ajustar toma
+            {tr("Ajustar toma")}
           </Button>
         )}
         <span role="status">
           {label ||
             (!t
-              ? "El reloj comienza con tu primera nota."
+              ? tr("El reloj comienza con tu primera nota.")
               : g.useTake
-                ? "Pulsa Tocar para escuchar."
-                : "Suena la progresión por compases.")}
+                ? tr("Pulsa Tocar para escuchar.")
+                : tr("Suena la progresión por compases."))}
         </span>
       </div>
       {t && (
@@ -156,8 +160,8 @@ export function TakeStrip({
             {t.events.map(({ at, len, chord }, i) => (
               <button
                 key={i}
-                title={chord.name + " · " + (len / 4).toFixed(2) + " pulsos"}
-                aria-label={"Acorde " + (i + 1) + " " + chord.name}
+                title={chord.name + " · " + (len / 4).toFixed(2) + tr(" pulsos")}
+                aria-label={tr("Acorde ") + (i + 1) + " " + chord.name}
                 aria-pressed={selected === i}
                 className={
                   g.useTake && cursor >= at && cursor < at + len
@@ -186,9 +190,9 @@ export function TakeStrip({
       {t && selectedEvent && !busy && (
         <div className="takeControls">
           <span>
-            {selectedEvent.chord.name} · pulso{" "}
+            {selectedEvent.chord.name} {tr("· pulso")}{" "}
             {(selectedEvent.at / 4 + 1).toFixed(2)} ·{" "}
-            {(selectedEvent.len / 4).toFixed(2)} pulsos
+            {(selectedEvent.len / 4).toFixed(2)} {tr("pulsos")}
           </span>
           <Button
             onClick={() => {
@@ -196,7 +200,7 @@ export function TakeStrip({
               update(events.length ? { ...t, events } : undefined);
             }}
           >
-            Silenciar acorde
+            {tr("Silenciar acorde")}
           </Button>
         </div>
       )}

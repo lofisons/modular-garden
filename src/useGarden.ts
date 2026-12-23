@@ -1,3 +1,4 @@
+import { tr } from "./language";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { seedByName, examples } from "./examples";
 import { exportMusic } from "./bounce";
@@ -112,7 +113,7 @@ export function useGarden() {
         player.set(value.patch);
       })
       .catch(() =>
-        say("No pude abrir la sesión anterior. Prueba con tu copia .garden."),
+        say(tr("No pude abrir la sesión anterior. Prueba con tu copia .garden.")),
       )
       .finally(() => loaded(true));
   }, [boot]);
@@ -138,8 +139,8 @@ export function useGarden() {
             if (location.hash === hash)
               say(
                 typeof DecompressionStream === "undefined"
-                  ? "Este navegador no abre enlaces comprimidos. Pide una copia .garden."
-                  : "El enlace no se pudo leer. Tu sesión está intacta.",
+                  ? tr("Este navegador no abre enlaces comprimidos. Pide una copia .garden.")
+                  : tr("El enlace no se pudo leer. Tu sesión está intacta."),
               );
           });
     }
@@ -152,7 +153,7 @@ export function useGarden() {
     if (book === boot.book && !history.length && !redo.length) return;
     const write = () =>
       void autosave(latest.current).catch(() =>
-        say("Guarda una copia .garden. No hay espacio para el autoguardado."),
+        say(tr("Guarda una copia .garden. No hay espacio para el autoguardado.")),
       );
     const handle = setTimeout(write, 180);
     window.addEventListener("pagehide", write);
@@ -164,7 +165,7 @@ export function useGarden() {
   useEffect(() => {
     player.onAudioPause = pause;
     player.onOverload = () =>
-      say("Hay demasiadas voces a la vez. Acorta las notas o baja Release.");
+      say(tr("Hay demasiadas voces a la vez. Acorta las notas o baja Release."));
     return () => {
       player.onAudioPause = undefined;
       player.onOverload = undefined;
@@ -198,7 +199,7 @@ export function useGarden() {
   }
   function edit(fields: Partial<Book>) {
     if (scene >= 0) {
-      say("Detén la canción para editar el jardín.");
+      say(tr("Detén la canción para editar el jardín."));
       return;
     }
     if (!gesture.current) {
@@ -226,7 +227,7 @@ export function useGarden() {
           useTake: true,
         },
       });
-      say("Toma guardada al salir de Bloom.");
+      say(tr("Toma guardada al salir de Bloom."));
     }
   }
   function stop() {
@@ -265,11 +266,11 @@ export function useGarden() {
       !examples.includes(before) &&
       (before.patch !== presets[0].patch ||
         before.scenes.length ||
-        before.title !== "Mi jardín")
+        !["Mi jardín", tr("Mi jardín")].includes(before.title))
     ) {
       void putBook(before, previousKey).catch(() =>
         say(
-          "No pude guardar el respaldo local. Deshacer recupera la sesión anterior.",
+          tr("No pude guardar el respaldo local. Deshacer recupera la sesión anterior."),
         ),
       );
     }
@@ -277,7 +278,7 @@ export function useGarden() {
     forward([]);
     commit(value);
     setBars(lengthOf(value.patch));
-    say("Abierto · " + value.title + " · pulsa Tocar");
+    say(tr("Abierto · ") + value.title + tr(" · pulsa Tocar"));
   }
   function undo(next = false) {
     const target = (next ? redo : history).at(-1);
@@ -293,7 +294,7 @@ export function useGarden() {
       forward((h) => [...h, current]);
     }
     commit(target);
-    say(next ? "Cambio recuperado" : "Cambio deshecho");
+    say(next ? tr("Cambio recuperado") : tr("Cambio deshecho"));
   }
   function arrange(once = false) {
     if (scene >= 0) {
@@ -313,7 +314,7 @@ export function useGarden() {
       const next = carolBook(list[i]);
       commit(next);
       startSong(next, true, () => sing((i + 1) % list.length));
-      say("Modo Navidad · " + next.title);
+      say(tr("Modo Navidad · ") + next.title);
     };
     sing(0);
   }
@@ -327,7 +328,7 @@ export function useGarden() {
       done: () => {
         stop();
         if (then) then();
-        else say("Canción terminada.");
+        else say(tr("Canción terminada."));
       },
     });
     run(true);
@@ -342,7 +343,7 @@ export function useGarden() {
     function recall() {
       queue(-1);
       edit({ patch: s.patch });
-      say("Escena · " + s.title);
+      say(tr("Escena · ") + s.title);
     }
     if (!running) recall();
     else {
@@ -368,7 +369,7 @@ export function useGarden() {
         if (document.querySelector("dialog[open]")) return;
         stop();
         restart((n) => n + 1);
-        say("Silencio · Esc");
+        say(tr("Silencio · Esc"));
         return;
       }
       if (
@@ -406,7 +407,7 @@ export function useGarden() {
         ),
       );
     } catch (e) {
-      say(e instanceof Error ? e.message : "Error de exportación");
+      say(e instanceof Error ? e.message : tr("Error de exportación"));
     } finally {
       wait("");
     }

@@ -17,6 +17,7 @@ Navidad
 
 En la web
 
+- El instrumento habla **español e inglés**, con sus catorce ejercicios. Empieza en el idioma del navegador y el botón **EN** o **ES** lo cambia sin parar la música. Los enlaces aceptan `?lang=en` y `?lang=es`. El archivo `.garden` es el mismo en los dos.
 - Invernadero, las imágenes y los vídeos ofrecen todas las paletas de lofisounds, claras y oscuras, además de Ume, Pino y tu mezcla de papel, tinta y acento. Empiezan con la tinta del instrumento y puedes darles otra.
 - El título queda sin la flor. El icono de la app es ahora una piedra en arena rastrillada.
 - En el móvil, los conectores ya no se mueven mientras llevas un cable en el dedo y aceptan el toque un poco por debajo del anillo.

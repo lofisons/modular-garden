@@ -1,3 +1,4 @@
+import { tr } from "./language";
 import { original, sounds, descriptions, type Timbre } from "./instruments";
 import { names } from "./roots";
 import type { Player } from "./player";
@@ -24,12 +25,12 @@ export function VoicePick({
   const voices = p.timbres ?? original;
   return (
     <label className="voicePick">
-      {names[id]}
+      {tr(names[id])}
       <select
         className="ka-select"
-        aria-label={"Timbre " + names[id]}
+        aria-label={tr("Timbre ") + tr(names[id])}
         value={voices[id]}
-        title={descriptions[sounds.indexOf(voices[id])]}
+        title={tr(descriptions[sounds.indexOf(voices[id])])}
         onChange={(e) => {
           const timbres = voices.slice();
           timbres[id] = e.target.value as Timbre;
@@ -38,8 +39,8 @@ export function VoicePick({
         }}
       >
         {sounds.map((s, i) => (
-          <option title={descriptions[i]} key={s}>
-            {s}
+          <option title={tr(descriptions[i])} key={s} value={s}>
+            {tr(s)}
           </option>
         ))}
       </select>

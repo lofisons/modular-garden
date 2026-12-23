@@ -1,3 +1,4 @@
+import { tr } from "../language";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   SchemePicker,
@@ -142,7 +143,7 @@ function Picker({
   return (
     <dialog
       ref={dialog}
-      aria-label="Tinta del jardín"
+      aria-label={tr("Tinta del jardín")}
       className="inkPicker"
       onCancel={(e) => {
         e.preventDefault();
@@ -152,23 +153,22 @@ function Picker({
       onKeyDown={(e) => e.stopPropagation()}
     >
       <div className="caption">
-        <b>{custom ? "Tinta propia" : "Tinta del jardín"}</b>
+        <b>{custom ? tr("Tinta propia") : tr("Tinta del jardín")}</b>
         <Button onClick={() => (custom ? edit(false) : close())}>
-          {custom ? "← Volver" : "Cerrar"}
+          {custom ? tr("← Volver") : tr("Cerrar")}
         </Button>
       </div>
       <p>
         {custom ? (
           <>
-            Elige <strong>paper</strong> para el fondo, <strong>ink</strong>{" "}
-            para las líneas y <strong>accent</strong> para lo que suena.
+            {tr("Elige")} <strong>paper</strong> {tr("para el fondo,")} <strong>ink</strong>{" "}
+            {tr("para las líneas y")} <strong>accent</strong> {tr("para lo que suena.")}
           </>
         ) : (
           <>
-            Usa{" "}
+            {tr("Usa")}{" "}
             <strong>{value.custom ? "edit your own" : "make your own"}</strong>{" "}
-            para mezclar tus tintas. <strong>Invernadero</strong> usa la misma
-            hasta que elijas otra allí.
+            {tr("para mezclar tus tintas.")} <strong>{tr("Invernadero")}</strong> {tr("usa la misma hasta que elijas otra allí.")}
           </>
         )}
       </p>
@@ -186,7 +186,7 @@ function Picker({
       )}
       {!ok && (
         <p role="alert">
-          Separa más los tonos del papel y la tinta para que se lea el texto.
+          {tr("Separa más los tonos del papel y la tinta para que se lea el texto.")}
         </p>
       )}
       <div className="line">
@@ -196,7 +196,7 @@ function Picker({
             close();
           }}
         >
-          Seguir a lofisons
+          {tr("Seguir a lofisons")}
         </Button>
         <Button
           variant="primary"
@@ -206,7 +206,7 @@ function Picker({
             close();
           }}
         >
-          Usar en el jardín
+          {tr("Usar en el jardín")}
         </Button>
       </div>
     </dialog>
