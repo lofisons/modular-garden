@@ -78,7 +78,7 @@ pub struct Phrase {
     pub lead: Vec<[i32; 3]>,
 }
 pub static CAROLS: LazyLock<Vec<Carol>> =
-    LazyLock::new(|| serde_json::from_str(include_str!("../carols.json")).expect("the songbook"));
+    LazyLock::new(|| serde_json::from_str(include_str!("../../../src/carols.json")).expect("the songbook"));
 /// "F#m7" as `chords.set` wants it.
 fn chord(name: &str) -> Value {
     let cut = if name[1..].starts_with(['#', 'b']) { 2 } else { 1 };

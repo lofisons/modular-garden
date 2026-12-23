@@ -18,6 +18,7 @@ const scripts = [
   "mixer",
   "ink",
   "watch",
+  "winter",
 ];
 for (const name of scripts) {
   // Only the web edition is hosted.

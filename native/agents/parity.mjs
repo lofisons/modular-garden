@@ -23,7 +23,7 @@ const r = () => random(serial++ * 17);
 const int = (a, b) => a + Math.floor(r() * (b - a + 1));
 const pick = (list) => list[int(0, list.length - 1)];
 const some = (f) => (r() < 0.5 ? f() : undefined);
-const carols = JSON.parse(readFileSync(at("carols.json")));
+const carols = JSON.parse(readFileSync(at("../../src/carols.json")));
 const tracks = ["lead", "pad", "bass", "drums", "air"];
 const pitched = ["lead", "pad", "bass", "air"];
 const rows = ["kick", "snare", "hat", "open", "rim", "clap", "tom", "shaker"];

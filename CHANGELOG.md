@@ -8,6 +8,13 @@ El sonido
 
 - **Fieltro** es un piano apagado, **Cajita** una caja de música, **Lana** unas cuerdas suaves y **Fuelle** un armonio. Los seis de antes suenan igual.
 
+Navidad
+
+- **Sesión → Modo Navidad** toca diecisiete villancicos de dominio público, uno tras otro, y abre Invernadero con nieve, luces y una flor de nochebuena en el disco. También se entra con el enlace `#seed=navidad`.
+- Cada villancico se puede abrir como canción, con una escena por frase, para cambiarlo, filmarlo o exportarlo.
+- **Patch → Sonidos cálidos** cambia el sonido de lo que tocas y deja tus notas. Son Chimenea, Chocolate caliente, Cajita de música, Posada, Cobija y Nevada. Llevan un cascabel en Shaker que pesa demasiado para copiar el jardín como enlace.
+- Las paletas **Navidad** y **Nochebuena** sirven para cualquier jardín, imagen o vídeo.
+
 En la web
 
 - Invernadero, las imágenes y los vídeos ofrecen todas las paletas de lofisounds, claras y oscuras, además de Ume, Pino y tu mezcla de papel, tinta y acento. Empiezan con la tinta del instrumento y puedes darles otra.

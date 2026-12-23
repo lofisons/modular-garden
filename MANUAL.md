@@ -367,7 +367,7 @@ El pedal CC64 sostiene. En Bloom puedes asignar modificadores y Hold. En Jardín
 
 **Formato y tinta**
 
-Elige **16:9**, **1:1** o **9:16** y abre **Paletas** para cambiar la tinta o mezclar la tuya. **Ligero** reduce el tamaño del video y conserva el audio. **PNG** guarda la imagen sin controles.
+Elige **16:9**, **1:1** o **9:16** y abre **Paletas** para cambiar la tinta o mezclar la tuya. **Navidad** y **Nochebuena** traen nieve. **Ligero** reduce el tamaño del video y conserva el audio. **PNG** guarda la imagen sin controles.
 
 **Grabar**
 

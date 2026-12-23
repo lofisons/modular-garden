@@ -1,6 +1,7 @@
 import { useLook, Looks } from "./Look";
 import { examples } from "../examples";
 import { Manual, Exercise } from "../Manual";
+import { PatchNames, patchName, patchNamed } from "../Christmas";
 import { Greenhouse } from "../Greenhouse";
 import { Hands } from "../Hands";
 import type { ReactNode } from "react";
@@ -11,9 +12,9 @@ import { Sound } from "./Sound";
 import { Drums } from "./Drums";
 import { Cultivate } from "./Cultivate";
 import { Session } from "./Session";
-import { presets, notes, scales, type Patch } from "../music";
+import { notes, scales, type Patch } from "../music";
 import { release } from "../project";
-import { guides, useGarden, views, type GardenSession } from "../useGarden";
+import { guides, useGarden, views, winter, type GardenSession } from "../useGarden";
 import "@fontsource/dela-gothic-one/latin.css";
 import "@lofisons/kinu/audio.css";
 import "@lofisons/kinu/console.css";
@@ -48,6 +49,7 @@ export function App({
     end,
     epoch,
     exercise,
+    festive,
     focusKeys,
     go,
     guide,
@@ -145,10 +147,24 @@ export function App({
       {incoming && (
         <div className="lf-notice line banner">
           <b>
-            {examples.includes(incoming) ? "Ejemplo" : "Semilla compartida"} ·{" "}
-            {incoming.title}
+            {incoming === winter
+              ? "❄ Modo Navidad"
+              : (examples.includes(incoming)
+                  ? "Ejemplo · "
+                  : "Semilla compartida · ") + incoming.title}
           </b>
           <span>Se abrirá una copia. Puedes deshacer el cambio.</span>
+          {incoming === winter && (
+            <Button
+              variant="primary"
+              onClick={() => {
+                closeIncoming();
+                festive();
+              }}
+            >
+              Tocar villancicos
+            </Button>
+          )}
           {examples.includes(incoming) && (
             <Button
               variant="primary"
@@ -209,26 +225,17 @@ export function App({
             className="ka-select"
             aria-label="Patch"
             disabled={scene >= 0}
-            value={patchPreset?.name ?? ""}
+            value={patchName(p, patchPreset?.name)}
             onChange={(e) => {
               seal();
-              const next = presets.find(
-                (x) => x.name === e.target.value,
-              )?.patch;
+              const next = patchNamed(e.target.value, p);
               if (next) {
                 edit({ patch: next });
                 restart((n) => n + 1);
               }
             }}
           >
-            {!patchPreset && (
-              <option disabled value="">
-                Personalizado
-              </option>
-            )}
-            {presets.map((x) => (
-              <option key={x.name}>{x.name}</option>
-            ))}
+            <PatchNames p={p} preset={patchPreset?.name} />
           </select>
         </label>
         <label>
@@ -348,6 +355,7 @@ export function App({
             book={book}
             edit={edit}
             open={open}
+            festive={festive}
             cue={cue}
             queued={queued}
             scene={scene}

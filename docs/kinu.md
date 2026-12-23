@@ -8,7 +8,7 @@ La aplicación de escritorio y el plugin usan Kinu 0.3.1, el sistema de diseño 
 | --- | --- | --- |
 | Una persona que toca en la web | lofisounds | `src/web/` |
 | Una persona que toca en el escritorio o en el plugin | Kinu, con el acabado Plata de entrada | `src/desktop/` |
-| Un público: vídeos, imágenes y sesiones dirigidas por agentes | lofisounds, con todas sus paletas | El lienzo de Invernadero, `src/printRoom.ts` |
+| Un público: vídeos, imágenes y directos | lofisounds, con todas sus paletas | El lienzo de Invernadero, `src/printRoom.ts` |
 
 Cada elección se guarda por separado, `mg-ink` en la web, `mg-kinu` en el escritorio y `mg-print` en Invernadero. `pnpm build:desktop` y `pnpm test:desktop` construyen y prueban la cara de Kinu. `vite.config.ts` decide con `#face` qué controles usan las piezas compartidas. Un acabado de Kinu nunca cambia una grabación.
 

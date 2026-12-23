@@ -19,10 +19,34 @@ import {
    the instrument. A finish of Kinu never reaches it. */
 
 /** Paper, ink, orange, sky, lilac, green and the register, as printRoom reads them. */
-export type Print = { colors: string[]; dark: boolean; name: string };
+export type Print = {
+  colors: string[];
+  dark: boolean;
+  name: string;
+  /** It snows. */
+  feast?: boolean;
+};
 
-/** Two prints that were born in the garden. Both are light. */
+/** Prints that were born in the garden. Two of them come out in December. */
 export const own: Record<string, string[]> = {
+  Navidad: [
+    "#fbf0dc",
+    "#0e4a3c",
+    "#d9362b",
+    "#86c1cf",
+    "#f0705c",
+    "#4aa565",
+    "#f5b83d",
+  ],
+  Nochebuena: [
+    "#0f3530",
+    "#fbf0dc",
+    "#e8432f",
+    "#7fc3d1",
+    "#f2806c",
+    "#57b06f",
+    "#f7c14b",
+  ],
   Ume: [
     "#fbe5e3",
     "#6b174c",
@@ -42,6 +66,8 @@ export const own: Record<string, string[]> = {
     "#f6b682",
   ],
 };
+const night = (name: string) => name === "Nochebuena";
+const feast = (name: string) => name === "Navidad" || night(name);
 type Choice = SchemeChoice & { own?: string };
 type Card = { id: string; label: string; choice: Choice };
 const key = "mg-print";
@@ -52,7 +78,10 @@ function still(choice: SchemeChoice): SchemeChoice {
   const dark = matchMedia("(prefers-color-scheme: dark)").matches;
   return withMode(choice, dark ? "dark" : "light");
 }
+/** What dress asked for, where nothing can be stored. */
+let asked: Choice | undefined;
 function saved(): Choice {
+  if (asked) return asked;
   try {
     const kept = JSON.parse(localStorage.getItem(key) ?? "null");
     if (kept)
@@ -70,7 +99,12 @@ function saved(): Choice {
 }
 function print(choice: Choice): Print {
   if (choice.own)
-    return { colors: own[choice.own], dark: false, name: choice.own };
+    return {
+      colors: own[choice.own],
+      dark: night(choice.own),
+      name: choice.own,
+      feast: feast(choice.own),
+    };
   const { paper, ink, bands, reg, dark } = resolveScheme(
     choice.scheme,
     choice.mode as SchemeMode,
@@ -83,6 +117,21 @@ function print(choice: Choice): Print {
     name: choice.scheme,
   };
 }
+/** The next picture opens with snow. */
+export function dress(name: "Navidad" | "Nochebuena" = "Navidad") {
+  keep({
+    ...withMode(saved(), night(name) ? "dark" : "light"),
+    own: name,
+  });
+}
+function keep(choice: Choice) {
+  asked = choice;
+  try {
+    localStorage.setItem(key, JSON.stringify(choice));
+  } catch {
+    /* A preference can also last just this visit. */
+  }
+}
 export function usePrint() {
   const [state, set] = useState(() => {
     const choice = saved();
@@ -90,11 +139,7 @@ export function usePrint() {
   });
   function choose(choice: Choice) {
     set({ choice, print: print(choice) });
-    try {
-      localStorage.setItem(key, JSON.stringify(choice));
-    } catch {
-      /* A preference can also last just this visit. */
-    }
+    keep(choice);
   }
   return { ...state, choose };
 }
@@ -111,13 +156,15 @@ export function Prints({ choice, choose }: ReturnType<typeof usePrint>) {
   const cards: Card[] = pickerCards(choice, mode).map((card) =>
     card.id === "custom" ? { ...card, label: "Tu mezcla" } : card,
   );
-  if (mode === "light")
-    for (const name of Object.keys(own))
-      cards.push({
-        id: name,
-        label: name,
-        choice: { ...withMode(choice, "light"), own: name },
-      });
+  const born = Object.keys(own)
+    .filter((name) => night(name) === (mode === "dark"))
+    .map((name) => ({
+      id: name,
+      label: name,
+      choice: { ...withMode(choice, mode), own: name },
+    }));
+  cards.unshift(...born.filter((c) => feast(c.id)));
+  cards.push(...born.filter((c) => !feast(c.id)));
   const on = (card: Card) =>
     choice.own || card.choice.own
       ? choice.own === card.choice.own

@@ -24,6 +24,8 @@ Los tres ejemplos vienen dentro del instrumento y en la carpeta `ejemplos` del Z
 | **Marea baja** · 62 BPM | Pulsa **Tocar**, baja **Densidad** en Cultivo y deja que vuelvan los silencios. |
 | **Andén 7** · 94 BPM | Cuenta siete pasos de bajo sobre la batería. Silencia Hat en Ritmo y contesta con un pad. |
 
+**En diciembre**, abre **Sesión → Modo Navidad**. Suenan diecisiete villancicos seguidos y nieva en Invernadero. En **Patch → Sonidos cálidos** hay seis maneras de abrigar lo que ya tocas.
+
 ## Dónde tocar
 
 | Panel | Lo que puedes hacer |

@@ -7,6 +7,15 @@ use garden_core::{
 use serde::Deserialize;
 use std::sync::LazyLock;
 
+/// How a carol wears it: who sings the second time, and the beat.
+#[derive(Deserialize)]
+pub struct Carol {
+    pub second: String,
+    pub swing: i32,
+    pub level: i32,
+    /// Kick, snare, hat and the sleigh bells.
+    pub drums: [String; 4],
+}
 #[derive(Deserialize)]
 pub struct Look {
     pub name: String,
@@ -19,13 +28,14 @@ pub struct Look {
     pub echo: f64,
     pub room: f64,
     pub levels: Vec<f64>,
+    pub carol: Carol,
 }
 #[derive(Deserialize)]
 struct Wardrobe {
     bell: Clip,
     looks: Vec<Look>,
 }
-static WARDROBE: LazyLock<Wardrobe> = LazyLock::new(|| serde_json::from_str(include_str!("../looks.json")).expect("the wardrobe"));
+static WARDROBE: LazyLock<Wardrobe> = LazyLock::new(|| serde_json::from_str(include_str!("../../../src/looks.json")).expect("the wardrobe"));
 pub fn looks() -> &'static [Look] {
     &WARDROBE.looks
 }

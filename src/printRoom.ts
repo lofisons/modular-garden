@@ -14,6 +14,7 @@ import { empty, chordAt, gainFor, names } from "./roots";
 import { duration, lengthOf, type Book } from "./project";
 import type { Player } from "./player";
 import type { Print } from "./Prints";
+import * as feast from "./feast";
 
 type Box = [number, number, number];
 export type Layout = "16:9" | "1:1" | "9:16";
@@ -109,6 +110,8 @@ export function createRoom(canvas: HTMLCanvasElement) {
     green = "",
     peach = "";
   let texture: CanvasPattern | undefined;
+  /** Only in December. */
+  let night: feast.Night | undefined;
   let lastEngine: Rack | undefined;
   let meter: ReturnType<Rack["meters"]> | undefined;
   function line(
@@ -194,6 +197,7 @@ export function createRoom(canvas: HTMLCanvasElement) {
   function chassis(w: number, h: number) {
     box(0, 0, w, h, paper, ink, 2.8);
     for (const x of [15, w - 15]) for (const y of [15, h - 15]) screw(x, y);
+    if (night) feast.drift(g, night, w);
   }
   function cable(
     x: number,
@@ -279,7 +283,9 @@ export function createRoom(canvas: HTMLCanvasElement) {
     label(
       song
         ? numeral(scene + 1) + " / " + book.scenes[scene].title
-        : "MODULAR GARDEN   /   LIVE",
+        : night
+          ? "FELICES FIESTAS   /   LIVE"
+          : "MODULAR GARDEN   /   LIVE",
       w - x,
       y - 46,
       20,
@@ -301,7 +307,8 @@ export function createRoom(canvas: HTMLCanvasElement) {
         line(pos, y - 8, pos, y + 8, 2);
       }
     }
-    box(head - 5, y - 10, 10, 20, paper, ink, 2);
+    if (night) feast.star(g, head, y - 1, 17, peach, ink, 2);
+    else box(head - 5, y - 10, 10, 20, paper, ink, 2);
     return now / len;
   }
 
@@ -330,7 +337,8 @@ export function createRoom(canvas: HTMLCanvasElement) {
     if (moving && !still) g.rotate((turn * (step % 64)) / 64);
     dot(0, 0, 193, ink);
     const accents = [blue, pink, peach, green];
-    for (let i = 0; i < 16; i++) {
+    if (night) feast.poinsettia(g, night);
+    for (let i = night ? 16 : 0; i < 16; i++) {
       g.save();
       g.rotate((i * turn) / 16);
       const index = (i + p.seed) % 4;
@@ -362,12 +370,17 @@ export function createRoom(canvas: HTMLCanvasElement) {
     for (let k = 0; k < 2; k++) {
       g.save();
       g.rotate(Math.PI * k);
-      const text = k ? "モジュラーガーデン" : "MODULAR GARDEN";
-      const width = k ? 0.157 : 0.105;
+      const wide = k > 0 && !night;
+      const text = !k
+        ? "MODULAR GARDEN"
+        : night
+          ? "FELIZ NAVIDAD"
+          : "モジュラーガーデン";
+      const width = wide ? 0.157 : 0.105;
       for (let i = 0; i < text.length; i++) {
         g.save();
         g.rotate((i - (text.length - 1) / 2) * width);
-        label(text[i], 0, -161, k ? 22 : 20, "center", display, paper);
+        label(text[i], 0, -161, wide ? 22 : 20, "center", display, paper);
         g.restore();
       }
       dot(-168, 0, 5, orange, paper, 1.5);
@@ -376,6 +389,7 @@ export function createRoom(canvas: HTMLCanvasElement) {
     dot(0, 0, 76, paper, ink, 2);
     for (const { r, weight } of rings.rings)
       dot(0, 0, r, "", ink, weight === "outline" ? 2 : 1);
+    if (night) feast.star(g, 0, 0, 40, peach, ink, 2);
     dot(0, 0, 8, ink);
     g.restore();
     // The pivot stays fixed. The stylus travels the record instead of sliding across its centre.
@@ -646,7 +660,10 @@ export function createRoom(canvas: HTMLCanvasElement) {
     lattice(g, 359, 93, 362, 279, lit, 28);
     label("FLORA  /  X-Y", 373, 119, 14, "left", pixel, lit);
     label("SEED " + p.seed, 707, 119, 14, "right", pixel, lit);
-    flora.flower(g, 395, 112, 290, 246, 5 + p.wave[0], lit, blue);
+    if (night) feast.globe(g, night, lit);
+    // Six points in December, as snow has them.
+    const petals = night ? 7 : 5 + p.wave[0];
+    flora.flower(g, 395, 112, 290, 246, petals, lit, blue);
     mixer(p, meter?.read() ?? []);
     patchbay(p);
     manual(voices, p, player);
@@ -720,6 +737,28 @@ export function createRoom(canvas: HTMLCanvasElement) {
       }
     }
   }
+  function snow(state: RoomState, spec: LayoutSpec) {
+    const { w, h, left: x, rail: y } = spec;
+    const on = ([x, y, s]: Box, w: number, h: number) =>
+      [x, y, w * s, h * s] as [number, number, number, number];
+    const size = Math.min(w / 17, 77);
+    g.font = "400 " + size + "px " + display;
+    const title = state.book.title.trim() || "Modular Garden";
+    const wide = Math.min(g.measureText(title).width, w - x * 2 - 365);
+    feast.sky(
+      g,
+      night!,
+      w,
+      h,
+      [on(spec.deck, 536, 480), on(spec.meter, 536, 250), on(spec.synth, 1100, 780)],
+      [
+        [x, y - 118, wide + 12, 100],
+        [w - x - 345, y - 118, 350, 84],
+        [x, y - 12, 82, 24],
+        [w - x - 82, y - 12, 82, 24],
+      ],
+    );
+  }
   function draw(state: RoomState) {
     const { print, layout, player } = state;
     if (lastEngine !== player.engine) {
@@ -738,11 +777,25 @@ export function createRoom(canvas: HTMLCanvasElement) {
     box(0, 0, spec.w, spec.h, paper, "");
     flora.read(player, state.still);
     const voices = player.sounding();
+    night = print.feast
+      ? {
+          inks: colors,
+          dark: print.dark,
+          still: state.still,
+          position: player.position(),
+          elapsed: player.elapsed(),
+          tick: state.tick,
+          seed: state.patch.seed,
+          voices,
+        }
+      : undefined;
+    if (night) snow(state, spec);
     const share = top(state, spec);
     placed(spec.deck, () => deck(state, share, voices));
     placed(spec.meter, () => master(state));
     placed(spec.synth, () => machine(state, voices));
     connect(spec, layout);
+    if (night) feast.garland(g, night, spec.w, spec.h);
     g.restore();
     g.fillStyle = texture!;
     g.fillRect(0, 0, canvas.width, canvas.height);

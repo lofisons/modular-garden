@@ -13,6 +13,8 @@ import {
   putBook,
 } from "./files";
 import { Player } from "./player";
+import { carolBook, carols, round } from "./carols";
+import { dress } from "./Prints";
 
 /* The session behind both faces: the web in lofisounds (web/) and the desktop
    in Kinu (desktop/). Each face only draws it. */
@@ -25,6 +27,8 @@ export const views = [
   "Cultivo",
   "Sesión",
 ] as const;
+/** What #seed=navidad offers. */
+export const winter: Book = carolBook(carols[0]);
 export type View = (typeof views)[number];
 export const guides: Record<View, string> = {
   "Bloom en vivo":
@@ -121,7 +125,8 @@ export function useGarden() {
         return;
       }
       if (hash.startsWith("#seed=")) {
-        preview(seedByName(hash.slice(6)));
+        const name = hash.slice(6);
+        preview(name === "navidad" ? winter : seedByName(name));
         return;
       }
       if (hash.startsWith("#garden="))
@@ -298,7 +303,21 @@ export function useGarden() {
     stop();
     startSong(latest.current, once);
   }
-  function startSong(book: Book, once = false) {
+  /** Carols one after another, with snow in Invernadero, until somebody stops. */
+  function festive() {
+    const list = round();
+    open(carolBook(list[0]));
+    dress();
+    screen(true);
+    const sing = (i: number) => {
+      const next = carolBook(list[i]);
+      commit(next);
+      startSong(next, true, () => sing((i + 1) % list.length));
+      say("Modo Navidad · " + next.title);
+    };
+    sing(0);
+  }
+  function startSong(book: Book, once = false, then?: () => void) {
     if (!book.scenes.length) return;
     const { scenes, repeat } = book;
     player.run(tick, {
@@ -307,7 +326,8 @@ export function useGarden() {
       select: selectScene,
       done: () => {
         stop();
-        say("Canción terminada.");
+        if (then) then();
+        else say("Canción terminada.");
       },
     });
     run(true);
@@ -416,6 +436,7 @@ export function useGarden() {
     end,
     epoch,
     exercise,
+    festive,
     focusKeys,
     focused,
     go,

@@ -32,10 +32,12 @@ import { note, type Patch } from "../music";
 
 import type { PanelProps } from "../kit";
 import { examples } from "../examples";
+import { Carols } from "../Christmas";
 
 type Props = PanelProps & {
   book: Book;
   edit: (values: Partial<Book>) => void;
+  festive: () => void;
   open: (book: Book) => void;
   cue: (i: number, division: number) => void;
   queued: number;
@@ -57,7 +59,7 @@ const ints = (n: number) =>
     </option>
   ));
 
-function Library({ book, open, edit, say }: Props) {
+function Library({ book, open, festive, edit, say }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [link, display] = useState("");
@@ -182,6 +184,7 @@ function Library({ book, open, edit, say }: Props) {
         ))}
         <span className="aside">Abrir una copia se puede deshacer.</span>
       </div>
+      <Carols open={open} festive={festive} />
       {entries.length > 0 && (
         <details>
           <summary>Biblioteca de este navegador · {entries.length}</summary>

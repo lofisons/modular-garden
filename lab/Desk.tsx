@@ -53,12 +53,15 @@ export function Desk({ garden }: { garden: GardenSession }) {
       palettes: () => inks,
       palette: (text) => {
         const [name, mode] = text.split(":");
-        const paper = papers.find((n) => n.toLowerCase() === name);
+        const eve = name === "navidad" && mode === "dark";
+        const paper = papers.find(
+          (n) => n.toLowerCase() === (eve ? "nochebuena" : name),
+        );
         const modes = schemeModes(name);
         choose.current({
           ...readChoice({
             scheme: paper ? "lofisons" : name,
-            mode: paper ? "light" : (modes.find((m) => m === mode) ?? modes[0]),
+            mode: paper ? (eve ? "dark" : "light") : (modes.find((m) => m === mode) ?? modes[0]),
           }),
           ...(paper && { own: paper }),
         });

@@ -187,10 +187,10 @@ fn the_music_box_gives_way() {
 /// `GARDEN_KEEP` leaves the gardens and their sound in a folder.
 #[test]
 fn carols_are_songs() {
-    use garden_agents::{carols, orders::CAROLS};
+    use garden_agents::{carols, looks::looks, orders::CAROLS};
     let keep = std::env::var_os("GARDEN_KEEP").map(std::path::PathBuf::from);
     for (i, c) in CAROLS.iter().enumerate() {
-        let book = carols::book(c, &carols::DRESSES[i % carols::DRESSES.len()]);
+        let book = carols::book(c, &looks()[i % looks().len()]);
         let text = garden_core::project::encode(&book).unwrap();
         assert_eq!(garden_core::project::decode(&text).unwrap(), book);
         for (k, scene) in book.scenes.iter().enumerate() {

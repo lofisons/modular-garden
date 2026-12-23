@@ -53,7 +53,7 @@ hermes -p rodolfo config set agent.max_turns 5000
 hermes -p rodolfo chat -s modular-garden,villancicos -q "Pincha villancicos hasta que te diga"
 ```
 
-`install` reemplaza las skills que `--clone` copió al perfil nuevo. `max_turns` vale 90 si no se cambia, y una sesión larga se cortaría ahí. La orden `carol.set` toca cuatro compases del cancionero en `native/agents/carols.json`. El dibujo de Navidad solo existe en la aplicación nativa. Aquí `palette.set` con `navidad` responde con las paletas disponibles.
+`install` reemplaza las skills que `--clone` copió al perfil nuevo. `max_turns` vale 90 si no se cambia, y una sesión larga se cortaría ahí. La orden `carol.set` toca cuatro compases del cancionero en `src/carols.json`.
 
 ## Transmitir
 

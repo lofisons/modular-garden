@@ -3,7 +3,7 @@
 //! plays them all one after another, with nobody to ask.
 use crate::{
     deck::{Deck, Host, bar_of},
-    looks::look,
+    looks::{Look, looks},
     orders::{Action, CAROLS, Carol, perform},
 };
 use garden_core::{
@@ -13,41 +13,11 @@ use garden_core::{
 use serde_json::{Value, json};
 use std::collections::VecDeque;
 
-/// Clothes for a carol: a look for the sound, who sings the second time, and the drums.
-pub struct Dress {
-    look: &'static str,
-    second: &'static str,
-    swing: i32,
-    /// Kick, snare, hat and the sleigh bells.
-    drums: [&'static str; 4],
-    level: i32,
-}
-#[rustfmt::skip]
-pub const DRESSES: [Dress; 6] = [
-    // By the fire, with the felt down.
-    Dress { look: "chimenea", second: "Cajita", swing: 12, level: 40,
-        drums: ["x.........x.....", "........o.......", "................", "x...o...x...o..."] },
-    // A slow beat with a hot drink.
-    Dress { look: "chocolate", second: "Cajita", swing: 18, level: 48,
-        drums: ["X.....x...x.....", "....x.......x...", "o...o...o...o.o.", "o...x...o...x..."] },
-    // A music box by the window.
-    Dress { look: "cajita", second: "Fieltro", swing: 0, level: 38,
-        drums: ["x...............", "................", "................", "x...o...x...o..."] },
-    // Everybody sings in the yard.
-    Dress { look: "posada", second: "Cajita", swing: 8, level: 50,
-        drums: ["X...x...X...x...", "....x.......x..o", "..o...o...o...o.", "x.o.x.o.x.o.x.o."] },
-    // Under the blanket.
-    Dress { look: "cobija", second: "Fieltro", swing: 16, level: 42,
-        drums: ["X.........x.....", "....o.......o...", "................", "....x.......x..."] },
-    // Snow falls and nobody is out.
-    Dress { look: "nevada", second: "Junco", swing: 0, level: 46,
-        drums: ["................", "................", "................", "x.......x......."] },
-];
 fn level(track: &str, to: i32, bars: i32) -> Value {
     json!({"op": "mix.set", "track": track, "level": to, "bars": bars})
 }
 /// The orders of a whole carol, each list with the bar where it lands.
-pub fn arrange(c: &Carol, d: &Dress) -> Vec<(i64, Vec<Value>)> {
+pub fn arrange(c: &Carol, l: &Look) -> Vec<(i64, Vec<Value>)> {
     let last = c.parts.len() - 1;
     // A short one is sung twice.
     let turns = if last < 6 { 2 } else { 1 };
@@ -55,13 +25,12 @@ pub fn arrange(c: &Carol, d: &Dress) -> Vec<(i64, Vec<Value>)> {
     let sing = |part: usize| json!({"op": "carol.set", "name": c.name, "part": part});
     let voice = |track: &str, sound: &str| json!({"op": "track.sound", "track": track, "sound": sound});
     let follow = |track: &str, mode: &str| json!({"op": "track.mode", "track": track, "mode": mode});
-    let l = look(d.look).expect("in the wardrobe");
     let [lead, pad, bass, _, air] = std::array::from_fn(|i| l.levels[i] as i32);
     let mut out = vec![
         (0, vec![
             sing(0),
             json!({"op": "tempo.set", "bpm": c.bpm, "bars": 2}),
-            json!({"op": "sound.dress", "name": d.look, "bars": 2}),
+            json!({"op": "sound.dress", "name": l.name, "bars": 2}),
         ]),
         (1, vec![
             follow("pad", "follow"),
@@ -71,15 +40,15 @@ pub fn arrange(c: &Carol, d: &Dress) -> Vec<(i64, Vec<Value>)> {
             level("pad", pad, 2),
             level("bass", bass, 2),
         ]),
-        (2, ["kick", "snare", "hat", "shaker"].iter().zip(d.drums).map(|(row, steps)| json!({"op": "drums.set", "row": row, "steps": steps, "swing": d.swing})).collect()),
+        (2, ["kick", "snare", "hat", "shaker"].iter().zip(&l.carol.drums).map(|(row, steps)| json!({"op": "drums.set", "row": row, "steps": steps, "swing": l.carol.swing})).collect()),
     ];
     for i in 0..sung {
         let mut now = vec![sing(i % last + 1)];
         if i == 1 {
-            now.push(level("drums", d.level, 4))
+            now.push(level("drums", l.carol.level, 4))
         }
         if i == sung / 2 {
-            now.push(voice("lead", d.second));
+            now.push(voice("lead", &l.carol.second));
             now.push(level("air", air, 4))
         }
         if i == sung - 1 {
@@ -91,10 +60,10 @@ pub fn arrange(c: &Carol, d: &Dress) -> Vec<(i64, Vec<Value>)> {
     out
 }
 /// A carol as a song: a scene for every phrase, to edit it, film it or export it.
-pub fn book(c: &Carol, d: &Dress) -> Book {
+pub fn book(c: &Carol, l: &Look) -> Book {
     let mut patch = examples()[0].patch.clone();
     let mut scenes = vec![];
-    let orders = arrange(c, d);
+    let orders = arrange(c, l);
     let last = c.parts.len() - 1;
     for phrase in 0..=orders.last().map_or(0, |o| o.0 / 4) {
         for (_, list) in orders.iter().filter(|o| o.0 / 4 == phrase) {
@@ -175,7 +144,7 @@ impl MusicBox {
             self.sung = Some(which)
         }
         let c = &CAROLS[which];
-        let mut list = arrange(c, &DRESSES[self.count % DRESSES.len()]);
+        let mut list = arrange(c, &looks()[self.count % looks().len()]);
         if self.count > 0 && self.count % 3 == 0 {
             let night = if self.count % 2 == 1 { "dark" } else { "light" };
             list[0].1.push(json!({"op": "palette.set", "name": "navidad", "mode": night}))

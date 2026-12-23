@@ -39,8 +39,8 @@ Las paletas **Navidad** y **Nochebuena** visten la ilustración: nieve, luces qu
 
 - **Caja de música**, en la franja de agentes, toca villancicos sin parar y sin modelo. Usa las órdenes de cualquier DJ. Si alguien se forma en la fila, termina su villancico y le deja los platos.
 - **Sesión → Villancicos** abre uno como canción con escenas, para editarla, filmarla o exportarla.
-- El cancionero es `agents/carols.json`. Son diecisiete melodías de dominio público, por frases de cuatro compases. La frase 0 es la entrada. `lab/commands.ts` lee el mismo archivo.
-- **Patch → Sonidos cálidos** viste lo que ya suena: Chimenea, Cajita de música, Chocolate caliente, Posada, Nevada y Cobija. Cambia timbres, contorno, filtro, espacio y niveles, y pone un cascabel en Shaker si esa fila no tiene muestra. No toca notas, tempo ni armonía. Están en `agents/looks.json` y un agente se los pone con `sound.dress`. El cascabel va dentro del jardín y pesa unos 20 kB, demasiado para copiarlo como enlace.
+- El cancionero es `src/carols.json`. Son diecisiete melodías de dominio público, por frases de cuatro compases. La frase 0 es la entrada. La web y `lab/commands.ts` leen el mismo archivo.
+- **Patch → Sonidos cálidos** viste lo que ya suena: Chimenea, Cajita de música, Chocolate caliente, Posada, Nevada y Cobija. Cambia timbres, contorno, filtro, espacio y niveles, y pone un cascabel en Shaker si esa fila no tiene muestra. No toca notas, tempo ni armonía. Están en `src/looks.json` y un agente se los pone con `sound.dress`. El cascabel va dentro del jardín y pesa unos 20 kB, demasiado para copiarlo como enlace.
 
 `MINUTES=60 cargo test -p garden-app the_music_box_lasts -- --ignored --nocapture` toca una hora en un par de minutos.
 

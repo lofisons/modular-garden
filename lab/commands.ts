@@ -1,7 +1,7 @@
 /* The musical orders an agent may give. Each one is a pure step from a patch to
    the next. Nothing here knows about the network, React or Web Audio. */
-import wardrobe from "../native/agents/looks.json";
-import carols from "../native/agents/carols.json";
+import wardrobe from "../src/looks.json";
+import carols from "../src/carols.json";
 import { sounds, type Timbre } from "../src/instruments";
 import { modesFor } from "../src/harmony";
 import {
