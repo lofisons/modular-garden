@@ -1,0 +1,7 @@
+name: yuki
+version: 1.0.0
+description: "YUKI 雪, the Christmas resident of Modular Garden. Plays carols live through the local door."
+hermes_requires: ">=0.12.0"
+distribution_owned:
+  - SOUL.md
+  - skills/

@@ -8,7 +8,8 @@ use garden_core::{
     roots::{self, Chord, Direction, Hit, Kind, Mode, Track, build},
     score::roll,
 };
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
+use std::sync::LazyLock;
 
 pub const TRACKS: [&str; 5] = ["lead", "pad", "bass", "drums", "air"];
 pub const ROWS: [&str; 8] = ["kick", "snare", "hat", "open", "rim", "clap", "tom", "shaker"];
@@ -56,6 +57,36 @@ pub fn scale_id(s: Scale) -> &'static str {
 }
 pub fn mode_id(m: Mode) -> &'static str {
     MODES.iter().find(|x| x.1 == m).map_or("", |x| x.0)
+}
+/// Carols that belong to everybody, written by phrases of four bars. The first
+/// phrase of each is its entrance, with the upbeat at the end.
+#[derive(serde::Deserialize)]
+pub struct Carol {
+    pub name: String,
+    pub title: String,
+    pub by: String,
+    pub root: String,
+    pub scale: String,
+    pub bpm: f64,
+    pub parts: Vec<Phrase>,
+}
+#[derive(serde::Deserialize)]
+pub struct Phrase {
+    pub chords: Vec<String>,
+    /// Sixteenth, pitch and length.
+    pub lead: Vec<[i32; 3]>,
+}
+pub static CAROLS: LazyLock<Vec<Carol>> =
+    LazyLock::new(|| serde_json::from_str(include_str!("../carols.json")).expect("the songbook"));
+/// "F#m7" as `chords.set` wants it.
+fn chord(name: &str) -> Value {
+    let cut = if name[1..].starts_with(['#', 'b']) { 2 } else { 1 };
+    let (root, rest) = name.split_at(cut);
+    let (kind, color) = match rest.strip_prefix('m').filter(|r| !r.starts_with("aj")) {
+        Some(r) => ("min", r),
+        None => ("maj", rest),
+    };
+    json!({"root": root, "kind": kind, "color": if color.is_empty() { "triad" } else { color }})
 }
 fn pick<T: Copy>(list: &[(&str, T)], name: &str) -> T {
     list.iter().find(|x| x.0 == name).expect("read before").1
@@ -215,6 +246,10 @@ impl Field {
         }
     }
 }
+static CAROL_ABOUT: LazyLock<String> = LazyLock::new(|| {
+    let last = CAROLS.iter().map(|c| format!("{} {}", c.name, c.parts.len() - 1)).collect::<Vec<_>>().join(", ");
+    format!("Four bars of a carol from the songbook: its title, key and chords, and its melody written on the lead. Part 0 is the entrance with the upbeat. Then one part every four bars, up to the last: {last}.")
+});
 fn shape(op: &str) -> Option<(Shape, &'static str)> {
     let bars = || ("bars", maybe(Whole(0., LONGEST_GLIDE)));
     let track = || ("track", One(TRACKS.to_vec()));
@@ -282,6 +317,13 @@ fn shape(op: &str) -> Option<(Shape, &'static str)> {
             ],
             "Write a loop for a pitched track. at and len count sixteenths. It repeats as written and does not follow new chords.",
         ),
+        "carol.set" => (
+            vec![
+                ("name", One(CAROLS.iter().map(|c| c.name.as_str()).collect())),
+                ("part", Whole(0., (CAROLS.iter().map(|c| c.parts.len()).max().unwrap_or(1) - 1) as f64)),
+            ],
+            CAROL_ABOUT.as_str(),
+        ),
         "track.mode" => (
             vec![track(), ("mode", names(&MODES))],
             "follow plays the chords, grow varies them, arp (lead only) runs through them, loop repeats written notes, manual stays silent.",
@@ -325,13 +367,13 @@ fn shape(op: &str) -> Option<(Shape, &'static str)> {
         ),
         "palette.set" => (
             vec![("name", Word(24)), ("mode", maybe(One(vec!["light", "dark"])))],
-            "Colours of the picture on air: lofisons, softpaper, monochrome, catppuccin, dracula, tokyonight, osakajade, everforest, gruvbox, atom, onedark, ayu, nord, solarized, rosepine, kanagawa, softcarbon, ume, pino.",
+            "Colours of the picture on air: lofisons, softpaper, monochrome, catppuccin, dracula, tokyonight, osakajade, everforest, gruvbox, atom, onedark, ayu, nord, solarized, rosepine, kanagawa, softcarbon, ume, pino, navidad (snow, lights and a poinsettia; dark is Christmas Eve).",
         ),
         "title.set" => (vec![("title", Word(40))], "The title on air. Name the piece, not yourself."),
         _ => return None,
     })
 }
-pub const ORDERS: [&str; 22] = [
+pub const ORDERS: [&str; 23] = [
     "tempo.set",
     "key.set",
     "chords.set",
@@ -341,6 +383,7 @@ pub const ORDERS: [&str; 22] = [
     "drums.euclid",
     "drums.row",
     "track.notes",
+    "carol.set",
     "track.mode",
     "track.sound",
     "mix.set",
@@ -404,7 +447,7 @@ impl Action {
     /// The tracks it changes. A person who fixes one of them stops the order.
     pub fn touches(&self) -> Vec<usize> {
         match self.op.as_str() {
-            "key.set" => vec![0, 1],
+            "key.set" | "carol.set" => vec![0, 1],
             "chords.set" => vec![1],
             "melody.set" => vec![0],
             "drums.set" | "drums.euclid" | "drums.row" => vec![3],
@@ -429,7 +472,7 @@ impl Action {
     /// Whether the progression is another one after it.
     pub fn moves_harmony(&self) -> bool {
         match self.op.as_str() {
-            "chords.set" | "seed.load" => true,
+            "chords.set" | "carol.set" | "seed.load" => true,
             "motif.recall" => self.touches().contains(&1),
             _ => false,
         }
@@ -658,6 +701,29 @@ fn run(from: &Patch, a: &Action, bar: i64) -> Read<Step> {
             t.direction = Direction::Forward;
             t.cells = cells;
             s.say = format!("{} con {} notas escritas", SPANISH[i], notes.len())
+        }
+        "carol.set" => {
+            let c = CAROLS.iter().find(|c| c.name == a.word("name")).expect("read before");
+            let (part, last) = (a.num("part") as usize, c.parts.len() - 1);
+            let Some(phrase) = c.parts.get(part) else { return no("part", &format!("0..{last} in {}", c.name)) };
+            let chords: Vec<_> = phrase.chords.iter().map(|c| chord(c)).collect();
+            let notes: Vec<_> = phrase
+                .lead
+                .iter()
+                .map(|[at, pitch, len]| {
+                    let vel = if at % 16 == 0 { 0.86 } else if at % 8 == 0 { 0.76 } else { 0.68 };
+                    json!({"at": at, "pitch": pitch, "len": len, "vel": vel})
+                })
+                .collect();
+            for order in [
+                json!({"op": "key.set", "root": c.root, "scale": c.scale}),
+                json!({"op": "chords.set", "chords": chords}),
+                json!({"op": "track.notes", "track": "lead", "steps": 64, "notes": notes}),
+            ] {
+                p = perform(&p, &Action::read(&order, "carol")?, bar)?.patch.expect("a patch")
+            }
+            s.title = Some(c.title.clone());
+            s.say = if part == 0 { format!("«{}» se acerca", c.title) } else { format!("«{}» {part} de {last}", c.title) }
         }
         "track.mode" => {
             let (i, mode) = (a.track(), pick(&MODES, a.word("mode")));

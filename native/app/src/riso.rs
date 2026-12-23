@@ -19,6 +19,8 @@ use garden_engine::Played;
 use rune::{Color, El, Family, LineCap, Path, Pixels, PixelsWrap, Shape, TextStyle, canvas, row, text, text::measure};
 use std::sync::Arc;
 
+mod feast;
+
 const TAU: f32 = std::f32::consts::TAU;
 const PI: f32 = std::f32::consts::PI;
 pub const MONO: Family = Family::Mono;
@@ -304,6 +306,8 @@ struct Room<'a> {
     l: &'a Layout,
     c: Inks,
     dark: bool,
+    /// Dressed for the season.
+    feast: bool,
     voices: Vec<&'a Played>,
     cutoff: f64,
     echo: f64,
@@ -324,6 +328,9 @@ impl Room<'_> {
                 g.dot(x, y, 5., None, Some((self.c.ink, 1.6)));
                 g.line(x - 3., y + 3., x + 3., y - 3., 1.3, self.c.ink)
             }
+        }
+        if self.feast {
+            self.drift(g, w)
         }
     }
     fn cable(&self, g: &mut Pen, a: [f32; 2], b: [f32; 2], c: Color, depth: f32, way: Way) {
@@ -370,7 +377,8 @@ impl Room<'_> {
         let title = Some(s.book.title.trim()).filter(|t| !t.is_empty()).unwrap_or("Modular Garden");
         g.label(title, x, y - 46., fit(title, 77f32.min(w / 17.), DELA, w - x * 2. - 365.), At::Left, DELA, ink);
         g.label("lofisons", w - x, y - 94., 29., At::Right, DELA, ink);
-        let what = scene.map_or("MODULAR GARDEN   /   LIVE".into(), |c| format!("{:02} / {}", s.scene + 1, c.title));
+        let live = if self.feast { "FELICES FIESTAS   /   LIVE" } else { "MODULAR GARDEN   /   LIVE" };
+        let what = scene.map_or(live.into(), |c| format!("{:02} / {}", s.scene + 1, c.title));
         g.label(&*what, w - x, y - 46., fit(&what, 20., MONO, 330.), At::Right, MONO, ink);
         g.label(time(now), x, y + 7., 21., At::Left, PIXEL, ink);
         g.label(time(len), w - x, y + 7., 21., At::Right, PIXEL, ink);
@@ -386,7 +394,11 @@ impl Room<'_> {
                 g.line(x, y - 8., x, y + 8., 2., ink)
             }
         }
-        self.boxed(g, head - 5., y - 10., 10., 20., self.c.paper, 2.);
+        if self.feast {
+            feast::star(g, head, y - 1., 17., self.c.peach, ink, 2.)
+        } else {
+            self.boxed(g, head - 5., y - 10., 10., 20., self.c.paper, 2.)
+        }
         share
     }
     fn deck(&self, g: &mut Pen, share: f32) {
@@ -410,7 +422,10 @@ impl Room<'_> {
         }
         self.disc(g, 0., 0., 193., ink, 1.6);
         let accents = [blue, pink, peach, green];
-        for i in 0..16i64 {
+        if self.feast {
+            self.poinsettia(g)
+        }
+        for i in (0..16i64).filter(|_| !self.feast) {
             g.save();
             g.rotate(i as f32 * TAU / 16.);
             let pitch = (i as f32 * 12. / 16.).round() as i32 % 12;
@@ -434,10 +449,10 @@ impl Room<'_> {
             let line = g.round(0., 0., r);
             g.stroke(&line, true, 0.7, paper.alpha(if r < 150. { 0.21 } else { 0.35 }))
         }
-        for (k, said) in ["MODULAR GARDEN", "モジュラーガーデン"].into_iter().enumerate() {
+        for (k, said) in ["MODULAR GARDEN", if self.feast { "FELIZ NAVIDAD" } else { "モジュラーガーデン" }].into_iter().enumerate() {
             g.save();
             g.rotate(PI * k as f32);
-            let (each, size) = if k == 1 { (0.157, 22.) } else { (0.105, 20.) };
+            let (each, size) = if k == 1 && !self.feast { (0.157, 22.) } else { (0.105, 20.) };
             let n = said.chars().count() as f32;
             for (i, c) in said.chars().enumerate() {
                 let Some((_, advance, line)) = LETTERS.iter().find(|l| l.0 == c) else { continue };
@@ -453,6 +468,9 @@ impl Room<'_> {
         self.disc(g, 0., 0., 76., paper, 2.);
         for (r, w) in [(75.45, 1.), (58.1, 1.), (54.2, 1.), (43.3, 1.), (24.6, 2.)] {
             g.dot(0., 0., r, None, Some((ink, w)))
+        }
+        if self.feast {
+            feast::star(g, 0., 0., 40., peach, ink, 2.)
         }
         self.disc(g, 0., 0., 8., ink, 1.6);
         g.restore();
@@ -681,7 +699,11 @@ impl Room<'_> {
         g.label("FLORA  /  X-Y", 373., 119., 14., At::Left, PIXEL, lit);
         g.label(format!("SEED {}", self.p.seed), 707., 119., 14., At::Right, PIXEL, lit);
         let [x, y] = g.on([395., 112.]);
-        let petals = 5. + self.p.wave[0] as f32;
+        // Six points in December, as snow has them.
+        let petals = if self.feast { 7. } else { 5. + self.p.wave[0] as f32 };
+        if self.feast {
+            self.globe(g, lit.alpha(0.75))
+        }
         g.draw(|p| self.s.flora.flower(p, [x, y, 290. * k, 246. * k], petals, lit, blue));
         self.mixer(g);
         self.patchbay(g);
@@ -803,6 +825,7 @@ pub fn picture(m: &Moment, print: &Print, l: &Layout, [w, h]: [f32; 2], still: b
         l,
         c: Inks { paper, ink, orange, blue, pink, green, peach },
         dark: print.dark,
+        feast: print.feast(),
         voices: m.sounding.iter().collect(),
         cutoff: m.sound.map_or(p.cutoff, |s| s.0),
         echo: m.sound.map_or(p.echo, |s| s.1),
@@ -811,6 +834,9 @@ pub fn picture(m: &Moment, print: &Print, l: &Layout, [w, h]: [f32; 2], still: b
     let k = (w / l.w).min(h / l.h);
     let mut pen = Pen::new(k);
     let g = &mut pen;
+    if room.feast {
+        room.sky(g)
+    }
     let share = room.top(g);
     for ([x, y, z], draw) in [(l.deck, 0), (l.meter, 1), (l.synth, 2)] {
         g.save();
@@ -824,6 +850,9 @@ pub fn picture(m: &Moment, print: &Print, l: &Layout, [w, h]: [f32; 2], still: b
         g.restore()
     }
     room.connect(g);
+    if room.feast {
+        room.garland(g)
+    }
     if let Some(said) = &m.caption {
         room.caption(g, said)
     }

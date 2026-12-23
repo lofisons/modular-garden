@@ -23,6 +23,7 @@ const r = () => random(serial++ * 17);
 const int = (a, b) => a + Math.floor(r() * (b - a + 1));
 const pick = (list) => list[int(0, list.length - 1)];
 const some = (f) => (r() < 0.5 ? f() : undefined);
+const carols = JSON.parse(readFileSync(at("carols.json")));
 const tracks = ["lead", "pad", "bass", "drums", "air"];
 const pitched = ["lead", "pad", "bass", "air"];
 const rows = ["kick", "snare", "hat", "open", "rim", "clap", "tom", "shaker"];
@@ -37,6 +38,7 @@ const samples = {
   "drums.euclid": () => ({ row: pick(rows), hits: int(0, 16), turn: some(() => int(0, 15)) }),
   "drums.row": () => ({ row: pick(rows), on: some(() => pick(["yes", "no"])), volume: some(() => int(0, 100)) }),
   "track.notes": () => ({ track: pick(pitched), steps: int(4, 64), notes: Array.from({ length: int(1, 9) }, () => ({ at: int(0, 30), pitch: pick([38, "D2", "Bb3", "C-1", "G#4"]), len: int(1, 40) / 4, vel: some(() => int(5, 100) / 100) })) }),
+  "carol.set": () => ({ name: pick(carols).name, part: int(0, 8) }),
   "track.mode": () => ({ track: pick(tracks), mode: pick(["manual", "loop", "follow", "grow", "arp"]) }),
   "track.sound": () => ({ track: pick(pitched), sound: pick(["VCO", "Junco", "Cristal", "Bruma", "Madera", "Cinta"]) }),
   "mix.set": () => ({ track: pick(tracks), level: int(0, 95), bars: some(() => int(0, 9)) }),

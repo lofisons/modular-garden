@@ -47,7 +47,15 @@ pub const PRINTS: &[Print] = &[
     Print { name: "kanagawa:dark", label: "Kanagawa · oscuro", dark: true, colors: [0x1f1f28, 0xdcd7ba, 0xffa066, 0x7e9cd8, 0x957fb8, 0x98bb6c, 0xd27e99] },
     Print { name: "ume", label: "Ume", dark: false, colors: [0xfbe5e3, 0x6b174c, 0xf4683f, 0x6f9ee7, 0xe792bd, 0x34927a, 0xffa67e] },
     Print { name: "pino", label: "Pino", dark: false, colors: [0xe9f2dc, 0x104b44, 0xf17136, 0x57b6ae, 0xd58bb3, 0x87be52, 0xf6b682] },
+    Print { name: "navidad", label: "Navidad", dark: false, colors: [0xfbf0dc, 0x0e4a3c, 0xd9362b, 0x86c1cf, 0xf0705c, 0x4aa565, 0xf5b83d] },
+    Print { name: "navidad:dark", label: "Nochebuena", dark: true, colors: [0x0f3530, 0xfbf0dc, 0xe8432f, 0x7fc3d1, 0xf2806c, 0x57b06f, 0xf7c14b] },
 ];
+impl Print {
+    /// The two of Christmas come with snow, lights and a poinsettia.
+    pub fn feast(&self) -> bool {
+        self.name.starts_with("navidad")
+    }
+}
 
 /// One's own three colours, and the print that comes out of them.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -104,6 +112,12 @@ pub fn hex(v: &str) -> Option<u32> {
 }
 pub fn names() -> Vec<String> {
     PRINTS.iter().map(|p| p.name).chain([OWN]).map(Into::into).collect()
+}
+/// The print that somebody meant: `nord:light` is `nord`, and one that has a
+/// single side has it at any time of the day.
+pub fn meant(name: &str) -> String {
+    let base = name.split(':').next().unwrap_or("");
+    [name, base].into_iter().find(|n| known(n)).unwrap_or(PRINTS[0].name).into()
 }
 pub fn known(name: &str) -> bool {
     name == OWN || PRINTS.iter().any(|p| p.name == name)

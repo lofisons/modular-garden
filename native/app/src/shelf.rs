@@ -76,6 +76,9 @@ pub fn view(s: &Studio, k: Kit, w: f32) -> (El, f32) {
     }
     let open = d.open;
     line = line.child(k.push("lend", "", if open { "Tomar el control" } else { "Devolver a los agentes" }, if open { Look::Plain } else { Look::Lit }, false, move |s, _| s.with(|g| g.lend(!open))));
+    if d.open && d.who.is_none() {
+        line = line.child(k.push("carols", "", "Caja de música", Look::Plain, false, |s, _| s.with(|g| g.carol())))
+    }
     let names = prints::names();
     line = line
         .child(pick_in(k, "palette", "", "Colores al aire", prints::find(&s.g.palette, s.g.mix).label, 168., names.iter().map(|n| prints::find(n, s.g.mix).label.into()).collect(), false, move |s, i| {

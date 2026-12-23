@@ -529,3 +529,37 @@ fn keeps_and_arranges() {
     h.click("modal-yes");
     assert_eq!(h.rt.state.seeds.entries.len(), kept - 1)
 }
+/// Christmas, in the three shapes and by day and by night.
+#[test]
+fn dresses_for_christmas() {
+    use crate::{film, prints, riso::LAYOUTS};
+    use garden_agents::deck::Host;
+    let mut h = Hand::new("feast", 1920, 1080);
+    let shared = h.rt.state.shared.clone();
+    lock(&shared).open(examples()[1].clone());
+    h.press(" ");
+    h.click("air");
+    for (asked, name) in [("nord:light", "nord"), ("ume:dark", "ume"), ("nada", "lofisons"), ("navidad:light", "navidad"), ("navidad:dark", "navidad:dark")] {
+        lock(&shared).palette(asked);
+        assert_eq!(lock(&shared).palette, name)
+    }
+    h.spin(2600);
+    h.picture("feast-night");
+    lock(&shared).palette("navidad");
+    h.spin(400);
+    let began = Instant::now();
+    for _ in 0..60 {
+        h.rt.update(|s, tx| { app::poll(s, f64::MAX, tx); });
+        h.rt.frame(0.033);
+    }
+    println!("one frame in December: {:.2} ms", began.elapsed().as_secs_f64() * 1000. / 60.);
+    h.picture("feast-day");
+    let Some(dir) = std::env::var_os("GARDEN_PICTURES").map(PathBuf::from) else { return };
+    for (i, layout) in LAYOUTS.iter().enumerate() {
+        for name in ["navidad", "navidad:dark"] {
+            let print = prints::find(name, Default::default());
+            let png = film::still(crate::air::now(&h.rt.state, true), film::Look { print, layout, light: false }).unwrap();
+            std::fs::write(dir.join(format!("still-{i}-{}.png", name.replace(':', "-"))), png).unwrap()
+        }
+    }
+}

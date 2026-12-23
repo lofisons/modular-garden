@@ -30,6 +30,7 @@ const samples: Record<string, object> = {
       { at: 20, pitch: 45, len: 2, vel: 0.6 },
     ],
   },
+  "carol.set": { name: "noche-de-paz", part: 1 },
   "track.mode": { track: "lead", mode: "arp" },
   "track.sound": { track: "pad", sound: "Bruma" },
   "mix.set": { track: "air", level: 30, bars: 4 },

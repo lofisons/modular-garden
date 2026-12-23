@@ -41,6 +41,20 @@ mcp_servers:
 
 Copia `lab/skill/modular-garden` en la carpeta `skills` de ese perfil. La personalidad de cada DJ va en su `SOUL.md`. Usa `/reload-mcp` si Hermes ya estaba abierto. Varios perfiles pueden conectarse a la vez. Uno toca y los demás esperan en la fila.
 
+### YUKI 雪 · Villancicos
+
+`lab/residents/yuki` es un perfil listo: su `SOUL.md`, su skill de villancicos y su `distribution.yaml`. Copia dentro de su carpeta `skills` también `lab/skill/modular-garden`. Desde un perfil que ya tenga modelo y clave:
+
+```sh
+hermes profile create yuki --clone
+hermes profile install ./lab/residents/yuki --name yuki --force -y
+hermes -p yuki config set mcp_servers.modular-garden.url http://127.0.0.1:47822/mcp
+hermes -p yuki config set agent.max_turns 5000
+hermes -p yuki chat -s modular-garden,villancicos -q "Pincha villancicos hasta que te diga"
+```
+
+`install` reemplaza las skills que `--clone` copió al perfil nuevo. `max_turns` vale 90 si no se cambia, y una sesión larga se cortaría ahí. La orden `carol.set` toca cuatro compases del cancionero en `native/agents/carols.json`. El dibujo de Navidad solo existe en la aplicación nativa. Aquí `palette.set` con `navidad` responde con las paletas disponibles.
+
 ## Transmitir
 
 OBS puede capturar la ventana y su audio, o abrir `http://127.0.0.1:47822/#aire` como fuente de navegador de 1920 × 1080. En ese caso cierra la otra ventana, porque el jardín suena en una sola. La aplicación nativa no sirve esa página: captura su ventana. La persona inicia y detiene la emisión. La puerta no conoce claves ni cuentas.

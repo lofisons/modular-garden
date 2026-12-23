@@ -10,6 +10,7 @@ use crate::{
     pieces::*,
     session::{file_name, lock, save_file},
 };
+use garden_agents::{carols, orders::CAROLS};
 use garden_core::{
     examples::examples,
     music::note,
@@ -200,6 +201,10 @@ fn library(s: &Studio, k: Kit, w: f32) -> (El, f32) {
     for (i, b) in examples().iter().enumerate() {
         second = second.child(k.push(&format!("example-{i}"), "", &b.title, Look::Plain, false, move |s, _| s.open_book(Ok(examples()[i].clone()))))
     }
+    let titles = CAROLS.iter().map(|c| c.title.clone()).collect();
+    second = second.child(pick_in(k, "carol", "Villancicos", "Villancicos", "Elegir", 250., titles, off, |s, i| {
+        s.open_book(Ok(carols::book(&CAROLS[i], &carols::DRESSES[i % 3])))
+    }));
     second = second.child(words("Abrir una copia se puede deshacer.", 12.5, 440., k.muted));
     let n = d.entries.len();
     let mut body = vec![first.absolute(14., 44.), second.absolute(14., 86.)];

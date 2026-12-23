@@ -1,5 +1,6 @@
 /* The musical orders an agent may give. Each one is a pure step from a patch to
    the next. Nothing here knows about the network, React or Web Audio. */
+import carols from "../native/agents/carols.json";
 import { sounds } from "../src/instruments";
 import { modesFor } from "../src/harmony";
 import {
@@ -165,6 +166,12 @@ const pitch: Field<number> = {
 const track = one(trackIds);
 const bars = maybe(num(0, longestGlide, true));
 const percent = num(0, 100);
+
+/** "F#m7" as chords.set wants it. */
+function chordNamed(name: string) {
+  const [, root, minor, color] = /^([A-G][#b]?)(m(?!aj))?(.*)$/.exec(name)!;
+  return { root, kind: minor ? "min" : "maj", color: color || "triad" };
+}
 
 /* ---- Orders ---- */
 export type Glide = { key: string; to: number; bars: number };
@@ -443,6 +450,44 @@ export const orders: Record<string, Order> = {
       };
     },
   }),
+  "carol.set": order({
+    about: `Four bars of a carol from the songbook: its title, key and chords, and its melody written on the lead. Part 0 is the entrance with the upbeat. Then one part every four bars, up to the last: ${carols.map((c) => `${c.name} ${c.parts.length - 1}`).join(", ")}.`,
+    shape: {
+      name: one(carols.map((c) => c.name)),
+      part: num(0, Math.max(...carols.map((c) => c.parts.length)) - 1, true),
+    },
+    touches: () => [0, 1],
+    run: (p, a, bar) => {
+      const c = carols.find((c) => c.name === a.name)!,
+        last = c.parts.length - 1,
+        phrase = c.parts[a.part] ?? no("part", `0..${last} in ${c.name}`);
+      const patch = [
+        { op: "key.set", root: c.root, scale: c.scale },
+        { op: "chords.set", chords: phrase.chords.map(chordNamed) },
+        {
+          op: "track.notes",
+          track: "lead",
+          steps: 64,
+          notes: phrase.lead.map(([at, pitch, len]) => ({
+            at,
+            pitch,
+            len,
+            vel: at % 16 === 0 ? 0.86 : at % 8 === 0 ? 0.76 : 0.68,
+          })),
+        },
+      ].reduce(
+        (now, order) => perform(now, readAction(order, "carol"), bar).patch!,
+        p,
+      );
+      return {
+        patch,
+        title: c.title,
+        say: a.part
+          ? `«${c.title}» ${a.part} de ${last}`
+          : `«${c.title}» se acerca`,
+      };
+    },
+  }),
   "track.mode": order({
     about:
       "follow plays the chords, grow varies them, arp (lead only) runs through them, loop repeats written notes, manual stays silent.",
@@ -624,7 +669,7 @@ export const orders: Record<string, Order> = {
   }),
   "palette.set": order({
     about:
-      "Colours of the picture on air: lofisons, softpaper, monochrome, catppuccin, dracula, tokyonight, osakajade, everforest, gruvbox, atom, onedark, ayu, nord, solarized, rosepine, kanagawa, softcarbon, ume, pino.",
+      "Colours of the picture on air: lofisons, softpaper, monochrome, catppuccin, dracula, tokyonight, osakajade, everforest, gruvbox, atom, onedark, ayu, nord, solarized, rosepine, kanagawa, softcarbon, ume, pino, navidad (snow, lights and a poinsettia; dark is Christmas Eve).",
     shape: { name: word(24), mode: maybe(one(["light", "dark"])) },
     touches: () => [],
     run: (p, a) => ({

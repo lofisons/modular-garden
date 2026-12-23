@@ -129,7 +129,7 @@ impl Air {
         self.hex = TextEdit::new(self.agreed.clone())
     }
 }
-fn now(s: &Studio, still: bool) -> Moment {
+pub fn now(s: &Studio, still: bool) -> Moment {
     Moment::new(&s.g, s.meters, &s.flora, s.air.as_ref().and_then(|a| a.teller.borrow_mut().caption(&s.g.desk, still)))
 }
 fn look(s: &Studio) -> Look {

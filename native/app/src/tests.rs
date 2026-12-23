@@ -151,3 +151,96 @@ fn keeps_picture_and_sound_together() {
     let size = film.finish().unwrap();
     assert_eq!(std::fs::metadata(&place).unwrap().len(), size)
 }
+
+/// The music box plays by the same rules as any DJ, and gives its place away.
+#[test]
+fn the_music_box_gives_way() {
+    let (s, root) = garden("carols");
+    let ask = session::ask(s.clone());
+    lock(&s).palettes = crate::prints::names();
+    lock(&s).carol();
+    wait(700);
+    {
+        let g = lock(&s);
+        let deck = g.deck.as_ref().unwrap();
+        assert!(g.running && g.carols.is_some());
+        assert_eq!((deck.on_air.as_ref().unwrap().dj.as_str(), g.palette.as_str()), (garden_agents::carols::NAME, "navidad"), "{:?} {}", deck.log, g.position());
+        assert!(deck.plans.len() >= 8 && deck.log.iter().all(|e| !e.failed), "{:?}", deck.log)
+    }
+    ask("take_decks", &json!({"dj": "YUKI"})).unwrap();
+    lock(&s).dismiss();
+    wait(2600);
+    {
+        let g = lock(&s);
+        assert!(g.carols.is_none() && g.running);
+        assert_eq!(g.deck.as_ref().unwrap().on_air.as_ref().unwrap().dj, "YUKI")
+    }
+    lock(&s).dismiss();
+    lock(&s).carol();
+    lock(&s).stop();
+    let g = lock(&s);
+    assert!(g.carols.is_none() && g.deck.as_ref().unwrap().on_air.is_none());
+    drop(g);
+    fs::remove_dir_all(root).unwrap()
+}
+/// Every carol opens as a song that can be kept, and sings what is written.
+/// `GARDEN_KEEP` leaves the gardens and their sound in a folder.
+#[test]
+fn carols_are_songs() {
+    use garden_agents::{carols, orders::CAROLS};
+    let keep = std::env::var_os("GARDEN_KEEP").map(std::path::PathBuf::from);
+    for (i, c) in CAROLS.iter().enumerate() {
+        let book = carols::book(c, &carols::DRESSES[i % 3]);
+        let text = garden_core::project::encode(&book).unwrap();
+        assert_eq!(garden_core::project::decode(&text).unwrap(), book);
+        for (k, scene) in book.scenes.iter().enumerate() {
+            let part = if k == 0 { 0 } else { (k - 1) % (c.parts.len() - 1) + 1 };
+            let lead = &scene.patch.garden.as_ref().unwrap().tracks[0];
+            let notes: Vec<_> = lead.cells.iter().flat_map(|(at, hits)| hits.iter().map(move |h| [*at, h.n, h.len as i32])).collect();
+            assert_eq!((notes, lead.offset), (c.parts[part].lead.clone(), 0), "{} {k}", c.name)
+        }
+        if let Some(dir) = &keep {
+            let (wav, _) = export::make(&book.scenes, Output::Wav, false, &|_| ()).unwrap();
+            fs::write(dir.join(format!("{}.garden", c.name)), text).unwrap();
+            fs::write(dir.join(format!("{}.wav", c.name)), wav).unwrap();
+            fs::write(dir.join(format!("{}.mid", c.name)), export::midi(&book.scenes).unwrap()).unwrap()
+        }
+    }
+}
+/// A long evening in a short while: MINUTES=60 cargo test the_music_box_lasts -- --ignored --nocapture
+#[test]
+#[ignore]
+fn the_music_box_lasts() {
+    let minutes = std::env::var("MINUTES").ok().and_then(|m| m.parse::<f64>().ok()).unwrap_or(10.);
+    let root = std::env::temp_dir().join(format!("garden-test-evening-{}", std::process::id()));
+    let (audio, mut hand) = audio::by_hand(24000.);
+    let tape = audio.tape.clone();
+    let mut g = session::Session::new(audio, Library::at(root.clone()));
+    g.palettes = crate::prints::names();
+    g.carol();
+    let (mut at, mut seen, mut low, mut high, mut loud, mut n) = (0f64, std::collections::HashSet::new(), 0f64, -99f64, 0f64, 0.);
+    while at < minutes * 60. {
+        for _ in 0..50 {
+            g.pulse();
+            hand.turn(240)
+        }
+        at += 0.5;
+        assert!(g.running && g.carols.is_some(), "silence at {at} s");
+        for e in &g.deck.as_ref().unwrap().log {
+            assert!(!e.failed, "{} {}", e.bar, e.say);
+            if e.say.contains("se acerca") && seen.insert((e.bar, e.say.clone())) {
+                println!("{:>6.0} s · compás {} · {}", at, e.bar + 1, e.say)
+            }
+        }
+        let wave = tape.latest(12000);
+        let power = wave.iter().map(|f| (f[0] * f[0] + f[1] * f[1]) as f64 / 2.).sum::<f64>() / wave.len() as f64;
+        if at > 20. {
+            loud += power;
+            n += 1.;
+            low = low.min(10. * (power + 1e-12).log10());
+            high = high.max(10. * (power + 1e-12).log10())
+        }
+    }
+    println!("{} carols, {:.1} dB, between {low:.1} and {high:.1}", seen.len(), 10. * (loud / n).log10());
+    fs::remove_dir_all(root).unwrap()
+}

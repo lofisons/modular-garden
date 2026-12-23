@@ -6,10 +6,11 @@ use crate::{
     export::{self, Output},
     library::{AGENTS, Library, PREVIOUS, millis},
     memory::Memory,
-    prints::Mix,
+    prints::{self, Mix},
     take::Recorder,
 };
 use garden_agents::{
+    carols::MusicBox,
     deck::{Answer, Deck, Host},
     door::Ask,
 };
@@ -78,6 +79,8 @@ pub struct Session {
     pub recorder: Option<Recorder>,
     grid: f64,
     pub deck: Option<Deck>,
+    /// Carols by themselves, while nobody else is at the decks.
+    pub carols: Option<MusicBox>,
     pub door: Result<String, String>,
     pub status: String,
     pub busy: String,
@@ -139,10 +142,11 @@ impl Session {
             recorder: None,
             grid: 0.,
             deck: None,
+            carols: None,
             door: Err("Abriendo la puerta de los agentes.".into()),
             status: String::new(),
             busy: String::new(),
-            palette: "lofisons:light".into(),
+            palette: "lofisons".into(),
             palettes: vec![],
             bars: length_of(&patch).max(8),
             version: 0,
@@ -245,8 +249,9 @@ impl Session {
             self.sound(first, self.next);
             self.scene = 0
         }
-        self.song = song;
-        self.pump()
+        // The clock plays the first note. An agent that starts the music has the
+        // deck in its hand now, and its opening would miss the first bar.
+        self.song = song
     }
     fn conduct(&mut self) {
         let Some(mut deck) = self.deck.take() else { return };
@@ -339,7 +344,12 @@ impl Session {
             let (_, event) = self.later.pop_front().unwrap();
             self.version += 1;
             match event {
-                Event::Step(i) => self.tick = i,
+                Event::Step(i) => {
+                    self.tick = i;
+                    if i % 4 == 0 {
+                        self.wind()
+                    }
+                }
                 Event::Section(i) => self.scene = i,
                 Event::Recall(s) => {
                     self.queued = -1;
@@ -389,6 +399,9 @@ impl Session {
         self.version += 1;
         if was && let Some(mut deck) = self.deck.take() {
             deck.restarted(self);
+            if self.carols.take().is_some() {
+                deck.dismiss(self)
+            }
             self.deck = Some(deck)
         }
     }
@@ -599,6 +612,21 @@ impl Session {
     pub fn lend(&mut self, open: bool) {
         self.with_deck(|d, h| d.lend(h, open))
     }
+    /// Open the music box.
+    pub fn carol(&mut self) {
+        match self.with_deck(|d, h| Some(MusicBox::open(d, h))) {
+            Some(Ok(b)) => self.carols = Some(b),
+            Some(Err(e)) => self.say(e),
+            None => (),
+        }
+    }
+    fn wind(&mut self) {
+        if let Some(mut b) = self.carols.take()
+            && self.with_deck(|d, h| b.turn(d, h))
+        {
+            self.carols = Some(b)
+        }
+    }
     pub fn dismiss(&mut self) {
         self.with_deck(|d, h| d.dismiss(h))
     }
@@ -653,7 +681,7 @@ impl Host for Session {
         self.palettes.clone()
     }
     fn palette(&mut self, name: &str) {
-        self.palette = name.into();
+        self.palette = prints::meant(name);
         self.version += 1
     }
     fn seed(&self, name: &str) -> Result<Book, String> {
