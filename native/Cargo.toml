@@ -1,0 +1,22 @@
+[workspace]
+resolver = "3"
+members = ["core", "engine"]
+
+[workspace.package]
+version = "0.10.0"
+edition = "2024"
+publish = false
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+
+# The sound is computed on every sample: a debug build must keep up too.
+[profile.dev]
+debug = 0
+opt-level = 1
+[profile.dev.package.garden-engine]
+opt-level = 3
+[profile.release]
+strip = "debuginfo"
+lto = "thin"

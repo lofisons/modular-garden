@@ -1,0 +1,10 @@
+[package]
+name = "garden-engine"
+description = "The sound of Modular Garden, live and bounced to a file"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license = "MIT"
+
+[dependencies]
+garden-core = { path = "../core" }
