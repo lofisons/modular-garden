@@ -29,7 +29,7 @@ try {
       .click();
   const colour = async (light, name) => {
     if (!desktop)
-      return root.getByRole("radio", { name: `${name} ${light}` }).click();
+      return root.getByRole("radio", { name: new RegExp(`^${name}( ${light})?$`) }).click();
     await click(light === "claro" ? "Claras" : "Oscuras");
     await click(`${name} ${light}`);
   };

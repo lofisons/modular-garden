@@ -146,7 +146,7 @@ function Side({ low, high, row, say, onHear }: { low: number; high: number; row:
     return { move: go, end: () => held.drop("hand") };
   });
   return (
-    <div ref={node} className="side" role="group" aria-label="Teclas" onPointerDown={down}>
+    <div ref={node} className="side" role="group" aria-label={say_("Teclas", "Keys")} onPointerDown={down}>
       {Array.from({ length: high - low + 1 }, (_, i) => high - i).map((p) => (
         <button key={p} type="button" tabIndex={-1} data-pitch={p} data-sharp={!say && sharp(p) ? "" : undefined} style={{ height: row }}>{(say ?? pitchName)(p)}</button>
       ))}

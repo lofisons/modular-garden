@@ -6,7 +6,7 @@ import watch from "./watch.json";
 import type { Movies } from "../film";
 import type { usePrint } from "../Prints";
 import type { ChooseProps } from "../desktop/Shelf";
-import { language } from "../language";
+import { language, tr } from "../language";
 import { Colouring } from "./Ink";
 
 /* What Greenhouse, Hands, Manual and Christmas take from the face they are in.
@@ -57,7 +57,7 @@ export function Choose<T extends string>({
 /** The colours of a film, on their shelf. */
 export function Shelf({ colours, choose }: ReturnType<typeof usePrint>) {
   return (
-    <section className="shelf-of" aria-label="Paletas de Silk">
+    <section className="shelf-of" aria-label={tr("Paletas")}>
       <Colouring colours={colours} choose={choose} />
     </section>
   );

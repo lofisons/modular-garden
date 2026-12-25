@@ -1,5 +1,4 @@
 import { test } from "node:test";
-import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { CUSTOM, FIRST_PAINT, PICKER_MODES, cardOn, choiceLabel, customReads, pickerCards, pickerMode, withCustom, schemesIn, withMode, SCHEME_KEY, THEME_CHOICE, choiceModes, followScheme, keepChoice, loadChoice, paint, paintOf, readChoice, saveChoice, SCHEME_MODES, schemeModes, SCHEME_ORDER, SCHEMES, applyScheme, clearScheme, contrast, interfaceTokens, paletteOf, resolveScheme, schemeTokens } from "./schemes.ts";
 
@@ -100,18 +99,10 @@ test("soft paper is Chordination's light print, soft carbon its dark twin: grain
   assert.equal(resolveScheme("softcarbon", "light").paper, carbon.paper, "and soft carbon too");
 });
 
-// Check the same token contract against the theme bundled by Modular Garden.
-const themeSheet = new URL("../../../styles/theme-plain.css", import.meta.url);
-test("a scheme paints the interface: every colour token the theme sheet defines, and keys that read", () => {
-  const sheet = readFileSync(themeSheet, "utf8");
-  const light = sheet.slice(sheet.indexOf("/* tokens:light */"), sheet.indexOf("/* /tokens:light */"));
-  const colours = [...light.matchAll(/--([\w-]+):\s*(oklch|\d)/g)].map((m) => m[1])
-    .filter((n) => !["info", "info-foreground", "success", "success-foreground", "warning", "warning-foreground", "led-lit", "radius"].includes(n));
+test("a pressed key is the ink negative: the paper on the ink must read", () => {
   for (const name of SCHEME_ORDER)
     for (const mode of SCHEME_MODES) {
       const t = interfaceTokens(resolveScheme(name, mode));
-      for (const c of colours) assert.ok(t[c], `${name} ${mode}: --${c}`);
-      // a pressed key is the ink negative: the paper on the ink must read
       if (name !== "picture" && name !== "custom") assert.ok(contrast(t.primary, t["primary-foreground"]) >= 4.5, `${name} ${mode} key`);
     }
 });

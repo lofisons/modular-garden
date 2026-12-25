@@ -940,6 +940,12 @@ dialog.greenhouse[open] {
   min-height: 90px;
 }
 
+@keyframes told {
+  to {
+    visibility: hidden;
+  }
+}
+
 /* ── Less room ── */
 
 @media (max-width: 1240px) {
@@ -1189,10 +1195,29 @@ dialog.greenhouse[open] {
   .deck-end [data-idle] {
     display: none;
   }
-  .deck-end .says {
+  /* The whole patch bay fits between the tabs and the keys. */
+  .bay .over-of .legend {
+    display: none;
+  }
+  .bay .jacks {
+    padding-bottom: 20px;
+    row-gap: 48px;
+  }
+  /* What just happened, for a moment, under the bar: nothing below it moves. */
+  .deck-end .says > span {
+    position: fixed;
+    top: 50px;
+    left: 12px;
+    right: 12px;
+    z-index: 40;
     max-width: none;
-    padding-top: 7px;
+    padding: 9px 12px;
+    border: 2px solid var(--edge);
+    background: var(--cap);
+    color: var(--ink);
     white-space: normal;
+    pointer-events: none;
+    animation: told 3.4s steps(1, end) both;
   }
   .hands {
     inset: auto 12px calc(100% + 8px);
@@ -1276,6 +1301,13 @@ dialog.greenhouse[open] {
   }
 }
 @media (max-width: 360px) {
+  .colouring .cards-of {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .colouring .tint-parts button {
+    gap: 6px;
+    padding: 0 6px;
+  }
   .app-name {
     padding-right: 0;
     font-size: 13px;

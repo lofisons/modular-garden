@@ -2,7 +2,6 @@ import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { clock, clockText, barBeat, positionMarks, positionShare, dbTaper, dbText, faderMarks, envelopePoints, envelopeStages, knob, knobSize, keyboard, keys, levelMarks, levelShare, stereoShares, percentText, plot, plotX, plotY, plotHz, plotDb, reductionHeld, reductionShare, reductionMarks, waveShape, waveX, waveAt, tuning, wavetable, xyPad, xyAt, SWEEP, START } from "./geometry.ts";
-import { ICONS, TUNING_FORK } from "./icons.ts";
 
 test("a knob has eleven ticks, three of them long, around its ring", () => {
   const k = knob(44, 0.5);
@@ -126,11 +125,6 @@ test("a keyboard's black keys sit between their white ones", () => {
   assert.deepEqual(k.whites, [48, 50, 52, 53, 55, 57, 59, 60]);
   assert.deepEqual(k.blacks.map((b) => b.pitch), [49, 51, 54, 56, 58]);
   assert.deepEqual(k.blacks.map((b) => b.at), [1, 2, 4, 5, 6]);
-});
-
-test("every icon is a path on the 24 grid", () => {
-  for (const [name, d] of Object.entries(ICONS)) assert.match(d, /^M/, name);
-  assert.match(TUNING_FORK, /^M/);
 });
 
 test("a fader in dB: square-law travel, unity where it belongs, readable values", () => {

@@ -498,6 +498,8 @@
   "en pausa": "paused",
   "El centro conserva los valores de tu panel.": "The center keeps the values of your panel.",
   "Abriendo jardín…": "Opening garden…",
+  "claro": "light",
+  "oscuro": "dark",
   "Oscuro": "Dark",
   "Compases para exportar": "Bars to export",
   "El audio está en pausa. Revisa la salida de sonido y el permiso del navegador.": "Audio is paused. Check your sound output and the browser's permission.",

@@ -51,9 +51,13 @@ export async function pick(scope, label, value, word = value) {
   const list = scope.getByRole("combobox", { name: label, exact: true });
   if (await list.count()) {
     await list.first().click();
-    const option = page
-      .getByRole("option")
-      .filter({ has: page.getByText(word, { exact: true }) });
+    // A name may have a line about it under it.
+    const rows = page.locator("div[role=option]");
+    const same = rows.filter({ has: page.getByText(word, { exact: true }) });
+    await rows.first().waitFor();
+    const option = (await same.count())
+      ? same
+      : rows.filter({ hasText: new RegExp("^" + word) });
     await option.first().click();
     await option.first().waitFor({ state: "hidden" });
     return;

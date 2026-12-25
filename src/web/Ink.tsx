@@ -110,6 +110,10 @@ export function useInk() {
 }
 export type Ink = ReturnType<typeof useInk>;
 
+/** A palette keeps its own name; only its light and the seasons are words. */
+const called = (name: string) =>
+  tr(name).replace(/(claro|oscuro)$/, (word) => tr(word));
+
 /** What is chosen, wherever it is chosen: the instrument and its films. */
 export function Colouring({
   colours,
@@ -150,7 +154,10 @@ export function Colouring({
       )}
       <PaletteCards
         label={tr("Paleta")}
-        palettes={[...palettes, own]}
+        palettes={[
+          ...palettes.map((p) => ({ ...p, name: called(p.name) })),
+          own,
+        ]}
         value={colours.palette}
         onValueChange={(id) => choose({ palette: id })}
       />

@@ -460,7 +460,7 @@ function App() {
             className="says"
             data-idle={!status || undefined}
           >
-            {status || tr(guides[page])}
+            <span key={status}>{status || tr(guides[page])}</span>
           </span>
         </div>
       </footer>
