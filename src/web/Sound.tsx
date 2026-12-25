@@ -1,178 +1,48 @@
 import { tr } from "../language";
-import { StereoMeter } from "../components/lofisounds/react/StereoMeter";
+import { useMemo } from "react";
+import {
+  Envelope,
+  Key,
+  Keys,
+  Orbit,
+  PatchBay,
+  Segment,
+  StereoMeter,
+  Steps,
+  type Cable,
+  type GlyphName,
+} from "../components/silk/react";
 import { useLevels } from "../levels";
-import { VoicePick } from "../kit";
 import { original } from "../instruments";
-import { useState, useRef, type CSSProperties } from "react";
 import { variation, cellAt } from "../score";
 import type { PanelProps } from "../kit";
-import { Button } from "../components/lofisounds/react/ui/keys";
-import { Knob } from "../components/lofisounds/react/Knob";
-import { Keys } from "../components/lofisounds/react/Keys";
-import { Envelope } from "../components/lofisounds/react/Envelope";
+import { inputs, sources, note, phrase, route, scales } from "../music";
 import { Monitor } from "./Monitor";
-import { inputs, sources, note, phrase, route } from "../music";
-const hues = ["orange", "sky", "pink", "green"];
-const tone = (i: number) =>
-  ({ "--tone": "var(--" + hues[i] + ")" }) as CSSProperties;
+import {
+  channel,
+  Dial,
+  Page,
+  tone,
+  useHits,
+  useLive,
+  useLoud,
+  VoicePick,
+} from "./parts";
+
 const setAt = (values: number[], i: number, v: number) =>
   values.map((x, j) => (i === j ? v : x));
 const labels = ["Seno", "Triángulo", "Sierra", "Cuadrada"];
-const shapes = [
-  "M0 13 Q9 -7 18 13 T36 13 T54 13 T72 13",
-  "M0 13 L9 3 27 23 45 3 63 23 72 13",
-  "M0 23 L24 3 24 23 48 3 48 23 72 3",
-  "M0 23 V3 H18 V23 H36 V3 H54 V23 H72",
-];
-const fmt = (v: number) => Math.round(v) + "%";
-function Patchbay({
-  routes,
-  change,
-}: {
-  routes: number[];
-  change: (r: number[]) => void;
-}) {
-  const [chosen, choose] = useState<number | null>(null);
-  const down = useRef<{ index: number; x: number; y: number } | null>(null);
-  const dragged = useRef(false);
-  const zone = useRef<HTMLDivElement>(null);
-  const [drag, move] = useState<number | null>(null);
-  function plug(index: number) {
-    if (chosen === null) {
-      choose(index);
-      return;
-    }
-    if (index === chosen) {
-      choose(null);
-      return;
-    }
-    if (chosen < 4 !== index < 4) {
-      change(
-        route(routes, Math.min(chosen, index), Math.max(chosen, index) - 4),
-      );
-      choose(null);
-    } else choose(index);
-  }
-  return (
-    <section className="bay">
-      <div className="caption">
-        <b>04 / PATCH BAY</b>
-        <span aria-live="polite">
-          {chosen === null
-            ? tr("Elige una fuente y un destino. Repite para soltar.")
-            : chosen < 4
-              ? sources[chosen] + tr(" → elige destino")
-              : tr("Elige fuente → ") + tr(inputs[chosen - 4])}
-        </span>
-      </div>
-      <div
-        className="jacks"
-        ref={zone}
-        onPointerMove={(e) => {
-          const start = down.current;
-          if (
-            !start ||
-            Math.hypot(e.clientX - start.x, e.clientY - start.y) < 5
-          )
-            return;
-          dragged.current = true;
-          choose(start.index);
-          const rect = zone.current!.getBoundingClientRect();
-          move(
-            Math.max(
-              1,
-              Math.min(99, (100 * (e.clientX - rect.left)) / rect.width),
-            ),
-          );
-        }}
-        onPointerUp={(e) => {
-          if (dragged.current && down.current) {
-            const target = document
-              .elementFromPoint(e.clientX, e.clientY)
-              ?.closest<HTMLElement>("[data-jack]");
-            if (target && Number(target.dataset.jack) >= 4)
-              change(
-                route(
-                  routes,
-                  down.current.index,
-                  Number(target.dataset.jack) - 4,
-                ),
-              );
-            move(null);
-            choose(null);
-          }
-          down.current = null;
-        }}
-        onPointerCancel={() => {
-          down.current = null;
-          move(null);
-          choose(null);
-        }}
-      >
-        <svg
-          viewBox="0 0 100 100"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          {routes.map((d, i) => {
-            const moving = drag !== null && chosen === i;
-            if (d < 0 && !moving) return null;
-            const x = (i + 0.5) * 12.5,
-              y = moving ? drag! : (4 + d + 0.5) * 12.5;
-            const sag = 71 + (y - x) * 0.54;
-            return (
-              <g key={i} style={tone(i)}>
-                {["var(--ground)", "var(--ink)", "var(--tone)"].map(
-                  (stroke, k) => (
-                    <path
-                      key={k}
-                      vectorEffect="non-scaling-stroke"
-                      stroke={stroke}
-                      strokeWidth={[11, 8, 5][k]}
-                      fill="none"
-                      d={`M${x} 1 C ${x} ${sag}, ${y} ${sag}, ${y} ${moving ? 24 : 1}`}
-                    />
-                  ),
-                )}
-              </g>
-            );
-          })}
-        </svg>
-        {[...sources, ...inputs].map((name, i) => {
-          const c = i < 4 ? i : routes.indexOf(i - 4),
-            attached = i < 4 ? routes[i] !== -1 : c !== -1;
-          return (
-            <button
-              key={name}
-              data-jack={i}
-              style={tone(c)}
-              aria-pressed={chosen === i}
-              aria-label={
-                tr(name) +
-                (attached
-                  ? tr(" conectado a ") + (i < 4 ? tr(inputs[routes[i]]) : sources[c])
-                  : tr(" libre"))
-              }
-              onPointerDown={(e) => {
-                dragged.current = false;
-                if (i < 4) {
-                  down.current = { index: i, x: e.clientX, y: e.clientY };
-                  e.currentTarget.setPointerCapture(e.pointerId);
-                }
-              }}
-              onClick={(e) => {
-                if (e.detail === 0 || !dragged.current) plug(i);
-              }}
-            >
-              {tr(name)}
-              <i className={attached ? "plug" : ""} />
-            </button>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
+const shapes: GlyphName[] = ["sine", "tri", "saw", "square"];
+const drumNames = ["Bombo", "Caja", "Hi-hat"];
+const hertz = (v: number) =>
+  v > 999 ? (v / 1000).toFixed(1) + " kHz" : v + " Hz";
+/** The engine's own times, in seconds. */
+const stage = {
+  attack: (v: number) => 0.006 + 0.95 * v * v,
+  decay: (v: number) => 0.01 + 0.55 * v * v,
+  release: (v: number) => 0.05 + 2.3 * v * v,
+};
+const same = (a: Cable, b: Cable) => a.from === b.from && a.to === b.to;
 
 export function Sound({
   locked,
@@ -182,10 +52,10 @@ export function Sound({
   change,
   begin,
   end,
-  dark,
   openDrums,
-}: PanelProps & { dark: boolean; openDrums: () => void }) {
+}: PanelProps & { openDrums: () => void }) {
   const [output] = useLevels(player, "output");
+  const loud = useLoud(output);
   const running = index >= 0;
   const trackPosition = (id: number) => {
     if (!running || p.print) return -1;
@@ -196,278 +66,344 @@ export function Sound({
   };
   const lead = trackPosition(0),
     drums = trackPosition(3);
-  function dial(
-    label: string,
-    value: number,
-    set: (n: number) => void,
-    min = 0,
-    max = 100,
-    format = fmt,
-    step = 1,
-  ) {
-    return (
-      <Knob
-        onGestureStart={begin}
-        onValueCommitted={end}
-        label={tr(label)}
-        value={value}
-        size={51}
-        min={min}
-        max={max}
-        step={step}
-        scale={min === 100 ? "log" : "linear"}
-        format={format}
-        showValue
-        onValueChange={set}
-      />
+  const leadNow = useLive(lead < 0 ? null : lead);
+  const drumNow = useLive(drums < 0 ? null : drums);
+  const hits = useHits(
+    player
+      .sounding()
+      .filter((e) => e.id === 0)
+      .map((e) => [e.n, e.v] as const),
+  );
+  const g = { begin, end };
+  const bar = Math.floor(Math.max(0, index) / 16) * 8;
+  const pitches = p.steps.map((_, i) => phrase(p, bar + i).lead);
+  /** What a degree of the scale is, before any variation. */
+  const called = (n: number) => {
+    const scale = scales[p.scale];
+    return note(
+      48 + p.root + scale[n % scale.length] + 12 * Math.floor(n / scale.length),
     );
+  };
+  const jacks = useMemo(
+    () => [
+      ...sources.map((name, i) => ({
+        id: "s" + i,
+        side: "out" as const,
+        label: tr(name),
+        tone: channel(i),
+      })),
+      ...inputs.map((name, i) => ({
+        id: "d" + i,
+        side: "in" as const,
+        label: tr(name),
+      })),
+    ],
+    [tr("FILTRO")],
+  );
+  const cables: Cable[] = p.routes.flatMap((d, i) =>
+    d < 0 ? [] : [{ from: "s" + i, to: "d" + d }],
+  );
+  /** A source has one cable, and a destination too: a new one trades places. */
+  function plug(next: Cable[]) {
+    const gone = cables.filter((c) => !next.some((n) => same(c, n)));
+    const made = next.filter((n) => !cables.some((c) => same(c, n)));
+    let routes = p.routes.slice();
+    for (const c of gone)
+      if (!made.some((n) => n.from === c.from))
+        routes[+c.from.slice(1)] = -1;
+    for (const c of made)
+      routes = route(routes, +c.from.slice(1), +c.to.slice(1));
+    change({ routes });
   }
+  const level = (i: number, label: string) => (
+    <Dial
+      {...g}
+      label={label}
+      value={p.levels[i]}
+      set={(v) => change({ levels: setAt(p.levels, i, v) })}
+    />
+  );
   return (
-    <article>
-      <section className="voicingBank">
-        {[0, 1, 2, 4].map((id) => (
-          <VoicePick key={id} p={p} change={change} id={id} />
-        ))}
-        <span>{tr("La forma de onda elige VCO.")}</span>
-      </section>
-      <div className="rack">
-        <section className="voice">
-          <div className="caption">
-            <b>{tr("01 / VOCES")}</b>
-            <span>DUAL VCO</span>
-          </div>
-          {[0, 1].map((i) => (
-            <div key={i} style={tone(i)} className="osc">
-              <button
-                className="wave"
-                aria-label={
-                  sources[i] + " " + tr(labels[p.wave[i]]) + tr(" › cambiar onda")
-                }
-                onClick={() =>
-                  change({
-                    wave: setAt(p.wave, i, (p.wave[i] + 1) % 4),
-                    timbres: (p.timbres ?? original).map((t, j) =>
-                      i === j ? "VCO" : t,
-                    ),
-                  })
-                }
-              >
-                <b>{sources[i]} </b>
-                <svg viewBox="0 0 72 26">
-                  <path
-                    d={shapes[p.wave[i]]}
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    fill="none"
-                  />
-                </svg>
-                <small>{tr(labels[p.wave[i]])} ›</small>
-              </button>
-              {dial(tr("Nivel ") + (i ? "B" : "A"), p.levels[i], (v) =>
-                change({ levels: setAt(p.levels, i, v) }),
-              )}
-              {i === 0
-                ? dial(
-                    "Corte",
-                    p.cutoff,
-                    (v) => change({ cutoff: v }),
-                    100,
-                    10000,
-                    (v) =>
-                      v > 999 ? (v / 1000).toFixed(1) + " kHz" : v + " Hz",
-                    10,
-                  )
-                : dial(
-                    "Afinación",
-                    p.tune,
-                    (v) => change({ tune: v }),
-                    -35,
-                    35,
-                    (v) => v + " ct",
-                  )}
+    <Page
+      name="sound"
+      parts={[
+        {
+          id: "visor",
+          short: "Flora",
+          title: "FLORA",
+          fixed: "top",
+          bare: true,
+          aside: (
+            <span className="says">{running ? "● PLAY" : "○ READY"} · MG–01</span>
+          ),
+          body: (
+            <div className="readout">
+              <Monitor player={player} wave />
+              <StereoMeter source={output} label="L/R" />
             </div>
-          ))}
-          <div className="env">
-            <Envelope
-              onGestureStart={begin}
-              onValueCommitted={end}
-              label="ADSR"
-              value={p.env}
-              onValueChange={(env) => change({ env })}
-              format={(s, v) =>
-                s === "sustain"
-                  ? fmt(v * 100)
-                  : Math.round(
-                      1000 *
-                        (s === "attack"
-                          ? 0.006 + 0.95 * v * v
-                          : s === "decay"
-                            ? 0.01 + 0.55 * v * v
-                            : 0.05 + 2.3 * v * v),
-                    ) + " ms"
-              }
-            />
-          </div>
-        </section>
-        <section className="center">
-          <div className="caption">
-            <b>02 / FLORA</b>
-            <span>VECTOR · X/Y</span>
-          </div>
-          <div className="display">
-            <Monitor player={player} dark={dark} />
-            <span>{running ? "● PLAY" : "○ READY"}</span>
-            <span>MG–01</span>
-          </div>
-          <StereoMeter source={output} label="L/R" length="fill" />
-          <div className="mix">
-            {dial(
-              "Res",
-              p.q,
-              (v) => change({ q: v }),
-              0.1,
-              12,
-              (v) => v.toFixed(1),
-              0.1,
-            )}
-            {dial("Eco", p.echo, (v) => change({ echo: v }))}
-            {dial("Sala", p.room, (v) => change({ room: v }))}
-            {dial("Máster", p.volume, (v) => change({ volume: v }))}
-          </div>
-        </section>
-        <section className="seq">
-          <div className="caption">
-            <b>{tr("03 / SECUENCIA")}</b>
-            <span>1/{16 / (p.garden?.tracks[0]?.division ?? 2)}</span>
-          </div>
-          <div className="orbit">
-            <div className="circle" />
-            <div className="tempo">
-              {dial(
-                "Tempo",
-                p.bpm,
-                (v) => change({ bpm: v }),
-                48,
-                180,
-                (v) => v + " BPM",
-              )}
-            </div>
-            {p.steps.map((degree, i) => {
-              const pitch = phrase(
-                p,
-                Math.floor(Math.max(0, index) / 16) * 8 + i,
-              ).lead;
-              const shift = (delta: number) =>
-                change({
-                  steps: setAt(
-                    p.steps,
-                    i,
-                    ((degree + 1 + delta + 11) % 11) - 1,
-                  ),
-                });
-              return (
-                <button
-                  key={i}
-                  className={i === lead ? "active" : ""}
-                  style={{
-                    left: 50 + 38 * Math.sin((i * Math.PI) / 4) + "%",
-                    top: 50 - 38 * Math.cos((i * Math.PI) / 4) + "%",
-                  }}
-                  title={tr("Clic para subir, Mayús para bajar")}
-                  onClick={(e) => shift(e.shiftKey ? -1 : 1)}
-                  onContextMenu={(e) => {
-                    e.preventDefault();
-                    shift(-1);
-                  }}
-                >
-                  <small>0{i + 1}</small>
-                  {pitch === null ? "—" : note(pitch)}
-                </button>
-              );
-            })}
-          </div>
-          <div className="seqButtons">
-            <Button
-              aria-pressed={p.evolve}
-              onClick={() => change({ evolve: !p.evolve })}
-            >
-              {p.evolve ? tr("● Evolución") : tr("○ Bucle")}
-            </Button>
-            <Button
-              disabled={!!p.growth?.locks[0]}
-              onClick={() =>
-                change({
-                  ...variation(p, 0, (p.seed + 1) % 2147483648),
-                })
-              }
-            >
-              {tr("↻ Variar")}
-            </Button>
-          </div>
-        </section>
-      </div>
-      <Patchbay routes={p.routes} change={(routes) => change({ routes })} />
-      <div className="lower">
-        <section className="beats">
-          <div className="caption">
-            <b>{tr("05 / RITMO")}</b>
-            <span>8 STEPS</span>
-          </div>
-          {p.kit ? (
+          ),
+        },
+        {
+          id: "voices",
+          short: tr("Voces"),
+          title: tr("VOCES") + " · DUAL VCO",
+          body: (
             <>
-              <p>
-                {tr("Rain controla las ocho voces de batería. Las máscaras de ocho pasos se conservan por separado.")}
-              </p>
-              <Button onClick={openDrums}>{tr("Editar batería")}</Button>
-            </>
-          ) : (
-            p.drums.map((mask, j) => (
-              <div key={j} className="lane" style={tone(j)}>
-                <b>{["BD", "SD", "HH"][j]}</b>
-                {Array.from({ length: 8 }, (_, i) => (
-                  <button
-                    key={i}
-                    aria-label={tr(["Bombo", "Caja", "Hi-hat"][j]) + " " + (i + 1)}
-                    aria-pressed={!!(mask & (1 << i))}
-                    className={drums === i ? "current" : ""}
-                    onClick={() =>
-                      change({ drums: setAt(p.drums, j, mask ^ (1 << i)) })
+              <div className="oscs">
+              {[0, 1].map((i) => (
+                <div key={i} className="osc" style={tone(i)}>
+                  <b className="legend">{sources[i]}</b>
+                  <Segment
+                    label={tr("Onda de ") + sources[i]}
+                    options={labels.map((l, n) => ({
+                      value: String(n),
+                      label: tr(l),
+                      icon: shapes[n],
+                    }))}
+                    value={String(p.wave[i])}
+                    onValueChange={(n) =>
+                      change({
+                        wave: setAt(p.wave, i, +n),
+                        timbres: (p.timbres ?? original).map((t, j) =>
+                          i === j ? "VCO" : t,
+                        ),
+                      })
                     }
                   />
-                ))}
-              </div>
-            ))
-          )}
-        </section>
-        <section className="piano">
-          <div className="caption">
-            <b>{tr("06 / TECLADO")}</b>
-            <span>A W S E D F T G Y H U J K</span>
-          </div>
-          <div className="manual">
-            <div className="levels">
-              {[2, 3].map((i) => (
-                <div key={i} style={tone(i)}>
-                  {dial(sources[i], p.levels[i], (v) =>
-                    change({ levels: setAt(p.levels, i, v) }),
-                  )}
+                  <div className="dials">
+                    {level(i, i ? "Nivel B" : "Nivel A")}
+                    {i === 1 && (
+                      <Dial
+                        {...g}
+                        label="Afinación"
+                        value={p.tune}
+                        lo={-35}
+                        hi={35}
+                        unit=" ct"
+                        set={(tune) => change({ tune })}
+                      />
+                    )}
+                  </div>
                 </div>
               ))}
+              </div>
+              <div className="voicingBank">
+                {[0, 1, 2, 4].map((id) => (
+                  <VoicePick key={id} p={p} change={change} id={id} legend />
+                ))}
+              </div>
+              <p className="says">{tr("La forma de onda elige VCO.")}</p>
+            </>
+          ),
+        },
+        {
+          id: "filter",
+          short: tr("Filtro"),
+          title: tr("FILTRO Y ENVOLVENTE"),
+          body: (
+            <>
+              <div className="dials">
+                <Dial
+                  {...g}
+                  label="Corte"
+                  value={p.cutoff}
+                  lo={100}
+                  hi={10000}
+                  step={10}
+                  scale="log"
+                  format={hertz}
+                  set={(cutoff) => change({ cutoff })}
+                />
+                <Dial
+                  {...g}
+                  label="Res"
+                  value={p.q}
+                  lo={0.1}
+                  hi={12}
+                  step={0.1}
+                  format={(v) => v.toFixed(1)}
+                  set={(q) => change({ q })}
+                />
+                <Dial
+                  {...g}
+                  label="Eco"
+                  value={p.echo}
+                  set={(echo) => change({ echo })}
+                />
+                <Dial
+                  {...g}
+                  label="Sala"
+                  value={p.room}
+                  set={(room) => change({ room })}
+                />
+                <Dial
+                  {...g}
+                  label="Máster"
+                  value={p.volume}
+                  set={(volume) => change({ volume })}
+                />
+              </div>
+              <Envelope
+                label="ADSR"
+                value={p.env}
+                time={(s, v) => stage[s](v)}
+                height={170}
+                onGestureStart={begin}
+                onValueCommitted={end}
+                onValueChange={(env) => change({ env })}
+              />
+            </>
+          ),
+        },
+        {
+          id: "sequence",
+          short: tr("Secuencia"),
+          title: tr("SECUENCIA") + " · 1/" + 16 / (p.garden?.tracks[0]?.division ?? 2),
+          aside: (
+            <div className="keys-row">
+              <Key
+                size="compact"
+                icon="spark"
+                pressed={p.evolve}
+                onClick={() => change({ evolve: !p.evolve })}
+              >
+                {p.evolve ? tr("Evolución") : tr("Bucle")}
+              </Key>
+              <Key
+                size="compact"
+                icon="dice"
+                disabled={!!p.growth?.locks[0]}
+                onClick={() =>
+                  change({ ...variation(p, 0, (p.seed + 1) % 2147483648) })
+                }
+              >
+                {tr("Variar")}
+              </Key>
             </div>
-            <Keys
-              low={48}
-              octaves={2}
-              held={player
-                .sounding()
-                .filter((e) => e.id === 0)
-                .map((e) => e.n)}
-              computerKeyboard={!locked}
-              onNoteOn={(n, v) => player.start().play(n, v)}
-              onNoteOff={(n) => player.engine?.release(n)}
+          ),
+          body: (
+            <>
+              <Orbit
+                className="sequence-of"
+                label={tr("Secuencia de ocho pasos")}
+                steps={p.steps.map((n) => (n < 0 ? null : n))}
+                range={9}
+                format={called}
+                onGestureStart={begin}
+                onStepDone={end}
+                onStep={(i, n) => change({ steps: setAt(p.steps, i, n ?? -1) })}
+                onTurn={(by) =>
+                  change({
+                    steps: p.steps.map((_, i) => p.steps[(i - by + 64) % 8]),
+                  })
+                }
+                playing={leadNow}
+                level={loud}
+              >
+                <Dial
+                  {...g}
+                  label="Tempo"
+                  value={p.bpm}
+                  lo={48}
+                  hi={180}
+                  unit=" BPM"
+                  size={60}
+                  set={(bpm) => change({ bpm })}
+                />
+              </Orbit>
+              <output className="sounds-row" aria-label={tr("Notas de la secuencia")}>
+                {pitches.map((n, i) => (
+                  <span key={i} data-now={i === lead || undefined}>
+                    {n === null ? "—" : note(n)}
+                  </span>
+                ))}
+              </output>
+            </>
+          ),
+        },
+        {
+          id: "patch",
+          short: "Patch",
+          title: "PATCH BAY",
+          body: (
+            <PatchBay
+              label={tr("Conexiones de sonido")}
+              jacks={jacks}
+              value={cables}
+              hint={tr("Lleva un cable de una fuente a un destino. Suéltalo fuera para quitarlo.")}
+              onValueChange={plug}
             />
-          </div>
-        </section>
-      </div>
-    </article>
+          ),
+        },
+        {
+          id: "beats",
+          short: tr("Ritmo"),
+          title: tr("RITMO") + " · 8 STEPS",
+          aside: (
+            <Key size="compact" icon="drum" onClick={openDrums}>
+              {tr("Editar batería")}
+            </Key>
+          ),
+          body: p.kit ? (
+            <p className="says">
+              {tr("Rain controla las ocho voces de batería. Las máscaras de ocho pasos se conservan por separado.")}
+            </p>
+          ) : (
+            <Steps
+              label={tr("Ritmo de ocho pasos")}
+              lanes={p.drums.map((mask, j) => ({
+                id: j,
+                name: tr(drumNames[j]),
+                steps: Array.from({ length: 8 }, (_, i) => ({
+                  force: mask & (1 << i) ? 0.8 : 0,
+                })),
+              }))}
+              onGestureStart={begin}
+              onStepsCommitted={end}
+              onStep={(j, i, { force }) => {
+                const mask = player.patch.drums[j];
+                change({
+                  drums: setAt(
+                    player.patch.drums,
+                    j,
+                    force ? mask | (1 << i) : mask & ~(1 << i),
+                  ),
+                });
+              }}
+              playing={drumNow}
+            />
+          ),
+        },
+        {
+          id: "keys",
+          short: tr("Teclas"),
+          title: tr("TECLADO"),
+          fixed: "foot",
+          bare: true,
+          aside: <span className="says">A W S E D F T G Y H U J K</span>,
+          body: (
+            <div className="keyboard02">
+              <Keys
+                label={tr("Teclado de ") + tr("Lead")}
+                low={48}
+                octaves={2}
+                scale={{ root: p.root, intervals: scales[p.scale] }}
+                computerKeys={!locked}
+                hits={hits}
+                onNoteOn={(n, v) => player.start().play(n, v)}
+                onNoteOff={(n) => player.engine?.release(n)}
+              />
+              <div className="dials">
+                {[2, 3].map((i) => (
+                  <div key={i} style={tone(i)}>
+                    {level(i, sources[i])}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ),
+        },
+      ]}
+    />
   );
 }

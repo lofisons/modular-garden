@@ -500,7 +500,7 @@ export function GardenPanel({
                 body: (
                   <>
                     <Progression
-                      className="slots"
+                      className="progression-of"
                       label={tr("Acordes de la progresión")}
                       blocks={g.chords.map((c, i) => ({
                         id: String(i),

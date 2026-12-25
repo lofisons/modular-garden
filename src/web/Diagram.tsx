@@ -7,11 +7,11 @@ import {
 import { note } from "../music";
 const ink = "currentColor",
   paper = "var(--ground)",
-  accent = "var(--orange)",
-  blue = "var(--sky)",
-  pink = "var(--pink)",
-  green = "var(--green)",
-  peach = "var(--peach)";
+  accent = "var(--tone)",
+  blue = "var(--channel-1)",
+  pink = "var(--channel-3)",
+  green = "var(--channel-2)",
+  peach = "var(--channel-4)";
 function tag(x: number, y: number, value: string, sz = 15, color = ink) {
   return (
     <text

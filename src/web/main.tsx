@@ -452,7 +452,13 @@ function App() {
             {String(Math.floor(Math.max(0, index) / 16) + 1).padStart(3, "0")}·
             {String((Math.max(0, index) % 16) + 1).padStart(2, "0")}
           </output>
-          <span role="status">{status || tr(guides[page])}</span>
+          <span
+            role="status"
+            className="says"
+            data-idle={!status || undefined}
+          >
+            {status || tr(guides[page])}
+          </span>
         </div>
       </footer>
     </main>

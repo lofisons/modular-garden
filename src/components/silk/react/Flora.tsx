@@ -48,9 +48,11 @@ export function Flora({ label, kind = "flor", shape, level, onPress, className }
     const n = canvas.current!, size = new ResizeObserver(() => { const r = n.getBoundingClientRect(), k = devicePixelRatio || 1; n.width = Math.round(r.width * k); n.height = Math.round(r.height * k); draw(); });
     size.observe(n);
     const look = matchMedia("(prefers-color-scheme: dark)"), again = () => run(); look.addEventListener("change", again);
-    const worn = new MutationObserver(() => { setTimeout(() => { s.mix = 0.999; run(); }, 420); }); worn.observe(document.documentElement, { attributes: true }); worn.observe(document.body, { attributes: true });
+    // the colours take a moment to arrive, also the first time
+    let late = 0;
+    const wear = () => { clearTimeout(late); late = window.setTimeout(() => { s.mix = 0.999; run(); }, 420); }, worn = new MutationObserver(wear); wear(); worn.observe(document.documentElement, { attributes: true }); worn.observe(document.body, { attributes: true });
     const off = level.subscribe(() => { if (!motion.still && (level.getSnapshot() ?? 0) > 0.004) run(); });
-    return () => { size.disconnect(); worn.disconnect(); look.removeEventListener("change", again); off(); sleep(m); };
+    return () => { size.disconnect(); worn.disconnect(); clearTimeout(late); look.removeEventListener("change", again); off(); sleep(m); };
   }, [level, m, s, draw, run]);
   const turn = useDrag<HTMLCanvasElement>((e) => {
     const r = e.currentTarget.getBoundingClientRect(), angle = (q: { clientX: number; clientY: number }) => Math.atan2(q.clientY - r.top - r.height / 2, q.clientX - r.left - r.width / 2), was = s.phase;

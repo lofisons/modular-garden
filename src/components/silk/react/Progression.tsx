@@ -17,7 +17,8 @@ export type ProgressionProps = {
   /** Let go in another place. */
   onMove: (from: number, to: number) => void;
   /** How long it lasts now. `done` once, when the hand lets go. */
-  onBeats: (id: string, beats: number, done: boolean) => void;
+  /** Without it, how long a chord lasts is not in the hand. */
+  onBeats?: (id: string, beats: number, done: boolean) => void;
   onGestureStart?: () => void;
   onRemove?: (id: string) => void;
   /** Where it sounds, in beats; null while it does not. */
@@ -60,7 +61,7 @@ export function Progression({ label, blocks, chosen, onChoose, onMove, onBeats, 
               onKey={(e) => {
                 const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
                 if (by && e.altKey) { e.preventDefault(); move(i, i + by); }
-                else if (by && e.shiftKey) { const to = Math.min(most, Math.max(1, b.beats + by)); e.preventDefault(); if (to !== b.beats) { onGestureStart?.(); onBeats(b.id, to, true); } }
+                else if (by && e.shiftKey) { if (!onBeats) return; const to = Math.min(most, Math.max(1, b.beats + by)); e.preventDefault(); if (to !== b.beats) { onGestureStart?.(); onBeats(b.id, to, true); } }
                 else if (by) { e.preventDefault(); line.current!.querySelectorAll<HTMLElement>(".chord-face")[i + by]?.focus(); }
                 else if (onRemove && (e.key === "Delete" || e.key === "Backspace")) { e.preventDefault(); const all = line.current!.querySelectorAll<HTMLElement>(".chord-face"); (all[i + 1] ?? all[i - 1])?.focus(); onRemove(b.id); }
               }}
@@ -81,14 +82,14 @@ export function Progression({ label, blocks, chosen, onChoose, onMove, onBeats, 
                   end(back) { setCarry(null); if (went && !back && latest.current[i]?.id === b.id) move(i, to); return went; },
                 };
               }}
-              pull={(x) => {
+              pull={onBeats && ((x) => {
                 const k = px(), was = b.beats;
                 let now = was;
                 return {
                   move(e) { const to = Math.min(most, Math.max(1, Math.round(was + (e.clientX - x) / k))); if (to === now) return; if (now === was) onGestureStart?.(); now = to; click(0.4); onBeats(b.id, to, false); },
                   end(back) { if (now !== was) onBeats(b.id, back ? was : now, true); },
                 };
-              }}
+              })}
             />
           ))}
           <i className="chords-head" ref={head as never} />
@@ -99,14 +100,14 @@ export function Progression({ label, blocks, chosen, onChoose, onMove, onBeats, 
 }
 
 type Hold = { move: (e: globalThis.PointerEvent) => void; end: (back: boolean) => boolean | void };
-function Block({ block, number, count, at, held, chosen, most, onChoose, onKey, grab, pull }: { block: ChordBlock; number: number; count: number; at: number; held: boolean; chosen: boolean; most: number; onChoose?: () => void; onKey: (e: KeyboardEvent) => void; grab: (x: number) => Hold; pull: (x: number) => Hold }) {
+function Block({ block, number, count, at, held, chosen, most, onChoose, onKey, grab, pull }: { block: ChordBlock; number: number; count: number; at: number; held: boolean; chosen: boolean; most: number; onChoose?: () => void; onKey: (e: KeyboardEvent) => void; grab: (x: number) => Hold; pull?: (x: number) => Hold }) {
   const node = useRef<HTMLDivElement>(null), went = useRef(false), [pulled, setPulled] = useState(false);
   const body = useBody(3, 0, (z) => node.current?.style.setProperty("--z", z.toFixed(3)));
   usePlace(at, (p) => node.current?.style.setProperty("--at", p.toFixed(4)), { feel: FEEL.travel, held });
   usePlace(block.beats, (p) => node.current?.style.setProperty("--beats", p.toFixed(4)), { feel: FEEL.travel });
   useLayoutEffect(() => body.stand(held ? 9 : chosen ? 6 : 3), [held, chosen, body]);
   const take = useDrag<HTMLButtonElement>((e) => { const h = grab(e.clientX); e.currentTarget.focus({ preventScroll: true }); return { move: h.move, end: (back) => { went.current = !!h.end(back); } }; });
-  const stretch = useDrag<HTMLSpanElement>((e) => { const h = pull(e.clientX); setPulled(true); return { move: h.move, end: (back) => { setPulled(false); h.end(back); } }; });
+  const stretch = useDrag<HTMLSpanElement>((e) => { const h = pull!(e.clientX); setPulled(true); return { move: h.move, end: (back) => { setPulled(false); h.end(back); } }; });
   // where a long name may go on to a second line
   const parts = block.name.split(/(?=sus|add|\(|[♭♯](?:5|9))/);
   return (
@@ -115,7 +116,7 @@ function Block({ block, number, count, at, held, chosen, most, onChoose, onKey, 
         onPointerDown={(e) => { went.current = false; take(e); }} onKeyDown={onKey} onClick={() => { if (!went.current) onChoose?.(); went.current = false; }}>
         <b style={{ "--long": Math.max(...parts.map((p) => p.length)) } as CSSProperties}>{parts.map((p, i) => <i key={i}>{p}</i>)}</b>{block.aside && <span>{block.aside}</span>}
       </button>
-      <span className="chord-end" aria-hidden="true" onPointerDown={stretch} title={`${say("Hasta", "Up to")} ${most} ${say("tiempos", "beats")}`} />
+      {pull && <span className="chord-end" aria-hidden="true" onPointerDown={stretch} title={`${say("Hasta", "Up to")} ${most} ${say("tiempos", "beats")}`} />}
     </div>
   );
 }

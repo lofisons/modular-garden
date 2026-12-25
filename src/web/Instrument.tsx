@@ -2,7 +2,6 @@ import { tr } from "../language";
 import { TakeStrip } from "./TakeStrip";
 import {
   useState,
-  useRef,
   useEffect,
   useLayoutEffect,
 } from "react";

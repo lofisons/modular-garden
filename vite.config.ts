@@ -3,7 +3,7 @@ import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
 
 // One instrument, two faces. The web edition and its offline HTML are drawn in
-// lofisounds. --mode desktop draws the same instrument in Kinu.
+// Silk. --mode desktop draws the same instrument in Kinu.
 const face = (mode: string) =>
   fileURLToPath(
     new URL(
@@ -17,6 +17,10 @@ export default defineConfig(({ mode }) => ({
   resolve: { alias: { "#face": face(mode) } },
   base: "./",
   build: {
+    // Silk names a colour for a light and a dark palette with light-dark().
+    ...(mode !== "desktop" && {
+      cssTarget: ["chrome123", "safari17.5", "firefox120"],
+    }),
     outDir: { web: "web-dist", desktop: "dist-desktop" }[mode] ?? "dist",
     // Portable HTML must inline a single script. On the web keep the runtime
     // stable across patch releases so the browser can reuse it.

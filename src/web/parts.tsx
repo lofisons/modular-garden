@@ -44,7 +44,7 @@ export function Page({ name, parts }: { name: string; parts: Part[] }) {
   const tabs = parts.filter((p) => !p.fixed);
   const [open, show] = useState(tabs[0]?.id);
   const there = tabs.some((p) => p.id === open) ? open : tabs[0]?.id;
-  const draw = (p: Part, i: number) => (
+  const draw = (p: Part) => (
     <section
       key={p.id}
       className="part-of"
@@ -56,7 +56,8 @@ export function Page({ name, parts }: { name: string; parts: Part[] }) {
     >
       <header className="part-head">
         <h2 className="legend">
-          {String(i + 1).padStart(2, "0")} / {p.title}
+          {!p.fixed && String(tabs.indexOf(p) + 1).padStart(2, "0") + " / "}
+          {p.title}
         </h2>
         {p.aside && <div className="part-aside">{p.aside}</div>}
       </header>
@@ -65,7 +66,7 @@ export function Page({ name, parts }: { name: string; parts: Part[] }) {
   );
   return (
     <article className="page-of" data-page={name}>
-      {parts.map((p, i) => (p.fixed === "top" ? draw(p, i) : null))}
+      {parts.map((p) => (p.fixed === "top" ? draw(p) : null))}
       {tabs.length > 1 && (
         <Segment
           className="page-tabs"
@@ -75,8 +76,8 @@ export function Page({ name, parts }: { name: string; parts: Part[] }) {
           onValueChange={show}
         />
       )}
-      {parts.map((p, i) => (p.fixed ? null : draw(p, i)))}
-      {parts.map((p, i) => (p.fixed === "foot" ? draw(p, i) : null))}
+      {parts.map((p) => (p.fixed ? null : draw(p)))}
+      {parts.map((p) => (p.fixed === "foot" ? draw(p) : null))}
     </article>
   );
 }

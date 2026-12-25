@@ -1,11 +1,17 @@
 import { tr } from "../language";
-import { useLayoutEffect } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { gm } from "../rhythm";
-import { useRef, useState, useMemo, type CSSProperties } from "react";
-import { Button } from "../components/lofisounds/react/ui/keys";
-import { StepLane, Pads } from "../components/lofisounds/react/Pads";
-import { Waveform } from "../components/lofisounds/react/Waveform";
-import { Dial } from "./Dial";
+import { Key, Pads, Steps, View, Wave, type Cut } from "../components/silk/react";
+import {
+  Dial,
+  list,
+  Page,
+  range,
+  tone,
+  Turn,
+  useHits,
+  useLive,
+} from "./parts";
 import { type PanelProps } from "../kit";
 import {
   euclid,
@@ -22,73 +28,55 @@ import {
 import { empty, gainFor } from "../roots";
 import { cellAt } from "../score";
 
-const tones = [
-  "orange",
-  "sky",
-  "green",
-  "pink",
-  "peach",
-  "orange",
-  "sky",
-  "green",
-];
-const pads = [
-  "Bombo",
-  "Caja",
-  "Hat",
-  "Open",
-  "Rim",
-  "Palma",
-  "Tom",
-  "Shaker",
-].map((label, id) => ({ id, label, hue: id }));
-const ink = (i: number) =>
-  ({ "--tone": "var(--" + tones[i] + ")" }) as CSSProperties;
+const sizes = range(1, 32);
+const swings = list(0, 5, 10, 15, 20, 25, 33, 40, 50);
+const everies = list(1, 2, 3, 4, 8, 16);
 
-function Sample({ sample, save }: { sample: Clip; save: (c: Clip) => void }) {
-  const [preview, move] = useState<{ id: string; at: number }>();
-  const { peaks, seconds } = useMemo(() => {
-    const a = unpack(sample.pcm),
-      peaks = Array.from({ length: 500 }, () => 0);
-    a.forEach((n, i) => {
-      const x = Math.floor((i * 500) / a.length);
-      peaks[x] = Math.max(peaks[x], Math.abs(n));
-    });
-    return { peaks, seconds: a.length / sampleRate };
-  }, [sample.pcm]);
-  const margin = Math.min(0.02, sample.to - sample.from);
-  const edge = (id: string, at: number) =>
-    id === "from"
-      ? Math.min(Math.max(at, 0), Math.max(0, sample.to - margin))
-      : Math.max(
-          Math.min(seconds, sample.from + margin),
-          Math.min(seconds, at),
-        );
-  const from = preview?.id === "from" ? preview.at : sample.from;
-  const to = preview?.id === "to" ? preview.at : sample.to;
+/** A sample and the part of it that sounds. */
+function Sample({
+  sample,
+  save,
+  begin,
+  end,
+}: {
+  sample: Clip;
+  save: (c: Clip) => void;
+  begin: () => void;
+  end: () => void;
+}) {
+  const data = useMemo(() => unpack(sample.pcm), [sample.pcm]);
+  const view = useMemo(() => new View(data.length, 200), [data]);
+  const still = useLive(null);
+  const at = (seconds: number) =>
+    Math.min(data.length, Math.round(seconds * sampleRate));
+  const cut = {
+    from: at(sample.from),
+    to: at(sample.to),
+    fadeIn: 0,
+    fadeOut: 0,
+  };
   return (
-    <Waveform
-      label={tr("Recortar muestra")}
-      seconds={seconds}
-      peaks={peaks}
-      from={from}
-      to={to}
-      readings={{
-        tl: sample.name.slice(0, 26),
-        br: from.toFixed(2) + " – " + to.toFixed(2) + " s",
-      }}
-      handles={[
-        { id: "from", at: from, label: tr("Inicio de muestra") },
-        { id: "to", at: to, label: tr("Final de muestra") },
-      ]}
-      onHandleMove={(id, at) =>
-        move(at === null ? undefined : { id, at: edge(id, at) })
-      }
-      onHandleChange={(id, at) => {
-        save({ ...sample, [id]: edge(id, at) });
-        move(undefined);
-      }}
-    />
+    <>
+      <Wave
+        className="no-fades"
+        label={tr("Recortar muestra")}
+        data={data}
+        rate={sampleRate}
+        view={view}
+        value={cut}
+        now={still}
+        height={130}
+        onGestureStart={begin}
+        onValueCommitted={end}
+        onValueChange={(c: Cut) =>
+          save({ ...sample, from: c.from / sampleRate, to: c.to / sampleRate })
+        }
+      />
+      <p className="says">
+        {sample.name.slice(0, 26)} · {sample.from.toFixed(2)} –{" "}
+        {sample.to.toFixed(2)} s
+      </p>
+    </>
   );
 }
 
@@ -181,312 +169,319 @@ export function Drums({
       load(false);
     }
   }
+  const now = useLive(playing < 0 ? null : playing);
+  const hits = useHits(
+    player
+      .sounding()
+      .filter((e) => e.id === 3)
+      .map((e) => [e.n, e.v] as const),
+  );
+  const named = tr(row.name);
   return (
-    <article className="rhythm">
-      <section className="drumTop">
-        <div className="caption">
-          <b>{tr("01 / RITMO")}</b>
-          <span>RAIN · 1/16</span>
-        </div>
-        <div className="line">
-          <label>
-            {tr("Pasos")}
-            <select
-              aria-label={tr("Pasos de batería")}
-              value={kit.size}
-              onChange={(e) => edit({ size: +e.target.value })}
+    <Page
+      name="rhythm"
+      parts={[
+        {
+          id: "pattern",
+          short: tr("Patrón"),
+          title: tr("RITMO") + " · RAIN 1/16",
+          aside: (
+            <Key
+              size="compact"
+              icon={rec ? "stop" : "rec"}
+              pressed={rec}
+              onClick={() => {
+                if (!rec && tick < 0) toggle();
+                record(!rec);
+              }}
             >
-              {Array.from({ length: 32 }, (_, i) => (
-                <option key={i}>{i + 1}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Swing
-            <select
-              value={kit.swing}
-              onChange={(e) => edit({ swing: +e.target.value })}
-            >
-              {[0, 5, 10, 15, 20, 25, 33, 40, 50].map((n) => (
-                <option key={n} value={n}>
-                  {n}%
-                </option>
-              ))}
-            </select>
-          </label>
-          <Button
-            aria-pressed={rec}
-            onClick={() => {
-              if (!rec && tick < 0) toggle();
-              record(!rec);
-            }}
-          >
-            {rec ? tr("■ Fin de pads") : tr("● Grabar pads")}
-          </Button>
-          <Button
-            onClick={() =>
-              edit({ rows: kit.rows.map((r) => ({ ...r, steps: {} })) })
-            }
-          >
-            {tr("Vaciar patrón")}
-          </Button>
-          {p.kit && (
-            <Button onClick={() => change({ kit: undefined })}>
-              {tr("Volver al ritmo de 8")}
-            </Button>
-          )}
-          <span className="aside">
-            {!p.kit
-              ? tr("Edita un paso para ampliar el ritmo de 8 a 16.")
-              : tr("Mantén un golpe para editarlo. Arrastra arriba para acentuar.")}
-          </span>
-        </div>
-        {disabled && (
-          <p role="status">
-            {tr("Drums está en")} {track.mode} {tr("o silenciado. Revisa la pista en Jardín antes de escuchar el patrón.")}
-          </p>
-        )}
-        <div
-          className="beatScroll"
-          tabIndex={0}
-          aria-label={tr("Cuadrícula de batería")}
-        >
-          <div
-            className="beatGrid"
-            style={{ "--count": kit.size } as CSSProperties}
-          >
-            {kit.rows.map((r, i) => (
-              <StepLane
-                key={i}
-                label={tr(r.name)}
-                style={ink(i)}
-                active={lane === i}
-                muted={r.mute}
-                solo={r.solo}
-                onMute={() => setRow(i, { mute: !r.mute })}
-                onSolo={() => setRow(i, { solo: !r.solo })}
-                steps={Array.from({ length: kit.size }, (_, j) => {
-                  const x = r.steps[j];
-                  return {
-                    on: !!x,
-                    level: x?.level,
-                    maybe: x?.chance < 100 || x?.every > 1,
-                    repeat: x?.repeat,
-                  };
-                })}
-                playing={playing}
-                picked={lane === i ? index : null}
-                onPick={(j) => {
+              {rec ? tr("Fin de pads") : tr("Grabar pads")}
+            </Key>
+          ),
+          body: (
+            <>
+              {disabled && (
+                <p role="status" className="says">
+                  {tr("Drums está en")} {track.mode}{" "}
+                  {tr("o silenciado. Revisa la pista en Jardín antes de escuchar el patrón.")}
+                </p>
+              )}
+              <Steps
+                label={tr("Cuadrícula de batería")}
+                lanes={kit.rows.map((r, i) => ({
+                  id: i,
+                  name: tr(r.name),
+                  muted: r.mute,
+                  solo: r.solo,
+                  steps: Array.from({ length: kit.size }, (_, j) => {
+                    const x = r.steps[j];
+                    return {
+                      force: x?.level ?? 0,
+                      chance: x ? (x.every > 1 ? 0.5 : x.chance / 100) : 1,
+                      repeat: x?.repeat,
+                    };
+                  }),
+                }))}
+                onGestureStart={begin}
+                onStepsCommitted={end}
+                onStep={(i, j, { force }) => {
+                  const old = (player.patch.kit ?? kit).rows[i].steps[j];
+                  setHit(
+                    i,
+                    j,
+                    force ? { ...(old ?? strike()), level: force } : undefined,
+                  );
+                }}
+                chosen={lane}
+                onChoose={choose}
+                picked={index}
+                onPick={(i, j) => {
                   choose(i);
                   select(j);
                 }}
-                onPlay={(v) => tap(i, v)}
-                onToggle={(j) =>
-                  setHit(i, j, r.steps[j] ? undefined : strike())
-                }
-                onLevel={(j, v) =>
-                  setHit(i, j, { ...(r.steps[j] ?? strike()), level: v })
-                }
+                onPlay={(i, v) => {
+                  player.start().pad(i, v);
+                }}
+                onMute={(i) => setRow(i, { mute: !kit.rows[i].mute })}
+                onSolo={(i) => setRow(i, { solo: !kit.rows[i].solo })}
+                playing={now}
+                hits={hits}
               />
-            ))}
-          </div>
-        </div>
-      </section>
-      <div className="drumFoot">
-        <section style={ink(lane)}>
-          <div className="caption">
-            <b>02 / PADS</b>
-            <span>Z X C V · A S D F</span>
-          </div>
-          <Pads
-            pads={pads.map((pad, i) => ({
-              ...pad,
-              label: tr(pad.label),
-              used: !!Object.keys(kit.rows[i].steps).length,
-            }))}
-            computerKeyboard={!locked}
-            toneStyle={ink}
-            padProps={(pad, i) => ({
-              "aria-label":
-                String(i + 1).padStart(2, "0") +
-                (pad.used ? " · " : " ") +
-                pad.label,
-            })}
-            selected={lane}
-            rootProps={{ "data-mg": "drum-pads" }}
-            lit={Object.fromEntries(
-              player
-                .sounding()
-                .filter((e) => e.id === 3)
-                .map((e) => [e.n, e.v]),
-            )}
-            onStrike={(id, v) => tap(+id, v)}
-          />
-          <div className="line">
-            <Button onClick={() => file.current?.click()} disabled={loading}>
-              {loading ? tr("Leyendo…") : tr("Cargar audio")}
-            </Button>
-            <input
-              hidden
-              type="file"
-              ref={file}
-              accept="audio/*"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) void attach(f);
-                e.target.value = "";
-              }}
+              <div className="reels-row">
+                <Turn
+                  label={tr("Pasos de batería")}
+                  options={sizes}
+                  value={kit.size}
+                  write
+                  begin={begin}
+                  end={end}
+                  set={(size) => edit({ size })}
+                />
+                <Turn
+                  label="Swing"
+                  options={swings}
+                  value={kit.swing}
+                  format={(n) => n + "%"}
+                  begin={begin}
+                  end={end}
+                  set={(swing) => edit({ swing })}
+                />
+                <Key
+                  size="compact"
+                  onClick={() =>
+                    edit({ rows: kit.rows.map((r) => ({ ...r, steps: {} })) })
+                  }
+                >
+                  {tr("Vaciar patrón")}
+                </Key>
+                {p.kit && (
+                  <Key size="compact" onClick={() => change({ kit: undefined })}>
+                    {tr("Volver al ritmo de 8")}
+                  </Key>
+                )}
+              </div>
+              <p className="says">
+                {!p.kit
+                  ? tr("Edita un paso para ampliar el ritmo de 8 a 16.")
+                  : tr("Arrastra un golpe hacia arriba para acentuarlo. El último que tocas se ajusta en Paso.")}
+              </p>
+            </>
+          ),
+        },
+        {
+          id: "pads",
+          short: "Pads",
+          title: "PADS",
+          aside: <span className="says">Z X C V · A S D F</span>,
+          body: (
+            <Pads
+              label={tr("Pads de batería")}
+              columns={4}
+              pads={kit.rows.map((r, i) => ({ id: i, label: tr(r.name) }))}
+              computerKeys={!locked}
+              chosen={lane}
+              hits={hits}
+              onStrike={tap}
             />
-            {row.clip && (
-              <Button onClick={() => setRow(lane, { clip: undefined })}>
-                {tr("Usar síntesis")}
-              </Button>
-            )}
-            <span className="aside">{tr(row.name)} {tr("· máx. 4 s")}</span>
-          </div>
-          {row.clip && (
-            <Sample
-              key={row.clip.hash}
-              sample={row.clip}
-              save={(clip) => setRow(lane, { clip })}
-            />
-          )}
-        </section>
-        <section>
-          <div className="caption">
-            <b>
-              03 / {tr(row.name).toUpperCase()} {tr("· PASO")} {index + 1}
-            </b>
-            <Button
-              size="sm"
+          ),
+        },
+        {
+          id: "hit",
+          short: tr("Paso"),
+          title: named.toUpperCase() + " " + tr("· PASO") + " " + (index + 1),
+          aside: (
+            <Key
+              size="compact"
               onClick={() => setHit(lane, index, h ? undefined : strike())}
             >
               {h ? tr("Quitar golpe") : tr("Añadir golpe")}
-            </Button>
-          </div>
-          <div className="dials">
-            <Dial
-              {...gestures}
-              label="Nivel fila"
-              value={row.volume}
-              set={(volume) => setRow(lane, { volume })}
-            />
-            <Dial
-              {...gestures}
-              label="Tono fila"
-              value={row.pitch}
-              lo={-12}
-              hi={12}
-              unit=" st"
-              set={(pitch) => setRow(lane, { pitch })}
-            />
-            <Dial
-              {...gestures}
-              label="Acento"
-              value={Math.round((h?.level ?? 0.8) * 100)}
-              set={(v) => adjust({ level: v / 100 })}
-            />
-            <Dial
-              {...gestures}
-              label="Prob."
-              value={h?.chance ?? 100}
-              set={(chance) => adjust({ chance })}
-            />
-            <Dial
-              {...gestures}
-              label="Redoble"
-              value={h?.repeat ?? 1}
-              lo={1}
-              hi={4}
-              unit="×"
-              set={(repeat) => adjust({ repeat })}
-            />
-            <Dial
-              {...gestures}
-              label="Desfase"
-              value={h?.nudge ?? 0}
-              lo={-25}
-              hi={25}
-              set={(nudge) => adjust({ nudge })}
-            />
-            <Dial
-              {...gestures}
-              label="Tono"
-              value={h?.pitch ?? 0}
-              lo={-12}
-              hi={12}
-              unit=" st"
-              set={(pitch) => adjust({ pitch })}
-            />
-            <Dial
-              {...gestures}
-              label="Cola"
-              value={h?.tail ?? 100}
-              lo={15}
-              hi={200}
-              set={(tail) => adjust({ tail })}
-            />
-          </div>
-          <div className="line">
-            <label>
-              {tr("Cada")}
-              <select
-                aria-label={tr("Condición del golpe")}
-                value={h?.every ?? 1}
-                onChange={(e) => adjust({ every: +e.target.value })}
+            </Key>
+          ),
+          body: (
+            <>
+              <div className="dials" style={tone(lane)}>
+                <Dial
+                  {...gestures}
+                  label="Acento"
+                  value={Math.round((h?.level ?? 0.8) * 100)}
+                  set={(v) => adjust({ level: v / 100 })}
+                />
+                <Dial
+                  {...gestures}
+                  label="Prob."
+                  value={h?.chance ?? 100}
+                  set={(chance) => adjust({ chance })}
+                />
+                <Dial
+                  {...gestures}
+                  label="Redoble"
+                  value={h?.repeat ?? 1}
+                  lo={1}
+                  hi={4}
+                  unit="×"
+                  set={(repeat) => adjust({ repeat })}
+                />
+                <Dial
+                  {...gestures}
+                  label="Desfase"
+                  value={h?.nudge ?? 0}
+                  lo={-25}
+                  hi={25}
+                  set={(nudge) => adjust({ nudge })}
+                />
+                <Dial
+                  {...gestures}
+                  label="Tono"
+                  value={h?.pitch ?? 0}
+                  lo={-12}
+                  hi={12}
+                  unit=" st"
+                  set={(pitch) => adjust({ pitch })}
+                />
+                <Dial
+                  {...gestures}
+                  label="Cola"
+                  value={h?.tail ?? 100}
+                  lo={15}
+                  hi={200}
+                  set={(tail) => adjust({ tail })}
+                />
+                <Turn
+                  label={tr("Condición del golpe")}
+                  options={everies}
+                  value={h?.every ?? 1}
+                  format={(n) => n + " " + tr("comp.", n === 1 ? "bar" : "bars")}
+                  begin={begin}
+                  end={end}
+                  set={(every) => adjust({ every })}
+                />
+              </div>
+              <p className="says">
+                {h
+                  ? tr("El ajuste solo afecta a este golpe.")
+                  : tr("Mueve un control de golpe para crearlo.")}
+              </p>
+            </>
+          ),
+        },
+        {
+          id: "lane",
+          short: tr("Fila"),
+          title: tr("FILA") + " · " + named.toUpperCase(),
+          aside: (
+            <>
+              <Key
+                size="compact"
+                icon="folder"
+                onClick={() => file.current?.click()}
+                disabled={loading}
               >
-                {[1, 2, 3, 4, 8, 16].map((n) => (
-                  <option key={n} value={n}>
-                    {n} {tr("comp.", n === 1 ? "bar" : "bars")}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <span className="aside">
-              {h
-                ? tr("El ajuste solo afecta a este golpe.")
-                : tr("Mueve un control de golpe para crearlo.")}
-            </span>
-          </div>
-          <div className="line euclid">
-            <label>
-              {tr("Golpes")}
-              <select
-                value={Math.min(density, kit.size)}
-                onChange={(e) => setDensity(+e.target.value)}
-              >
-                {Array.from({ length: kit.size }, (_, i) => (
-                  <option key={i}>{i + 1}</option>
-                ))}
-              </select>
-            </label>
-            <label>
-              {tr("Giro")}
-              <select
-                value={rotation % kit.size}
-                onChange={(e) => rotate(+e.target.value)}
-              >
-                {Array.from({ length: kit.size }, (_, i) => (
-                  <option key={i}>{i}</option>
-                ))}
-              </select>
-            </label>
-            <Button
-              onClick={() =>
-                setRow(lane, {
-                  steps: euclid(
-                    kit.size,
-                    Math.min(density, kit.size),
-                    rotation,
-                  ),
-                })
-              }
-            >
-              {tr("Repartir fila")}
-            </Button>
-          </div>
-        </section>
-      </div>
-    </article>
+                {loading ? tr("Leyendo…") : tr("Cargar audio")}
+              </Key>
+              <input
+                hidden
+                type="file"
+                ref={file}
+                accept="audio/*"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) void attach(f);
+                  e.target.value = "";
+                }}
+              />
+            </>
+          ),
+          body: (
+            <>
+              <div className="reels-row" style={tone(lane)}>
+                <Dial
+                  {...gestures}
+                  label="Nivel fila"
+                  value={row.volume}
+                  set={(volume) => setRow(lane, { volume })}
+                />
+                <Dial
+                  {...gestures}
+                  label="Tono fila"
+                  value={row.pitch}
+                  lo={-12}
+                  hi={12}
+                  unit=" st"
+                  set={(pitch) => setRow(lane, { pitch })}
+                />
+                <Turn
+                  label={tr("Golpes")}
+                  options={range(1, kit.size)}
+                  value={Math.min(density, kit.size)}
+                  set={setDensity}
+                />
+                <Turn
+                  label={tr("Giro")}
+                  options={range(0, kit.size - 1)}
+                  value={rotation % kit.size}
+                  set={rotate}
+                />
+                <Key
+                  size="compact"
+                  onClick={() =>
+                    setRow(lane, {
+                      steps: euclid(
+                        kit.size,
+                        Math.min(density, kit.size),
+                        rotation,
+                      ),
+                    })
+                  }
+                >
+                  {tr("Repartir fila")}
+                </Key>
+              </div>
+              {row.clip ? (
+                <div style={tone(lane)}>
+                  <Sample
+                    key={row.clip.hash}
+                    sample={row.clip}
+                    begin={begin}
+                    end={end}
+                    save={(clip) => setRow(lane, { clip })}
+                  />
+                  <Key
+                    size="compact"
+                    onClick={() => setRow(lane, { clip: undefined })}
+                  >
+                    {tr("Usar síntesis")}
+                  </Key>
+                </div>
+              ) : (
+                <p className="says">
+                  {tr("Suena con síntesis. Puedes cargar un audio tuyo")}{" "}
+                  {tr("· máx. 4 s")}
+                </p>
+              )}
+            </>
+          ),
+        },
+      ]}
+    />
   );
 }

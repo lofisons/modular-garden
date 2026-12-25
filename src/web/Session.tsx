@@ -1,7 +1,16 @@
 import { language, tr } from "../language";
 import { useEffect, useState, useRef, type ChangeEvent } from "react";
-import { Checkbox } from "../components/lofisounds/react/ui/choices";
-import { Button } from "../components/lofisounds/react/ui/keys";
+import {
+  ask,
+  Asking,
+  Check,
+  Key,
+  Picker,
+  Scenes,
+  Segment,
+  TextField,
+} from "../components/silk/react";
+import { list, Page, range, tone, Turn, useLive, type Part } from "./parts";
 import {
   release,
   encode,
@@ -53,19 +62,15 @@ const time = (seconds: number) =>
   Math.floor(seconds / 60) +
   ":" +
   String(Math.floor(seconds % 60)).padStart(2, "0");
-const ints = (n: number) =>
-  Array.from({ length: n }, (_, i) => (
-    <option key={i} value={i + 1}>
-      {i + 1}
-    </option>
-  ));
+const lengths = range(1, 32);
+const times = range(1, 8);
+const lasts = list(1, 2, 4, 8, 16, 32);
 
 function Library({ book, open, festive, edit, say }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [link, display] = useState("");
   const [issue, report] = useState("");
-  const [confirm, ask] = useState("");
   const refresh = () =>
     listBooks()
       .then(setEntries)
@@ -107,22 +112,18 @@ function Library({ book, open, festive, edit, say }: Props) {
     }
   }
   return (
-    <section>
-      <div className="caption">
-        <b>{tr("01 / SEMILLAS")}</b>
-        <span>LOCAL · .GARDEN</span>
-      </div>
-      <div className="line">
-        <label>
-          {tr("Nombre")}
-          <input
-            type="text"
-            value={book.title}
-            maxLength={64}
-            onChange={(e) => edit({ title: e.target.value })}
-          />
-        </label>
-        <Button
+    <>
+      <div className="keys-row">
+        <TextField
+          className="grow"
+          label={tr("Nombre")}
+          value={book.title}
+          maxLength={64}
+          onValueChange={(title) => edit({ title })}
+        />
+        <Key
+          voice="primary"
+          icon="save"
           onClick={async () => {
             try {
               await putBook(book);
@@ -136,8 +137,11 @@ function Library({ book, open, festive, edit, say }: Props) {
           }}
         >
           {tr("Guardar copia")}
-        </Button>
-        <Button
+        </Key>
+      </div>
+      <div className="keys-row">
+        <Key
+          size="compact"
           onClick={() => {
             try {
               download(
@@ -151,8 +155,14 @@ function Library({ book, open, festive, edit, say }: Props) {
           }}
         >
           ↓ .garden
-        </Button>
-        <Button onClick={() => input.current?.click()}>{tr("Abrir archivo")}</Button>
+        </Key>
+        <Key
+          size="compact"
+          icon="folder"
+          onClick={() => input.current?.click()}
+        >
+          {tr("Abrir archivo")}
+        </Key>
         <input
           ref={input}
           type="file"
@@ -162,13 +172,17 @@ function Library({ book, open, festive, edit, say }: Props) {
           onChange={read}
         />
         {location.protocol !== "file:" && (
-          <Button onClick={share}>{tr("Copiar enlace")}</Button>
+          <Key size="compact" icon="link" onClick={share}>
+            {tr("Copiar enlace")}
+          </Key>
         )}
-        <Button onClick={() => open(initial())}>{tr("Nueva")}</Button>
+        <Key size="compact" icon="plus" onClick={() => open(initial())}>
+          {tr("Nueva")}
+        </Key>
       </div>
       {link && (
         <input
-          className="shareLink"
+          className="slot-of shareLink"
           value={link}
           readOnly
           onFocus={(e) => e.target.select()}
@@ -176,67 +190,92 @@ function Library({ book, open, festive, edit, say }: Props) {
         />
       )}
       {issue && <p role="alert">{issue}</p>}
-      <div className="line">
-        <b>{tr("Prueba")}</b>
+      <div className="keys-row">
+        <b className="legend">{tr("Prueba")}</b>
         {examples.map((example, i) => (
-          <Button key={i} onClick={() => open(example)}>
+          <Key size="compact" key={i} onClick={() => open(example)}>
             {example.title}
-          </Button>
+          </Key>
         ))}
-        <span className="aside">{tr("Abrir una copia se puede deshacer.")}</span>
       </div>
+      <p className="says">{tr("Abrir una copia se puede deshacer.")}</p>
       <Carols open={open} festive={festive} />
       {entries.length > 0 && (
         <details>
-          <summary>{tr("Biblioteca de este navegador ·")} {entries.length}</summary>
+          <summary>
+            {tr("Biblioteca de este navegador ·")} {entries.length}
+          </summary>
           {entries.map((e) => (
-            <div key={e.id} className="line">
-              <b>
-                {e.id === previousKey && tr("Sesión anterior · ")}
-                {e.title || tr("Sin título")}
-              </b>
-              <span>{new Date(e.date).toLocaleString(language() === "en" ? "en-US" : "es-MX")}</span>
-              <Button
+            <div key={e.id} className="saved-of">
+              <span className="grow">
+                <b>
+                  {e.id === previousKey && tr("Sesión anterior · ")}
+                  {e.title || tr("Sin título")}
+                </b>
+                <small className="says">
+                  {new Date(e.date).toLocaleString(
+                    language() === "en" ? "en-US" : "es-MX",
+                  )}
+                </small>
+              </span>
+              <Key
+                size="compact"
                 onClick={async () => {
                   try {
-                    const copy = await loadBook(e.id);
-                    ask("");
-                    open(copy);
+                    open(await loadBook(e.id));
                   } catch {
                     report(tr("Esta copia no se puede leer."));
                   }
                 }}
               >
-                {e.id === previousKey ? tr("Volver a la anterior") : tr("Abrir copia")}
-              </Button>
-              <Button
+                {e.id === previousKey
+                  ? tr("Volver a la anterior")
+                  : tr("Abrir copia")}
+              </Key>
+              <Key
+                size="compact"
+                voice="quiet"
+                icon="bin"
+                aria-label={tr("Borrar copia")}
+                title={tr("Borrar copia")}
                 onClick={async () => {
-                  if (confirm !== e.id) {
-                    ask(e.id);
-                    return;
-                  }
+                  const sure = await ask({
+                    title: tr("Borrar copia"),
+                    note:
+                      (e.title || tr("Sin título")) +
+                      tr(" se borra de este navegador. No se puede deshacer."),
+                    yes: tr("Confirmar borrar"),
+                    danger: true,
+                  });
+                  if (!sure) return;
                   try {
                     await removeBook(e.id);
-                    ask("");
                   } catch {
                     report(tr("No se pudo borrar la copia."));
                   }
                 }}
-              >
-                {confirm === e.id ? tr("Confirmar borrar") : tr("Borrar copia")}
-              </Button>
-              {confirm === e.id && (
-                <Button onClick={() => ask("")}>{tr("Cancelar")}</Button>
-              )}
+              />
             </div>
           ))}
         </details>
       )}
-    </section>
+    </>
   );
 }
 
-function Arranger({ book, edit, scene, queued, cue, arrange, tick, p }: Props) {
+const quanta = list(4, 16, 64);
+function Arranger({
+  book,
+  edit,
+  scene,
+  queued,
+  cue,
+  arrange,
+  tick,
+  p,
+  begin,
+  end,
+}: Props) {
   const { scenes } = book,
     [q, quant] = useState(16);
   function update(i: number, partial: Partial<Scene>) {
@@ -244,22 +283,28 @@ function Arranger({ book, edit, scene, queued, cue, arrange, tick, p }: Props) {
       scenes: scenes.map((s, j) => (i === j ? { ...s, ...partial } : s)),
     });
   }
-  function move(i: number, d: number) {
-    const next = scenes.slice();
-    next.splice(i + d, 0, ...next.splice(i, 1));
-    edit({ scenes: next });
-  }
+  const on = scene >= 0;
+  const now = scenes[scene];
+  const done = useLive(
+    now && tick >= 0
+      ? (tick % (now.bars * now.repeats * 16)) / (now.bars * now.repeats * 16)
+      : null,
+  );
+  const wait = useLive(queued >= 0 && tick >= 0 ? (tick % q) / q : null);
   return (
-    <section>
-      <div className="caption">
-        <b>{tr("02 / ESTACIONES")}</b>
-        <span>
-          {totalBars(scenes)} {tr("COMP. ·")} {time(duration(scenes))}
-        </span>
-      </div>
-      <div className="line">
-        <Button
-          disabled={scenes.length >= sceneLimit || scene >= 0}
+    <>
+      <div className="keys-row">
+        <Key
+          voice="primary"
+          icon={on ? "stop" : "play"}
+          disabled={!scenes.length}
+          onClick={arrange}
+        >
+          {on ? tr("Detener canción") : tr("Tocar canción")}
+        </Key>
+        <Key
+          icon="plus"
+          disabled={scenes.length >= sceneLimit || on}
           onClick={() =>
             edit({
               scenes: [
@@ -274,123 +319,135 @@ function Arranger({ book, edit, scene, queued, cue, arrange, tick, p }: Props) {
             })
           }
         >
-          {tr("＋ Guardar escena")}
-        </Button>
-        <Button disabled={!scenes.length} onClick={arrange}>
-          {scene >= 0 ? tr("■ Detener canción") : tr("▶ Tocar canción")}
-        </Button>
-        <Button
-          disabled={scene >= 0}
-          aria-pressed={book.repeat}
+          {tr("Guardar escena")}
+        </Key>
+        <Key
+          icon="loop"
+          disabled={on}
+          pressed={book.repeat}
           onClick={() => edit({ repeat: !book.repeat })}
         >
           {tr("Repetir canción")}
-        </Button>
-        <label>
-          {tr("Cambio", "Switch")}
-          <select
-            aria-label={tr("Cambio de escena")}
-            value={q}
-            onChange={(e) => quant(+e.target.value)}
-          >
-            <option value="4">{tr("Pulso", "Beat")}</option>
-            <option value="16">{tr("Compás")}</option>
-            <option value="64">{tr("4 compases")}</option>
-          </select>
-        </label>
-        <span className="aside">
-          {scene >= 0
-            ? tr("En reproducción · edita la escena al detener.")
-            : tr("Cada escena conserva su sonido, tempo, notas y mezcla.")}
-        </span>
+        </Key>
+        <Turn
+          label={tr("Cambio de escena")}
+          options={quanta}
+          value={q}
+          format={(n) =>
+            n === 4
+              ? tr("Pulso", "Beat")
+              : n === 16
+                ? tr("Compás")
+                : tr("4 compases")
+          }
+          width={104}
+          set={quant}
+        />
       </div>
       {scenes.length > 0 && (
-        <div className="songRail">
-          {scenes.map((s, i) => (
-            <button
-              key={i}
-              style={{ flex: (s.bars * s.repeats) / s.patch.bpm }}
-              aria-pressed={scene === i}
-              title={s.title}
-              disabled={scene >= 0}
-              onClick={() => cue(i, q)}
-            >
-              {i + 1}
-            </button>
-          ))}
+        <div className="songRail" inert={on}>
+          <Scenes
+            label={tr("Escenas en orden")}
+            scenes={scenes.map((s, i) => ({
+              id: String(i),
+              name: s.title,
+              bars: s.bars,
+              times: s.repeats,
+              hue: i % 8,
+            }))}
+            playing={on ? String(scene) : null}
+            queued={queued >= 0 ? String(queued) : null}
+            now={done}
+            wait={wait}
+            onCue={(id) => cue(+id, q)}
+            onMove={(from, to) => {
+              const next = scenes.slice();
+              next.splice(to, 0, ...next.splice(from, 1));
+              edit({ scenes: next });
+            }}
+            onGestureStart={begin}
+            onTimes={(id, repeats, last) => {
+              update(+id, { repeats });
+              if (last) end();
+            }}
+            onRemove={(id) =>
+              edit({ scenes: scenes.filter((_, j) => j !== +id) })
+            }
+          />
         </div>
       )}
+      <p className="says">
+        {on
+          ? tr("En reproducción · edita la escena al detener.")
+          : scenes.length
+            ? tr("Toca una escena para lanzarla. Arrástrala para cambiar el orden o tira de su orilla para repetirla.")
+            : tr("Cada escena conserva su sonido, tempo, notas y mezcla.")}
+      </p>
       {scenes.map((s, i) => (
-        <div className="line sceneLine" key={i} data-current={scene === i}>
-          <b>{String(i + 1).padStart(2, "0")}</b>
-          <input
-            disabled={scene >= 0}
+        <div
+          className="sceneLine"
+          key={i}
+          style={tone(i)}
+          data-current={scene === i || undefined}
+        >
+          <b className="count">{String(i + 1).padStart(2, "0")}</b>
+          <TextField
+            className="grow"
+            disabled={on}
             maxLength={48}
-            aria-label={tr("Nombre de escena ") + (i + 1)}
+            legend={false}
+            label={tr("Nombre de escena ") + (i + 1)}
             value={s.title}
-            onChange={(e) => update(i, { title: e.target.value })}
+            onValueChange={(title) => update(i, { title })}
           />
-          <span>{s.patch.bpm} BPM</span>
-          <label>
-            {tr("Comp.")}
-            <select
-              disabled={scene >= 0}
-              aria-label={tr("Compases de escena ") + (i + 1)}
-              value={s.bars}
-              onChange={(e) => update(i, { bars: +e.target.value })}
+          <Turn
+            disabled={on}
+            label={tr("Compases de escena ") + (i + 1)}
+            options={lengths}
+            value={s.bars}
+            begin={begin}
+            end={end}
+            set={(bars) => update(i, { bars })}
+          />
+          <Turn
+            disabled={on}
+            label={tr("Repeticiones ") + (i + 1)}
+            options={times}
+            value={s.repeats}
+            format={(n) => "×" + n}
+            begin={begin}
+            end={end}
+            set={(repeats) => update(i, { repeats })}
+          />
+          <span className="says">{s.patch.bpm} BPM</span>
+          <div className="keys-row">
+            <Key size="compact" disabled={on} onClick={() => cue(i, q)}>
+              {queued === i
+                ? tr("Cancelar cambio")
+                : tick >= 0
+                  ? tr("Lanzar")
+                  : tr("Recuperar")}
+            </Key>
+            <Key
+              size="compact"
+              title={tr("Sustituye el sonido guardado por la versión que estás tocando")}
+              disabled={on}
+              onClick={() => update(i, { patch: p })}
             >
-              {ints(32)}
-            </select>
-          </label>
-          <label>
-            ×
-            <select
-              disabled={scene >= 0}
-              aria-label={tr("Repeticiones ") + (i + 1)}
-              value={s.repeats}
-              onChange={(e) => update(i, { repeats: +e.target.value })}
-            >
-              {ints(8)}
-            </select>
-          </label>
-          <Button disabled={scene >= 0} onClick={() => cue(i, q)}>
-            {queued === i
-              ? tr("Cancelar cambio")
-              : tick >= 0
-                ? tr("Lanzar")
-                : tr("Recuperar")}
-          </Button>
-          <Button
-            title={tr("Sustituye el sonido guardado por la versión que estás tocando")}
-            disabled={scene >= 0}
-            onClick={() => update(i, { patch: p })}
-          >
-            {tr("Actualizar")}
-          </Button>
-          <Button
-            disabled={!i || scene >= 0}
-            aria-label={tr("Subir ") + s.title}
-            onClick={() => move(i, -1)}
-          >
-            ↑
-          </Button>
-          <Button
-            disabled={i === scenes.length - 1 || scene >= 0}
-            aria-label={tr("Bajar ") + s.title}
-            onClick={() => move(i, 1)}
-          >
-            ↓
-          </Button>
-          <Button
-            disabled={scene >= 0}
-            aria-label={tr("Quitar ") + s.title}
-            onClick={() => edit({ scenes: scenes.filter((_, j) => j !== i) })}
-          >
-            ×
-          </Button>
+              {tr("Actualizar")}
+            </Key>
+            <Key
+              size="compact"
+              voice="quiet"
+              icon="close"
+              disabled={on}
+              aria-label={tr("Quitar ") + s.title}
+              onClick={() => edit({ scenes: scenes.filter((_, j) => j !== i) })}
+            />
+          </div>
         </div>
       ))}
-    </section>
+    </>
   );
 }
 
@@ -437,33 +494,32 @@ function Harvest({
     }
   }
   return (
-    <section>
-      <div className="caption">
-        <b>{tr("03 / COSECHA")}</b>
-        <span>{time(seconds)} {tr("EN MEMORIA")}</span>
+    <>
+      <div className="reels-row">
+        <Turn
+          label={tr("Últimos")}
+          options={lasts}
+          value={length}
+          format={(n) => n + " " + tr("comp.", n === 1 ? "bar" : "bars")}
+          width={100}
+          set={set}
+        />
+        <Segment
+          label={tr("Corte", "Cut")}
+          options={[
+            { value: "free", label: tr("Libre") },
+            { value: "bars", label: tr("A compás") },
+          ]}
+          value={aligned ? "bars" : "free"}
+          onValueChange={(v) => align(v === "bars")}
+        />
+        <span className="count">
+          {time(seconds)} {tr("EN MEMORIA")}
+        </span>
       </div>
-      <div className="line">
-        <label>
-          {tr("Últimos")}
-          <select value={length} onChange={(e) => set(+e.target.value)}>
-            {[1, 2, 4, 8, 16, 32].map((n) => (
-              <option value={n} key={n}>
-                {n} {tr("comp.", n === 1 ? "bar" : "bars")}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          {tr("Corte", "Cut")}
-          <select
-            value={aligned ? "bars" : "free"}
-            onChange={(e) => align(e.target.value === "bars")}
-          >
-            <option value="free">{tr("Libre")}</option>
-            <option value="bars">{tr("A compás")}</option>
-          </select>
-        </label>
-        <Button
+      <div className="keys-row">
+        <Key
+          icon="wave"
           disabled={!audioReady}
           onClick={() => {
             try {
@@ -479,37 +535,40 @@ function Harvest({
           }}
         >
           {tr("Guardar audio en vivo")}
-        </Button>
-        <Button onClick={take} disabled={aligned && !cut}>
+        </Key>
+        <Key icon="roll" onClick={take} disabled={aligned && !cut}>
           {tr("Recuperar notas")}
-        </Button>
-        <span className="aside">
-          {aligned ? (
-            cut ? (
-              <>
-                {tr("Corte de")} {cut.bars}{" "}
-                {cut.bars === 1 ? tr("compás completo") : tr("compases completos")} ·{" "}
-                {(cut.to - cut.from).toFixed(2)} s.{" "}
-                {audioReady
-                  ? tr("El WAV conserva el tempo original. Las notas siguen el actual.")
-                  : tr("Si falta audio, prueba menos compases o Libre.")}
-              </>
-            ) : (
-              tr("Pulsa Tocar y deja que termine al menos un compás.")
-            )
-          ) : (
-            tr("Últimos segundos de salida al tempo actual.")
-          )}{" "}
-          {tr("La memoria se renueva al volver a tocar después de detener.")}
-        </span>
+        </Key>
       </div>
+      <p className="says">
+        {aligned ? (
+          cut ? (
+            <>
+              {tr("Corte de")} {cut.bars}{" "}
+              {cut.bars === 1
+                ? tr("compás completo")
+                : tr("compases completos")}{" "}
+              · {(cut.to - cut.from).toFixed(2)} s.{" "}
+              {audioReady
+                ? tr("El WAV conserva el tempo original. Las notas siguen el actual.")
+                : tr("Si falta audio, prueba menos compases o Libre.")}
+            </>
+          ) : (
+            tr("Pulsa Tocar y deja que termine al menos un compás.")
+          )
+        ) : (
+          tr("Últimos segundos de salida al tempo actual.")
+        )}{" "}
+        {tr("La memoria se renueva al volver a tocar después de detener.")}
+      </p>
       {missing > 0 && (
-        <p className="footnote" role="status">
-          {tr("En el último WAV en vivo faltaron")} {missing} {tr("ms de audio. Dejamos silencio para mantener el pulso. Para volver a generar el patrón o la canción, usa Mezcla WAV.")}
+        <p className="says" role="status">
+          {tr("En el último WAV en vivo faltaron")} {missing}{" "}
+          {tr("ms de audio. Dejamos silencio para mantener el pulso. Para volver a generar el patrón o la canción, usa Mezcla WAV.")}
         </p>
       )}
       {p.print && <PrintEditor p={p} edit={(patch) => edit({ patch })} />}
-    </section>
+    </>
   );
 }
 function PrintEditor({ p, edit }: { p: Patch; edit: (patch: Patch) => void }) {
@@ -526,25 +585,36 @@ function PrintEditor({ p, edit }: { p: Patch; edit: (patch: Patch) => void }) {
     edit({ ...p, print: { ...t, events } });
   };
   return (
-    <div className="line">
-      <label>
-        {tr("Nota")}
-        <select
-          aria-label={tr("Evento de cosecha")}
-          value={i}
-          onChange={(e) => select(+e.target.value)}
-        >
-          {t.events.map((e, j) => (
-            <option key={j} value={j}>
-              {(e.at / 4 + 1).toFixed(2)} · {tr(names[e.id])} ·{" "}
-              {e.id === 3 ? e.n + 1 : note(e.n)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <Button onClick={() => set(-1)}>−</Button>
-      <Button onClick={() => set(1)}>＋</Button>
-      <Button
+    <div className="keys-row">
+      <Picker
+        label={tr("Evento de cosecha")}
+        value={String(i)}
+        options={t.events.map((e, j) => ({
+          value: String(j),
+          label:
+            (e.at / 4 + 1).toFixed(2) +
+            " · " +
+            tr(names[e.id]) +
+            " · " +
+            (e.id === 3 ? e.n + 1 : note(e.n)),
+        }))}
+        onValueChange={(n) => select(+n)}
+      />
+      <Key
+        size="compact"
+        icon="minus"
+        aria-label={tr("Bajar la nota")}
+        onClick={() => set(-1)}
+      />
+      <Key
+        size="compact"
+        icon="plus"
+        aria-label={tr("Subir la nota")}
+        onClick={() => set(1)}
+      />
+      <Key
+        size="compact"
+        icon="bin"
         onClick={() =>
           edit({
             ...p,
@@ -556,12 +626,11 @@ function PrintEditor({ p, edit }: { p: Patch; edit: (patch: Patch) => void }) {
         }
       >
         {tr("Borrar nota")}
-      </Button>
-      <span>
-        {t.events.length} {tr("eventos ·")} {t.bars} {tr("compases")}
-      </span>
-      <span className="aside">
-        {voice.v.toFixed(2)} {tr("intensidad ·")} {voice.len.toFixed(2)} {tr("pasos")}
+      </Key>
+      <span className="says">
+        {t.events.length} {tr("eventos ·")} {t.bars} {tr("compases")} ·{" "}
+        {voice.v.toFixed(2)} {tr("intensidad ·")} {voice.len.toFixed(2)}{" "}
+        {tr("pasos")}
       </span>
     </div>
   );
@@ -598,95 +667,121 @@ function Exports({ book, p, bars, setBars, say }: Props) {
       wait("");
     }
   }
+  const title = (i: number) => scenes[i].title;
   return (
-    <section>
-      <div className="caption">
-        <b>{tr("04 / EXPORTAR")}</b>
-        <span>{time(duration(selection))} · 44.1 kHz</span>
-      </div>
-      <div className="line">
-        <select
-          aria-label={tr("Contenido para exportar")}
+    <>
+      <div className="reels-row">
+        <Segment
+          label={tr("Contenido para exportar")}
+          options={[
+            { value: "actual", label: tr("Patrón actual") },
+            ...(scenes.length
+              ? [{ value: "song", label: tr("Canción") }]
+              : []),
+          ]}
           value={group ? "song" : "actual"}
-          onChange={(e) => select(e.target.value)}
-        >
-          <option value="actual">{tr("Patrón actual")}</option>
-          <option disabled={!scenes.length} value="song">
-            {tr("Canción")}
-          </option>
-        </select>
+          onValueChange={select}
+        />
         {group ? (
           <>
-            <label>
-              {tr("Desde")}
-              <select value={start} onChange={(e) => from(+e.target.value)}>
-                {scenes.map((s, i) => (
-                  <option value={i} key={i}>
-                    {s.title}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              {tr("Hasta")}
-              <select value={end} onChange={(e) => to(+e.target.value)}>
-                {scenes.map(
-                  (s, i) =>
-                    i >= start && (
-                      <option value={i} key={i}>
-                        {s.title}
-                      </option>
-                    ),
-                )}
-              </select>
-            </label>
+            <Turn
+              label={tr("Desde")}
+              options={scenes.map((_, i) => i)}
+              value={start}
+              format={title}
+              width={130}
+              set={from}
+            />
+            <Turn
+              label={tr("Hasta")}
+              options={scenes.map((_, i) => i).slice(start)}
+              value={end}
+              format={title}
+              width={130}
+              set={to}
+            />
           </>
         ) : (
-          <label>
-            {tr("Compases")}
-            <select value={bars} onChange={(e) => setBars(+e.target.value)}>
-              {ints(32)}
-            </select>
-          </label>
-        )}
-        <label
-          className="peakSwitch"
-          title={tr("Ajusta los dos canales de la mezcla juntos. No cambia las pistas ni la memoria.")}
-        >
-          <Checkbox
-            checked={normalize}
-            disabled={!!busy}
-            onCheckedChange={(value) => setNormalize(value === true)}
+          <Turn
+            label={tr("Compases")}
+            options={lengths}
+            value={bars}
+            set={setBars}
           />
-          {tr("Pico WAV a −1 dB")}
-        </label>
-        <Button disabled={!!busy} onClick={() => save("wav")}>
-          {tr("Mezcla WAV")}
-        </Button>
-        <Button disabled={!!busy} onClick={() => save("mid")}>
-          {tr("Archivo MIDI")}
-        </Button>
-        <Button disabled={!!busy} onClick={() => save("zip")}>
-          {tr("Pistas ZIP")}
-        </Button>
-        <span role="status">
-          {busy || tr("Las pistas salen alineadas, cada una con sus efectos.")}
-        </span>
+        )}
+        <span className="count">{time(duration(selection))} · 44.1 kHz</span>
       </div>
-    </section>
+      <Check
+        label={tr("Pico WAV a −1 dB")}
+        note={tr("Ajusta los dos canales de la mezcla juntos. No cambia las pistas ni la memoria.")}
+        checked={normalize}
+        disabled={!!busy}
+        onCheckedChange={setNormalize}
+      />
+      <div className="keys-row">
+        <Key icon="wave" disabled={!!busy} onClick={() => save("wav")}>
+          {tr("Mezcla WAV")}
+        </Key>
+        <Key icon="midi" disabled={!!busy} onClick={() => save("mid")}>
+          {tr("Archivo MIDI")}
+        </Key>
+        <Key icon="mixer" disabled={!!busy} onClick={() => save("zip")}>
+          {tr("Pistas ZIP")}
+        </Key>
+      </div>
+      <p role="status" className="says">
+        {busy || tr("Las pistas salen alineadas, cada una con sus efectos.")}
+      </p>
+    </>
   );
 }
 
 export function Session(props: Props) {
+  const { scenes } = props.book;
+  const parts: Part[] = [
+    {
+      id: "seeds",
+      short: tr("Semillas"),
+      title: tr("SEMILLAS"),
+      aside: <span className="says">LOCAL · .GARDEN</span>,
+      body: <Library {...props} />,
+    },
+    {
+      id: "scenes",
+      short: tr("Canción"),
+      title: tr("ESTACIONES"),
+      aside: (
+        <span className="count">
+          {totalBars(scenes)} {tr("COMP. ·")} {time(duration(scenes))}
+        </span>
+      ),
+      body: <Arranger {...props} />,
+    },
+    {
+      id: "harvest",
+      short: tr("Cosecha"),
+      title: tr("COSECHA"),
+      body: <Harvest {...props} />,
+    },
+    {
+      id: "exports",
+      short: tr("Exportar"),
+      title: tr("EXPORTAR"),
+      body: (
+        <>
+          <Exports {...props} />
+          <p className="says">
+            {tr("Formato .garden · motor")} {release}{" "}
+            {tr("· Guarda un archivo antes de borrar datos del navegador.")}
+          </p>
+        </>
+      ),
+    },
+  ];
   return (
-    <article className="session">
-      <Library {...props} />
-      <Arranger {...props} />
-      <Harvest {...props} />
-      <Exports {...props} />
-      <p className="footnote">
-        {tr("Formato .garden · motor")} {release} {tr("· Guarda un archivo antes de borrar datos del navegador.")}
-      </p>
-    </article>
+    <>
+      <Page name="session" parts={parts} />
+      <Asking />
+    </>
   );
 }

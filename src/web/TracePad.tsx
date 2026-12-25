@@ -1,11 +1,19 @@
 import { tr } from "../language";
 import { useEffect, useState, useRef } from "react";
-import { XYPad } from "../components/lofisounds/react/XYPad";
-import { Button } from "../components/lofisounds/react/ui/keys";
+import { Key, XY } from "../components/silk/react";
+import { list, Turn, type Part } from "./parts";
 import { Trace, center, locate, type Point } from "../motion";
 import type { PanelProps } from "../kit";
 const display = (v: number, unit: string) => (v > 0 ? "+" : "") + v + unit;
-export function TracePad({ p, player, change, toggle, tick }: PanelProps) {
+const spans = list(1, 2, 4, 8);
+/** A way of the hand over the filter and the echo, as a part of its panel. */
+export function useTrace({
+  p,
+  player,
+  change,
+  toggle,
+  tick,
+}: PanelProps): Part {
   const m = p.motion;
   const [bars, span] = useState(m?.bars ?? 2);
   const [held, set] = useState<Point>();
@@ -53,6 +61,12 @@ export function TracePad({ p, player, change, toggle, tick }: PanelProps) {
     player.engine?.touch(value);
     set(value);
   }
+  /** Without a take, the hand leaves and the panel's own values come back. */
+  function leave() {
+    if (session.current) return;
+    player.engine?.touch();
+    set(undefined);
+  }
   useEffect(() => {
     if (!clock && !recording) return;
     const poll = () => {
@@ -82,84 +96,85 @@ export function TracePad({ p, player, change, toggle, tick }: PanelProps) {
     session.current?.value ?? held ?? (clock ? locate(m, position) : center);
   const at =
     m?.enabled && clock ? (position % (16 * m.bars)) / (16 * m.bars) : 0;
-  return (
-    <section className="trace">
-      <div className="caption">
-        <b>{tr("04 / TRAZO X · Y")}</b>
-        <span>VCF × ECHO</span>
-      </div>
+  return {
+    id: "trace",
+    short: tr("Trazo"),
+    title: tr("TRAZO X · Y") + " · VCF × ECHO",
+    aside: (
+      <Key
+        size="compact"
+        icon={recording ? "stop" : "rec"}
+        pressed={recording}
+        onClick={arm}
+      >
+        {recording ? tr("Terminar trazo") : tr("Grabar trazo")}
+      </Key>
+    ),
+    body: (
       <div className="strokeGrid">
-        <XYPad
-          value={visible}
+        <XY
           label={tr("Movimiento de corte y eco")}
-          xLabel={tr("Corte")}
-          yLabel={tr("Eco")}
-          format={(axis, value) =>
-            axis === "x"
-              ? display(Math.round((value - 0.5) * 60) / 10, " oct.")
-              : display(Math.round((value - 0.5) * 100), "%")
+          across={tr("Corte")}
+          up={tr("Eco")}
+          value={visible}
+          format={(v) =>
+            display(Math.round((v.x - 0.5) * 60) / 10, " oct.") +
+            ", " +
+            display(Math.round((v.y - 0.5) * 100), "%")
           }
+          trace={recording ? undefined : m?.path}
           onValueChange={touch}
-          onValueCommitted={() => {
-            if (!session.current) {
-              player.engine?.touch();
-              set(undefined);
-            }
-          }}
+          onValueCommitted={leave}
+          onHold={(down) => !down && leave()}
         />
-        <div>
-          <div className="line">
-            <label>
-              {tr("Compases")}
-              <select
-                value={bars}
-                aria-label={tr("Duración del trazo")}
-                disabled={recording}
-                onChange={(e) => span(+e.target.value)}
-              >
-                {[1, 2, 4, 8].map((b) => (
-                  <option key={b}>{b}</option>
-                ))}
-              </select>
-            </label>
-            <Button aria-pressed={recording} onClick={arm}>
-              {recording ? tr("■ Terminar trazo") : tr("● Grabar trazo")}
-            </Button>
+        <div className="stack">
+          <div className="keys-row">
+            <Turn
+              label={tr("Duración del trazo")}
+              options={spans}
+              value={bars}
+              format={(n) => n + " " + tr("comp.", n === 1 ? "bar" : "bars")}
+              disabled={recording}
+              set={span}
+            />
             {m && !recording && (
               <>
-                <Button
-                  aria-pressed={m.enabled}
+                <Key
+                  size="compact"
+                  pressed={m.enabled}
                   onClick={() =>
                     change({ motion: { ...m, enabled: !m.enabled } })
                   }
                 >
                   {m.enabled ? tr("Trazo activo") : tr("Usar trazo")}
-                </Button>
-                <Button onClick={() => change({ motion: undefined })}>
+                </Key>
+                <Key
+                  size="compact"
+                  icon="bin"
+                  onClick={() => change({ motion: undefined })}
+                >
                   {tr("Borrar trazo")}
-                </Button>
+                </Key>
               </>
             )}
           </div>
-          <p>
-            {recording
-              ? tr("Mueve el cuadro hasta que se llene la barra. Mantén esta vista abierta.")
-              : tr("Arrastra el cuadro hacia la derecha para abrir el filtro y hacia arriba para sumar eco. Graba el recorrido para repetirlo al tempo de tu sesión.")}
-          </p>
           <svg
+            className="motion-of"
             viewBox="0 0 480 46"
+            preserveAspectRatio="none"
             aria-label={tr("Movimiento de corte y eco por compás")}
             role="img"
           >
-            <path d="M0 23H480" stroke="currentColor" opacity=".4" />
+            <path d="M0 23H480" stroke="var(--edge)" />
             {m &&
               !recording &&
               (["x", "y"] as const).map((key) => (
                 <polyline
                   key={key}
-                  strokeWidth="1.8"
+                  strokeWidth="2"
+                  vectorEffect="non-scaling-stroke"
                   fill="none"
-                  stroke={key === "x" ? "currentColor" : "var(--orange)"}
+                  stroke={key === "x" ? "var(--ink)" : "var(--tone)"}
                   opacity={m.enabled ? 1 : 0.55}
                   points={m.path
                     .map(
@@ -170,18 +185,19 @@ export function TracePad({ p, player, change, toggle, tick }: PanelProps) {
                 />
               ))}
             {recording ? (
-              <rect fill="var(--orange)" width={elapsed * 480} height="46" />
+              <rect fill="var(--tone)" width={elapsed * 480} height="46" />
             ) : (
               m?.enabled && (
                 <path
                   d={"M" + at * 480 + " 0v46"}
-                  stroke="currentColor"
+                  stroke="var(--live)"
                   strokeWidth="2"
+                  vectorEffect="non-scaling-stroke"
                 />
               )
             )}
           </svg>
-          <span role="status">
+          <b role="status" className="legend">
             {recording
               ? tr("Grabando · ") + Math.round(elapsed * 100) + "%"
               : m
@@ -190,9 +206,14 @@ export function TracePad({ p, player, change, toggle, tick }: PanelProps) {
                   tr(" comp. · ", m.bars === 1 ? "bar ·" : "bars ·") +
                   (m.enabled ? tr("activo") : tr("en pausa"))
                 : tr("El centro conserva los valores de tu panel.")}
-          </span>
+          </b>
+          <p className="says">
+            {recording
+              ? tr("Mueve el cuadro hasta que se llene la barra. Mantén esta vista abierta.")
+              : tr("Arrastra el cuadro hacia la derecha para abrir el filtro y hacia arriba para sumar eco. Graba el recorrido para repetirlo al tempo de tu sesión.")}
+          </p>
         </div>
       </div>
-    </section>
-  );
+    ),
+  };
 }

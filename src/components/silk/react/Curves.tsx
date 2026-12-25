@@ -112,8 +112,8 @@ export function Compressor({ label, value, live, ...gesture }: CompressorProps) 
 }
 
 // ---- the envelope
-export type EnvelopeProps = Gesture<Stages> & { label: string; value: Stages; /** Where a note is on it: the stage (0 attack, 1 decay, 2 held, 3 release) and how far through. */ live?: Source<{ stage: number; share: number; level: number } | null>; height?: number };
-export function Envelope({ label, value, live, height = 260, ...gesture }: EnvelopeProps) {
+export type EnvelopeProps = Gesture<Stages> & { label: string; value: Stages; /** How many seconds a share of a stage is, where the host counts its own. */ time?: (stage: "attack" | "decay" | "release", share: number) => number; /** Where a note is on it: the stage (0 attack, 1 decay, 2 held, 3 release) and how far through. */ live?: Source<{ stage: number; share: number; level: number } | null>; height?: number };
+export function Envelope({ label, value, time = (_, share) => stageTime(share), live, height = 260, ...gesture }: EnvelopeProps) {
   const S = STAGE_SHARE, seen = useRef<{ x: number; y: number }[]>([]), PAD = 0.05, across = (x: number) => PAD + (x / (S.attack + S.decay + S.plateau + S.hold + S.release)) * (1 - PAD * 2), up = (y: number) => 0.08 + y * 0.82, full = S.attack + S.decay + S.plateau + S.hold + S.release;
   const dot = usePaint<{ stage: number; share: number; level: number } | null, SVGPathElement>(live, (n, v) => {
     n.style.visibility = v ? "" : "hidden";
@@ -126,7 +126,7 @@ export function Envelope({ label, value, live, height = 260, ...gesture }: Envel
     <Field<Stages>
       className="envelope" label={label} value={value} height={height} {...gesture}
       pack={(v) => [v.attack, v.decay, v.sustain, v.release]} unpack={(s) => ({ attack: s[0], decay: s[1], sustain: s[2], release: s[3] })}
-      points={(v) => { const p = envelopePoints(v); return [{ id: "a", x: across(p[1].x), y: up(1), label: names[0], text: seconds(stageTime(v.attack)), way: "x" as const }, { id: "d", x: across(p[2].x), y: up(v.sustain), label: names[1], text: `${seconds(stageTime(v.decay))}, ${Math.round(v.sustain * 100)} %` }, { id: "r", x: across(p[4].x), y: up(0), label: names[2], text: seconds(stageTime(v.release)), way: "x" as const }]; }}
+      points={(v) => { const p = envelopePoints(v); return [{ id: "a", x: across(p[1].x), y: up(1), label: names[0], text: seconds(time("attack", v.attack)), way: "x" as const }, { id: "d", x: across(p[2].x), y: up(v.sustain), label: names[1], text: `${seconds(time("decay", v.decay))}, ${Math.round(v.sustain * 100)} %` }, { id: "r", x: across(p[4].x), y: up(0), label: names[2], text: seconds(time("release", v.release)), way: "x" as const }]; }}
       move={(was, id, x, y) => {
         const p = envelopePoints(was), t = ((x - PAD) / (1 - PAD * 2)) * full;
         return id === "a" ? { ...was, attack: clamp(t / S.attack) } : id === "d" ? { ...was, decay: clamp((t - p[1].x) / S.decay), sustain: clamp((y - 0.08) / 0.82) } : { ...was, release: clamp((t - p[3].x) / S.release) };
