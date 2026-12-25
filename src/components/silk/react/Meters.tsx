@@ -8,6 +8,7 @@ import { at as point } from "../core/caps.ts";
 import { sleep, wake } from "../core/clock.ts";
 import { Hold, Needle, toVu, VU_MARKS, vuShare, type ReadingSource } from "../core/meter.ts";
 import type { LiveValue } from "./value.ts";
+import { say as say_ } from "../core/words.ts";
 
 type Common = { label: string; className?: string; style?: CSSProperties };
 const say = (db: number) => (db <= -70 ? "−∞" : `${db > 0.05 ? "+" : db < -0.05 ? "−" : ""}${Math.abs(db).toFixed(1)}`);
@@ -67,7 +68,7 @@ export function Vu({ label, source, channel = 0, zero = -18, word, className, st
         <g ref={hand}><line className="hand" x1={C.x} y1={C.y} x2={C.x} y2={C.y - R - 5} /></g>
         <path className="hub" d="M84 124a36 22 0 0172 0z" />
       </svg>
-      <button type="button" className="clip" data-over={over ? "" : undefined} aria-label={over ? `${label}: ha pasado de 0. Apagar el aviso` : `${label}: sin saturar`} onClick={() => setOver(false)} />
+      <button type="button" className="clip" data-over={over ? "" : undefined} aria-label={over ? `${label}: ${say_("ha pasado de 0. Apagar el aviso", "went over 0. Clear the warning")}` : `${label}: ${say_("sin saturar", "not clipping")}`} onClick={() => setOver(false)} />
     </div>
   );
 }
@@ -100,7 +101,7 @@ export function StereoMeter({ label, source, className, style }: Common & { sour
         <div key={s} className="side">
           <b aria-hidden="true">{s}</b>
           <span className="way" aria-hidden="true"><i className="peak" /><i className="rms" /><i className="held" /></span>
-          <button type="button" className="clip" data-over={over[i] ? "" : undefined} aria-label={over[i] ? `${label}, ${s}: ha pasado de 0. Apagar el aviso` : `${label}, ${s}: sin saturar`} onClick={() => setOver((o) => o.map((x, k) => (k === i ? false : x)))} />
+          <button type="button" className="clip" data-over={over[i] ? "" : undefined} aria-label={over[i] ? `${label}, ${s}: ${say_("ha pasado de 0. Apagar el aviso", "went over 0. Clear the warning")}` : `${label}, ${s}: ${say_("sin saturar", "not clipping")}`} onClick={() => setOver((o) => o.map((x, k) => (k === i ? false : x)))} />
         </div>
       ))}
     </div>

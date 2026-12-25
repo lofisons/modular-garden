@@ -10,6 +10,7 @@ import { Counted } from "./meter.ts";
 import { useDrag, useHeld } from "./motion.ts";
 import { Ruler } from "./Ruler.tsx";
 import { clamp, type LiveValue } from "./value.ts";
+import { say as say_ } from "../core/words.ts";
 
 export type Note = { id: string; pitch: number; start: number; length: number; force: number };
 export type RollProps = {
@@ -93,7 +94,7 @@ export function Roll({ label, view, notes, low = 36, high = 84, row = 20, height
         <Side low={low} high={high} row={row} say={say} onHear={onHear} />
         <Board
           label={label} view={view} rows={rows} row={row} grid={grid} tool={tool} chosen={chosen} onChoose={onChoose} length={length} now={now}
-          pieces={notes.map((n) => ({ id: n.id, start: n.start, length: n.length, row: high - n.pitch, force: n.force, label: `${called(n.pitch)}, ${place(n.start, time)}, ${long(n.length, time)}, fuerza ${Math.round(n.force * 100)}` }))}
+          pieces={notes.map((n) => ({ id: n.id, start: n.start, length: n.length, row: high - n.pitch, force: n.force, label: `${called(n.pitch)}, ${place(n.start, time)}, ${long(n.length, time)}, ${say_("fuerza", "force")} ${Math.round(n.force * 100)}` }))}
           onMove={(ids, ticks, r, copy) => {
             const go = (n: Note) => ({ ...n, start: n.start + ticks, pitch: n.pitch - r });
             if (!copy) return onNotes(change(ids, go));
@@ -127,7 +128,7 @@ export function Roll({ label, view, notes, low = 36, high = 84, row = 20, height
           </>}
         />
       </div>
-      <span className="legend corner">Fuerza</span>
+      <span className="legend corner">{say_("Fuerza", "Force")}</span>
       <Forces view={view} notes={notes} chosen={chosen} onChoose={onChoose} onNotes={onNotes} called={called} />
     </div>
   );
@@ -192,9 +193,9 @@ function Forces({ view, notes, chosen, onChoose, onNotes, called }: { called: (p
   };
   const first = notes.find((n) => chosen.includes(n.id)) ?? notes[0];
   return (
-    <div ref={node} className="forces" style={{ "--bar": time.bar, "--beat": time.beat } as CSSProperties} role="group" aria-label="Fuerza de las notas" onPointerDown={down}>
+    <div ref={node} className="forces" style={{ "--bar": time.bar, "--beat": time.beat } as CSSProperties} role="group" aria-label={say_("Fuerza de las notas", "Force of the notes")} onPointerDown={down}>
       <div className="lines" aria-hidden="true" />
-      {notes.map((n) => <span key={n.id} data-id={n.id} className="stem" role="slider" tabIndex={n === first ? 0 : -1} aria-orientation="vertical" aria-label={`Fuerza de ${called(n.pitch)} en ${place(n.start, time)}`} aria-valuemin={5} aria-valuemax={100} aria-valuenow={Math.round(n.force * 100)} data-chosen={chosen.includes(n.id) ? "" : undefined} style={{ "--at": n.start, "--force": n.force } as CSSProperties} onKeyDown={(e) => key(e, n)} />)}
+      {notes.map((n) => <span key={n.id} data-id={n.id} className="stem" role="slider" tabIndex={n === first ? 0 : -1} aria-orientation="vertical" aria-label={`${say_("Fuerza de", "Force of")} ${called(n.pitch)} ${say_("en", "at")} ${place(n.start, time)}`} aria-valuemin={5} aria-valuemax={100} aria-valuenow={Math.round(n.force * 100)} data-chosen={chosen.includes(n.id) ? "" : undefined} style={{ "--at": n.start, "--force": n.force } as CSSProperties} onKeyDown={(e) => key(e, n)} />)}
     </div>
   );
 }

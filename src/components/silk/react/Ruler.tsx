@@ -8,6 +8,7 @@ import { Now, useSight } from "./Board.tsx";
 import { Counted } from "./meter.ts";
 import { useDrag } from "./motion.ts";
 import { clamp, type LiveValue } from "./value.ts";
+import { say } from "../core/words.ts";
 
 export type Loop = { from: number; to: number; on: boolean };
 export type RulerProps = {
@@ -80,8 +81,8 @@ export function Ruler({ view, now, onSeek, grid: given, loop, onLoop, sections, 
         <div className="loop" onPointerDown={hold}>
           {b && (
             <div className="brace" data-on={b.on ? "" : undefined} style={{ "--at": b.from, "--long": b.to - b.from } as CSSProperties}>
-              <button type="button" data-part="all" aria-pressed={b.on} aria-label={`Bucle, de ${place(b.from, time)} a ${place(b.to, time)}`} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onLoop({ ...b, on: !b.on }); } }} />
-              {(["from", "to"] as const).map((p) => <span key={p} data-part={p} role="slider" tabIndex={0} aria-label={p === "from" ? "Inicio del bucle" : "Fin del bucle"} aria-valuemin={0} aria-valuemax={view.total} aria-valuenow={b[p]} aria-valuetext={place(b[p], time)} onKeyDown={(e) => edge(e, p)} />)}
+              <button type="button" data-part="all" aria-pressed={b.on} aria-label={`${say("Bucle, de", "Loop, from")} ${place(b.from, time)} ${say("a", "to")} ${place(b.to, time)}`} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onLoop({ ...b, on: !b.on }); } }} />
+              {(["from", "to"] as const).map((p) => <span key={p} data-part={p} role="slider" tabIndex={0} aria-label={p === "from" ? say("Inicio del bucle", "Loop start") : say("Fin del bucle", "Loop end")} aria-valuemin={0} aria-valuemax={view.total} aria-valuenow={b[p]} aria-valuetext={place(b[p], time)} onKeyDown={(e) => edge(e, p)} />)}
             </div>
           )}
         </div>
@@ -106,7 +107,7 @@ function Flag({ now, hold, total, grid, onSeek }: { now: LiveValue; hold: number
   };
   // read when it is asked for: a moving time is shown, not announced
   return (
-    <span className="flag" role="slider" tabIndex={0} aria-label="Cabezal" aria-valuemin={0} aria-valuemax={total} aria-valuenow={Math.round(hold ?? tick())} aria-valuetext={place(hold ?? tick(), time)} onKeyDown={key} data-taken={hold != null ? "" : undefined}>
+    <span className="flag" role="slider" tabIndex={0} aria-label={say("Cabezal", "Playhead")} aria-valuemin={0} aria-valuemax={total} aria-valuenow={Math.round(hold ?? tick())} aria-valuetext={place(hold ?? tick(), time)} onKeyDown={key} data-taken={hold != null ? "" : undefined}>
       <Now at={now} />{hold != null && <i className="now taken" style={{ "--at": hold } as CSSProperties} />}
     </span>
   );
@@ -139,7 +140,7 @@ export function Overview({ view, label = "Todo", children, className }: { view: 
   return (
     <div ref={node} className={className ? `whole ${className}` : "whole"} onPointerDown={down}>
       {children}
-      <div className="window" role="slider" tabIndex={0} aria-label={`${label}: lo que se ve`} aria-valuemin={0} aria-valuemax={view.total} aria-valuenow={Math.round(s.from)} aria-valuetext={`de ${place(s.from, time)} a ${place(s.from + s.span, time)}`} onKeyDown={key} style={{ left: `${(s.from / view.total) * 100}%`, width: `${(s.span / view.total) * 100}%` }}>
+      <div className="window" role="slider" tabIndex={0} aria-label={`${label}: ${say("lo que se ve", "what is in view")}`} aria-valuemin={0} aria-valuemax={view.total} aria-valuenow={Math.round(s.from)} aria-valuetext={`${say("de", "from")} ${place(s.from, time)} ${say("a", "to")} ${place(s.from + s.span, time)}`} onKeyDown={key} style={{ left: `${(s.from / view.total) * 100}%`, width: `${(s.span / view.total) * 100}%` }}>
         <i data-end="from" /><i data-end="to" />
       </div>
     </div>

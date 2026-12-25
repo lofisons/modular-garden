@@ -8,6 +8,7 @@ import { carry, push } from "../core/groove.ts";
 import { angleOf, between, outOf, spot, stepAt, trail } from "../core/orbit.ts";
 import { useDrag } from "./motion.ts";
 import { clamp, type LiveValue } from "./value.ts";
+import { say } from "../core/words.ts";
 
 export type OrbitProps = {
   label: string;
@@ -117,7 +118,7 @@ export function Orbit({ label, steps, range = 14, format = String, onGestureStar
         <g ref={hand} className="orbit-hand" style={{ visibility: "hidden" }}><path /><circle /></g>
         {steps.map((v, i) => <g key={i} ref={(g) => { dots.current[i] = g; }} className="orbit-dot" data-rest={v == null ? "" : undefined} data-held={held === i ? "" : undefined}><rect x={-5.5} y={-5.5} width={11} height={11} /></g>)}
         {steps.map((v, i) => <g key={i} ref={(g) => { names.current[i] = g; }} className="orbit-name" data-rest={v == null ? "" : undefined}><text>{v == null ? "·" : format(v)}</text></g>)}
-        {steps.map((v, i) => <g key={i} ref={(g) => { focus.current[i] = g; }} className="orbit-seat" role="slider" tabIndex={i ? -1 : 0} aria-label={`Paso ${i + 1}`} aria-valuemin={0} aria-valuemax={range} aria-valuenow={v ?? 0} aria-valuetext={v == null ? "Silencio" : format(v)} onKeyDown={(e) => key(e, i)}><circle r={22} /></g>)}
+        {steps.map((v, i) => <g key={i} ref={(g) => { focus.current[i] = g; }} className="orbit-seat" role="slider" tabIndex={i ? -1 : 0} aria-label={`${say("Paso", "Step")} ${i + 1}`} aria-valuemin={0} aria-valuemax={range} aria-valuenow={v ?? 0} aria-valuetext={v == null ? say("Silencio", "Rest") : format(v)} onKeyDown={(e) => key(e, i)}><circle r={22} /></g>)}
       </svg>
       {children && <div className="orbit-hub">{children}</div>}
     </div>

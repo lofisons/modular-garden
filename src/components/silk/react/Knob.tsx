@@ -9,6 +9,7 @@ import type { KnobPublicState, KnobTouch } from "../../lofisounds/primitives/kno
 import { Figure } from "./Figure.tsx";
 import { useBody, usePlace } from "./motion.ts";
 import { clamp, useGesture, type Gesture, type LiveValue } from "./value.ts";
+import { say } from "../core/words.ts";
 
 export type Scale = "linear" | "log" | { to: (value: number) => number; from: (position: number) => number };
 
@@ -70,7 +71,7 @@ export function Knob({ label, value, min = 0, max = 100, step, largeStep, defaul
             <Drawing d={d} finish={finish} at={s.percent} from={s.anchorPercent} held={s.dragging} live={live} toShare={(v) => share(v, min, max, scale)} />
             <K.Thumb className="seat" aria-label={label} getAriaValueText={(_: string, v: number) => format(v)} />
           </K.Control>
-          {figure && <Figure label={`${label}, valor`} value={s.value} min={min} max={max} format={format} parse={parse} disabled={disabled} onValue={act.set} />}
+          {figure && <Figure label={`${label}, ${say("valor", "value")}`} value={s.value} min={min} max={max} format={format} parse={parse} disabled={disabled} onValue={act.set} />}
         </>
       )}
     </K.Root>

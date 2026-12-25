@@ -8,6 +8,7 @@ import { click } from "../core/clock.ts";
 import { Notches } from "../core/reel.ts";
 import { useDrag, usePlace } from "./motion.ts";
 import { clamp, typed, useGesture, type Gesture } from "./value.ts";
+import { say } from "../core/words.ts";
 
 export type ReelProps<T extends string | number> = Gesture<T> & {
   label: string;
@@ -149,7 +150,7 @@ export function Reel<T extends string | number>({ label, options, value, format 
         <div ref={strip} className="print" aria-hidden="true">{digits}</div>
         {draft != null && (
           <input
-            className="figure" type="text" inputMode="numeric" autoComplete="off" autoFocus aria-label={`${label}, valor`} aria-invalid={read(draft) == null || undefined} value={draft}
+            className="figure" type="text" inputMode="numeric" autoComplete="off" autoFocus aria-label={`${label}, ${say("valor", "value")}`} aria-invalid={read(draft) == null || undefined} value={draft}
             onFocus={(e) => draft === format(value) && e.currentTarget.select()} onChange={(e) => setDraft(e.currentTarget.value)} onBlur={() => close(true)} onPointerDown={(e) => e.stopPropagation()}
             onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") read(draft) == null ? e.currentTarget.select() : close(true, true); if (e.key === "Escape") close(false, true); }}
           />

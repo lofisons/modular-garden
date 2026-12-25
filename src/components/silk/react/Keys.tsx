@@ -22,6 +22,8 @@ export type KeysProps = {
   scale?: Tonality | null;
   /** "awsedftgyhujkolp" plays from the lowest key. */
   computerKeys?: boolean;
+  /** What each key says instead, when the app listens for others. */
+  letters?: (pitch: number) => string | undefined;
   disabled?: boolean;
   className?: string;
   style?: CSSProperties;
@@ -30,7 +32,7 @@ export type KeysProps = {
 const PLAIN = 0.84;
 type One = { n: HTMLButtonElement; body: BodyRef; music: boolean };
 
-export function Keys({ label, low = 60, octaves = 2, onNoteOn, onNoteOff, hits, scale, computerKeys = false, disabled = false, className, style }: KeysProps) {
+export function Keys({ label, low = 60, octaves = 2, onNoteOn, onNoteOff, hits, scale, computerKeys = false, letters, disabled = false, className, style }: KeysProps) {
   const { whites, blacks } = keys(low, low + octaves * 12), high = whites[whites.length - 1];
   const root = useRef<HTMLDivElement>(null), all = useRef(new Map<number, One>());
   const show = (pitch: number) => {
@@ -63,7 +65,7 @@ export function Keys({ label, low = 60, octaves = 2, onNoteOn, onNoteOff, hits, 
     });
     return () => { off?.(); for (const [p, k] of all.current) if (k.music) { k.music = false; draw.current(p); } };
   }, [hits, held]);
-  const letter = (pitch: number) => (computerKeys ? PIANO_ROW[pitch - low] : undefined);
+  const letter = (pitch: number) => letters?.(pitch) ?? (computerKeys ? PIANO_ROW[pitch - low] : undefined);
   useComputerKeys(computerKeys && !disabled, (k) => { const i = PIANO_ROW.indexOf(k); if (i >= 0 && low + i <= high) held.take("key:" + k, low + i, PLAIN); }, (k) => held.drop("key:" + k));
 
   const under = (x: number, y: number) => {

@@ -277,7 +277,7 @@
 
 /* Steps by lanes */
 .lanes { display: grid; gap: 9px; touch-action: none; user-select: none; -webkit-user-select: none; }
-.lane { display: grid; grid-template-columns: 132px repeat(16, minmax(0, 1fr)); gap: 9px 5px; align-items: center; }
+.lane { display: grid; grid-template-columns: var(--head, 132px) repeat(var(--count, 16), minmax(0, 1fr)); gap: 9px 5px; align-items: center; }
 .lane .step { height: 34px; margin: 0; width: 100%; }
 @media (min-width: 721px) { .lane > :is(.step, i):nth-child(4n + 2):not(:nth-child(2)) { margin-inline-start: 5px; width: calc(100% - 5px); } }
 .lane.count { height: 12px; }
@@ -290,6 +290,7 @@
 .lane[data-muted] .step .ink { opacity: 0.35; }
 .lane .mini { display: none; }
 .step[data-maybe] .ink { background: repeating-linear-gradient(135deg, var(--tone) 0 2px, transparent 2px 5px); }
+.step[data-picked]::after { content: ""; position: absolute; inset: auto 3px -7px; height: 3px; background: var(--ink); }
 .step .cut { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: var(--cap); }
 
 /* A value for each step */
@@ -336,7 +337,7 @@
   .lane .head { grid-column: 1 / -1; padding: 0; } .lane .name { flex: 0 0 84px; height: 40px; }
   .lane .step { height: 44px; } .lane[data-chosen] { padding-bottom: 8px; }
   .lane > .step:nth-child(8n + 6) { margin-inline-start: 5px; width: calc(100% - 5px); }
-  .lane .mini { flex: 1; display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 2px; height: 18px; }
+  .lane .mini { flex: 1; display: grid; grid-template-columns: repeat(var(--count, 16), minmax(0, 1fr)); gap: 2px; height: 18px; }
   .lane .mini i { background: linear-gradient(to top, var(--tone) calc(var(--force) * 100%), var(--well) 0); }
   .lane .mini i[data-now] { outline: 1px solid var(--ink); }
   .values { gap: 3px; } .values .bar span { display: none; }

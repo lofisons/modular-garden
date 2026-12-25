@@ -8,8 +8,9 @@ import { ACCENT, NORMAL, nudged, pressed, pulled, swept, type Step } from "../co
 import { Key } from "./Key.tsx";
 import { useBody, useDrag, type BodyRef } from "./motion.ts";
 import type { LiveValue } from "./value.ts";
+import { say } from "../core/words.ts";
 
-export type Lane<T extends string | number = string> = { id: T; name: string; steps: readonly Step[]; muted?: boolean };
+export type Lane<T extends string | number = string> = { id: T; name: string; steps: readonly Step[]; muted?: boolean; solo?: boolean };
 export type StepsProps<T extends string | number> = {
   label: string;
   lanes: readonly Lane<T>[];
@@ -24,6 +25,11 @@ export type StepsProps<T extends string | number> = {
   /** To hear it: a new step, or the lane's name. */
   onPlay?: (lane: T, force: number) => void;
   onMute?: (lane: T) => void;
+  onSolo?: (lane: T) => void;
+  /** The step of the lane in hand whose own values are open somewhere. */
+  picked?: number | null;
+  /** The step a hand has just taken, whether or not it changes it. */
+  onPick?: (lane: T, index: number) => void;
   /** The step that is heard now; null when nothing plays. */
   playing?: LiveValue;
   hits?: HitSource<T>;
@@ -32,9 +38,9 @@ export type StepsProps<T extends string | number> = {
 };
 
 type Cell = { n: HTMLButtonElement; body: BodyRef };
-const said = (s: Step) => (s.force ? [`fuerza ${Math.round(s.force * 100)}`, (s.chance ?? 1) < 1 && `probabilidad ${Math.round(s.chance! * 100)} %`, (s.repeat ?? 1) > 1 && `${s.repeat} golpes`].filter(Boolean).join(", ") : "vacío");
+const said = (s: Step) => (s.force ? [`${say("fuerza", "force")} ${Math.round(s.force * 100)}`, (s.chance ?? 1) < 1 && `${say("probabilidad", "chance")} ${Math.round(s.chance! * 100)} %`, (s.repeat ?? 1) > 1 && `${s.repeat} ${say("golpes", "hits")}`].filter(Boolean).join(", ") : say("vacío", "empty"));
 
-export function Steps<T extends string | number>({ label, lanes, onGestureStart, onStep, onStepsCommitted, chosen, onChoose, onPlay, onMute, playing, hits, disabled = false, className }: StepsProps<T>) {
+export function Steps<T extends string | number>({ label, lanes, onGestureStart, onStep, onStepsCommitted, chosen, onChoose, onPlay, onMute, onSolo, picked, onPick, playing, hits, disabled = false, className }: StepsProps<T>) {
   const root = useRef<HTMLDivElement>(null);
   const cells = useRef(new Map<string, Cell>());
   const latest = useRef(lanes);
@@ -82,6 +88,7 @@ export function Steps<T extends string | number>({ label, lanes, onGestureStart,
     const had = was[i].force, after = pressed(was[i], e.shiftKey), rub = !after.force;
     const x = e.clientX, y = e.clientY;
     onChoose?.(lane.id);
+    onPick?.(lane.id, i);
     it.n.focus({ preventScroll: true });
     it.body.press();
     it.n.dataset.held = "";
@@ -123,7 +130,7 @@ export function Steps<T extends string | number>({ label, lanes, onGestureStart,
     if (e.shiftKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) once(r, i, nudged(s, e.key === "ArrowUp" ? 1 : -1));
     else if (to) {
       const c = cell(to[0], to[1]);
-      if (c?.n.offsetParent) go(c.n);
+      if (c?.n.offsetParent) { go(c.n); if (lanes[to[0]].id !== chosen) onChoose?.(lanes[to[0]].id); onPick?.(lanes[to[0]].id, to[1]); }
     } else if (e.key === " " || e.key === "Enter") {
       if (!e.repeat) { const next = pressed(s, e.shiftKey); once(r, i, next); if (next.force) onPlay?.(lanes[r].id, next.force); }
     } else return;
@@ -145,7 +152,7 @@ export function Steps<T extends string | number>({ label, lanes, onGestureStart,
   });
   return (
     <div
-      ref={root} className={className ? `lanes ${className}` : "lanes"} role="group" aria-label={label} aria-disabled={disabled || undefined}
+      ref={root} className={className ? `lanes ${className}` : "lanes"} role="group" aria-label={label} aria-disabled={disabled || undefined} style={{ "--count": count } as CSSProperties}
       onPointerDown={down} onKeyDown={key}
       onClick={(e) => { const p = e.detail === 0 && !disabled && place(e.target as Element); if (p) once(p[0], p[1], pressed(lanes[p[0]].steps[p[1]], false)); }}
     >
@@ -155,16 +162,17 @@ export function Steps<T extends string | number>({ label, lanes, onGestureStart,
           <div className="head">
             <button type="button" className="name" aria-pressed={onChoose ? l.id === chosen : undefined} onClick={() => { onChoose?.(l.id); onPlay?.(l.id, NORMAL); }}>{l.name}</button>
             <span className="mini" aria-hidden="true">{l.steps.map((s, i) => <i key={i} data-i={i} style={{ "--force": s.force } as CSSProperties} />)}</span>
-            {onMute && <Key size="compact" className="mute" pressed={!!l.muted} aria-label={`Silenciar ${l.name}`} onClick={() => onMute(l.id)}>M</Key>}
+            {onMute && <Key size="compact" className="mute" pressed={!!l.muted} aria-label={`${say("Silenciar", "Mute")} ${l.name}`} onClick={() => onMute(l.id)}>M</Key>}
+            {onSolo && <Key size="compact" className="mute" pressed={!!l.solo} aria-label={`Solo ${l.name}`} onClick={() => onSolo(l.id)}>S</Key>}
           </div>
-          {l.steps.map((s, i) => <One key={i} r={r} i={i} name={l.name} step={s} cells={cells.current} />)}
+          {l.steps.map((s, i) => <One key={i} r={r} i={i} name={l.name} step={s} picked={picked === i && l.id === chosen} cells={cells.current} />)}
         </div>
       ))}
     </div>
   );
 }
 
-const One = memo(function One({ r, i, name, step, cells }: { r: number; i: number; name: string; step: Step; cells: Map<string, Cell> }) {
+const One = memo(function One({ r, i, name, step, picked, cells }: { r: number; i: number; name: string; step: Step; picked: boolean; cells: Map<string, Cell> }) {
   const node = useRef<HTMLButtonElement>(null), { force, chance = 1, repeat = 1 } = step;
   const body = useBody(!force ? 4 : force >= ACCENT ? 0.5 : 1.5, 0, (z) => node.current?.style.setProperty("--z", z.toFixed(3)));
   useEffect(() => {
@@ -175,8 +183,8 @@ const One = memo(function One({ r, i, name, step, cells }: { r: number; i: numbe
   return (
     <button
       ref={node} type="button" className="block step" data-r={r} data-i={i} tabIndex={-1} aria-pressed={force > 0}
-      aria-label={`${name}, paso ${i + 1}, ${said(step)}`}
-      data-maybe={chance < 1 ? "" : undefined} style={{ "--force": force, "--chance": chance, "--repeat": repeat } as CSSProperties}
+      aria-label={`${name}, ${say("paso", "step")} ${i + 1}, ${said(step)}`}
+      data-maybe={chance < 1 ? "" : undefined} data-picked={picked ? "" : undefined} style={{ "--force": force, "--chance": chance, "--repeat": repeat } as CSSProperties}
     >
       <span className="face">
         <span className="ink" />

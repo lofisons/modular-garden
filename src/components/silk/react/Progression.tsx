@@ -6,6 +6,7 @@ import { click } from "../core/clock.ts";
 import { usePaint } from "./Curves.tsx";
 import { useBody, useDrag, usePlace } from "./motion.ts";
 import type { LiveValue } from "./value.ts";
+import { say } from "../core/words.ts";
 
 export type ChordBlock = { id: string; name: string; /** Under it: its notes, its numeral. */ aside?: ReactNode; beats: number };
 export type ProgressionProps = {
@@ -110,11 +111,11 @@ function Block({ block, number, count, at, held, chosen, most, onChoose, onKey, 
   const parts = block.name.split(/(?=sus|add|\(|[♭♯](?:5|9))/);
   return (
     <div ref={node} className="chord-of" data-id={block.id} data-chosen={chosen ? "" : undefined} data-carried={held ? "" : undefined} data-pulled={pulled ? "" : undefined}>
-      <button type="button" className="chord-face" aria-pressed={onChoose ? chosen : undefined} aria-label={`${block.name}, ${block.beats} ${block.beats === 1 ? "tiempo" : "tiempos"}, puesto ${number} de ${count}`} aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Shift+ArrowLeft Shift+ArrowRight Delete"
+      <button type="button" className="chord-face" aria-pressed={onChoose ? chosen : undefined} aria-label={`${block.name}, ${block.beats} ${block.beats === 1 ? say("tiempo", "beat") : say("tiempos", "beats")}, ${say("puesto", "place")} ${number} ${say("de", "of")} ${count}`} aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Shift+ArrowLeft Shift+ArrowRight Delete"
         onPointerDown={(e) => { went.current = false; take(e); }} onKeyDown={onKey} onClick={() => { if (!went.current) onChoose?.(); went.current = false; }}>
         <b style={{ "--long": Math.max(...parts.map((p) => p.length)) } as CSSProperties}>{parts.map((p, i) => <i key={i}>{p}</i>)}</b>{block.aside && <span>{block.aside}</span>}
       </button>
-      <span className="chord-end" aria-hidden="true" onPointerDown={stretch} title={`Hasta ${most} tiempos`} />
+      <span className="chord-end" aria-hidden="true" onPointerDown={stretch} title={`${say("Hasta", "Up to")} ${most} ${say("tiempos", "beats")}`} />
     </div>
   );
 }

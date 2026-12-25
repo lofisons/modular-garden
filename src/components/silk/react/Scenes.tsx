@@ -6,6 +6,7 @@ import { FEEL } from "../core/body.ts";
 import { click } from "../core/clock.ts";
 import { useBody, useDrag, usePlace } from "./motion.ts";
 import { clamp, type LiveValue } from "./value.ts";
+import { say } from "../core/words.ts";
 
 export type Scene = { id: string; name: string; /** How long it is once, in bars. */ bars: number; /** How many times it goes round. */ times: number; /** Which of the channels' colours it wears. */ hue?: number };
 export type ScenesProps = {
@@ -108,11 +109,11 @@ function Block({ scene: s, number, count, x, w, held, playing, queued, chosen, m
   const stretch = useDrag<HTMLSpanElement>((e) => pull(e.clientX) as never);
   return (
     <div ref={node} className="scene-of" data-id={s.id} data-playing={playing ? "" : undefined} data-queued={queued ? "" : undefined} data-chosen={chosen ? "" : undefined} data-carried={held ? "" : undefined} style={{ "--hue": `var(--channel-${s.hue ?? 0})` } as CSSProperties}>
-      <button type="button" className="scene-face" aria-current={playing ? "true" : undefined} aria-label={`${s.name}, ${s.bars} ${s.bars === 1 ? "compás" : "compases"}${s.times > 1 ? `, ${s.times} veces` : ""}, puesto ${number} de ${count}${playing ? ", suena" : queued ? ", espera su turno" : ""}`} aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Shift+ArrowLeft Shift+ArrowRight Delete"
+      <button type="button" className="scene-face" aria-current={playing ? "true" : undefined} aria-label={`${s.name}, ${s.bars} ${s.bars === 1 ? say("compás", "bar") : say("compases", "bars")}${s.times > 1 ? `, ${s.times} ${say("veces", "times")}` : ""}, ${say("puesto", "place")} ${number} ${say("de", "of")} ${count}${playing ? say(", suena", ", playing") : queued ? say(", espera su turno", ", waiting its turn") : ""}`} aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Shift+ArrowLeft Shift+ArrowRight Delete"
         onPointerDown={(e) => { went.current = false; take(e); }} onKeyDown={onKey} onClick={() => { if (!went.current) onCue(); went.current = false; }}>
         <i className="scene-done" /><b>{s.name}</b><span>{s.bars * s.times}{s.times > 1 && <em>×{s.times}</em>}</span>
       </button>
-      <span className="scene-end" aria-hidden="true" title={`Hasta ${most} veces`} onPointerDown={stretch} />
+      <span className="scene-end" aria-hidden="true" title={`${say("Hasta", "Up to")} ${most} ${say("veces", "times")}`} onPointerDown={stretch} />
     </div>
   );
 }

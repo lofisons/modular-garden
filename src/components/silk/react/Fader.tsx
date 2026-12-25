@@ -13,6 +13,7 @@ import { Figure } from "./Figure.tsx";
 import { Level } from "./Level.tsx";
 import { useBody, usePlace } from "./motion.ts";
 import { useGesture, type Gesture } from "./value.ts";
+import { say } from "../core/words.ts";
 
 export type CapFinish = "grip" | "bone" | "metal";
 
@@ -28,7 +29,8 @@ export type FaderProps = Gesture<number> & {
   value: number;
   defaultValue?: number;
   taper?: ReturnType<typeof dbTaper>;
-  marks?: number[];
+  /** In its own unit, and what each says when that is not dB. */
+  marks?: readonly (number | readonly [at: number, word: string])[];
   /** The live level of what it sets, beside it. */
   level?: LevelSource;
   /** Both sides of it, for a bus or the master. */
@@ -48,7 +50,7 @@ const MARKS = [3, 0, -5, -10, -20, -60];
 
 export function Fader({ label, value, defaultValue = 0, taper = TAPER, marks = MARKS, level, stereo = false, length = 208, finish = "grip", format = inDb, parse = readDb, figure = true, disabled = false, className, style, ...gesture }: FaderProps) {
   const act = useGesture(gesture);
-  const drawn = useMemo(() => faderMarks(taper, marks), [taper, marks]);
+  const drawn = useMemo(() => faderMarks(taper, marks.map((m) => (typeof m === "number" ? m : m[0]))).map((m, i) => { const own = marks[i]; return typeof own === "number" ? m : { ...m, text: own[1] }; }), [taper, marks]);
   return (
     <F.Root
       className={className ? `strip ${className}` : "strip"}
@@ -73,7 +75,7 @@ export function Fader({ label, value, defaultValue = 0, taper = TAPER, marks = M
             </div>
             {level && (stereo ? <><Level source={level} side={0} /><Level source={level} side={1} /></> : <Level source={level} />)}
           </div>
-          {figure && <Figure label={`${label}, valor`} value={s.value} min={taper.min} max={taper.max} format={format} parse={parse} disabled={disabled} onValue={act.set} />}
+          {figure && <Figure label={`${label}, ${say("valor", "value")}`} value={s.value} min={taper.min} max={taper.max} format={format} parse={parse} disabled={disabled} onValue={act.set} />}
         </>
       )}
     </F.Root>

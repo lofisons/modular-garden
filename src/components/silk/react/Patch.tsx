@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { click, motion, sleep, wake } from "../core/clock.ts";
 import { joins, plug, Rope, unplug, type Cable, type End, type Jack } from "../core/rope.ts";
 import type { Source } from "./Curves.tsx";
+import { say } from "../core/words.ts";
 
 export type SocketKind = "mini" | "jack" | "xlr-in" | "xlr-out" | "din";
 const round = (a: number, r: number, y = 0) => ({ cx: 22 + r * Math.cos((a * Math.PI) / 180), cy: 22 + y + r * Math.sin((a * Math.PI) / 180) });
@@ -121,7 +122,7 @@ export function PatchBay({ label, jacks, value, onValueChange, live, hint, slack
     cord.lift(end, true);
     click(0.5);
     setCarried(fixed);
-    setWord(`Cable en la mano desde ${fixed.label}. Elige una ${fixed.side === "out" ? "entrada" : "salida"}, o Escape para dejarlo.`);
+    setWord(say(`Cable en la mano desde ${fixed.label}. Elige una ${fixed.side === "out" ? "entrada" : "salida"}, o Escape para dejarlo.`, `Cable in hand from ${fixed.label}. Choose an ${fixed.side === "out" ? "input" : "output"}, or Escape to leave it.`));
   };
   const let_go = () => { hand.current = null; mark(null); setCarried(null); for (const n of box.current?.querySelectorAll<HTMLElement>("[data-jack]") ?? []) delete n.dataset.near; };
   /** Plugs it into `j`, or lets it fall. */
@@ -129,7 +130,7 @@ export function PatchBay({ label, jacks, value, onValueChange, live, hint, slack
     const h = hand.current;
     if (!h) return;
     if (j && !joins(h.fixed, j)) {
-      setWord(j.side === h.fixed.side ? `${j.label} también es una ${j.side === "in" ? "entrada" : "salida"}` : `${h.fixed.label} lleva ${h.fixed.kind}; ${j.label} es de ${j.kind}`);
+      setWord(j.side === h.fixed.side ? say(`${j.label} también es una ${j.side === "in" ? "entrada" : "salida"}`, `${j.label} is an ${j.side === "in" ? "input" : "output"} too`) : say(`${h.fixed.label} lleva ${h.fixed.kind}; ${j.label} es de ${j.kind}`, `${h.fixed.label} carries ${h.fixed.kind}; ${j.label} takes ${j.kind}`));
       j = null;
     } else setWord("");
     let all = now.current.value as Cable[];
@@ -144,7 +145,7 @@ export function PatchBay({ label, jacks, value, onValueChange, live, hint, slack
       else if (h.fixed.side === "in") h.cord.remove(); // it takes the colour of the output it came to
       else { cords.current.set(key(c), h.cord); h.cord.rope.hold("b", ...spot(j.id)); h.cord.run(); }
       click(1);
-      setWord(`${find(c.from).label} conectado a ${find(c.to).label}`);
+      setWord(`${find(c.from).label} ${say("conectado a", "connected to")} ${find(c.to).label}`);
     } else { h.cord.fall(); click(0.4); }
     let_go();
     const was = now.current.value;
@@ -195,7 +196,7 @@ export function PatchBay({ label, jacks, value, onValueChange, live, hint, slack
       e.preventDefault();
       if (hand.current) return back();
       const left = now.current.value.filter((c) => c.from !== j.id && c.to !== j.id);
-      if (left.length !== now.current.value.length) { click(0.5); setWord(`${j.label} sin cables`); now.current.onValueChange(left); }
+      if (left.length !== now.current.value.length) { click(0.5); setWord(`${j.label} ${say("sin cables", "without cables")}`); now.current.onValueChange(left); }
     } else if (e.key.startsWith("Arrow")) {
       e.preventDefault();
       const row = [...now.current.jacks].sort((a, b) => (a.side === b.side ? 0 : a.side === "out" ? -1 : 1)), i = row.indexOf(j), side = row.filter((o) => o.side === j.side), other = row.filter((o) => o.side !== j.side);
@@ -208,7 +209,7 @@ export function PatchBay({ label, jacks, value, onValueChange, live, hint, slack
     const joined = value.filter((c) => c.from === j.id || c.to === j.id).map((c) => find(c.from === j.id ? c.to : c.from)?.label), fits = !carried || carried.id === j.id || joins(carried, j);
     return (
       <button key={j.id} type="button" className="jack-of" data-jack={j.id} data-side={j.side} data-dim={fits ? undefined : ""}
-        aria-label={`${j.label}, ${j.side === "out" ? "salida" : "entrada"}${j.kind ? ` ${j.kind}` : ""}, ${joined.length ? `con cable a ${joined.join(" y ")}` : "libre"}`}
+        aria-label={`${j.label}, ${j.side === "out" ? say("salida", "output") : say("entrada", "input")}${j.kind ? ` ${j.kind}` : ""}, ${joined.length ? `${say("con cable a", "connected to")} ${joined.join(say(" y ", " and "))}` : say("libre", "free")}`}
         onPointerDown={(e) => press(e, j)} onKeyDown={(e) => keys(e, j)} onFocus={() => reach(j)}>
         <b>{j.label}</b><Socket kind={j.socket} />
       </button>
@@ -218,7 +219,7 @@ export function PatchBay({ label, jacks, value, onValueChange, live, hint, slack
     <div role="group" aria-label={label} className={className ? `bay ${className}` : "bay"} data-carrying={carried ? "" : undefined} style={style}>
       <p className="over-of"><span className="legend">{label}</span><span className="bay-word" role="status">{word || hint}</span></p>
       <div ref={box} className="jacks">
-        {(["out", "in"] as const).map((side) => <div key={side} className="jack-row" data-side={side} style={{ gridTemplateColumns: `repeat(${jacks.filter((j) => j.side === side).length}, minmax(0, 1fr))` }}><span className="legend" aria-hidden="true">{side === "out" ? "Salen" : "Entran"}</span>{jacks.filter((j) => j.side === side).map(jack)}</div>)}
+        {(["out", "in"] as const).map((side) => <div key={side} className="jack-row" data-side={side} style={{ gridTemplateColumns: `repeat(${jacks.filter((j) => j.side === side).length}, minmax(0, 1fr))` }}><span className="legend" aria-hidden="true">{side === "out" ? say("Salen", "Out") : say("Entran", "In")}</span>{jacks.filter((j) => j.side === side).map(jack)}</div>)}
         <svg ref={art} className="cords" aria-hidden="true" />
       </div>
     </div>
