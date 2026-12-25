@@ -14,7 +14,7 @@ export type Format = "16:9" | "1:1" | "4:5" | "9:16";
 const K = 956 / WIDE;
 export const FORMATS: Record<Format, Sheet> = {
   "16:9": { w: 1920, h: 1080, m: 70, head: 113, rail: 162, title: 74, deck: [70, 220, 1], master: [70, 750, 1], size: [536, 250], machine: [750, 220, 1], a: [{ at: [606, 356], to: 1 }, { at: [750, 220 + IN], to: -1 }], b: [{ at: [750, 220 + OUT], to: -1 }, { at: [606, 876], to: 1 }] },
-  "1:1": { w: 1440, h: 1440, m: 90, head: 104, rail: 150, title: 66, deck: [203, 212, 0.84], master: [685, 212, 0.84], size: [657, 480], machine: [203, 644, 0.94], a: [{ at: [203, 480], to: -1 }, { at: [203, 644 + IN * 0.94], to: -1 }], b: [{ at: [1237, 644 + OUT * 0.94], to: 1 }, { at: [1237, 380], to: 1 }] },
+  "1:1": { w: 1440, h: 1440, m: 159, head: 94, rail: 136, title: 60, deck: [159, 188, 0.65], master: [533, 188, 0.65], size: [1150, 480], machine: [159, 584, 1.02], a: [{ at: [250, 500], to: "down" }, { at: [420, 584], to: "up" }], b: [{ at: [1020, 584], to: "up" }, { at: [1190, 500], to: "down" }] },
   "4:5": { w: 1080, h: 1350, m: 62, head: 106, rail: 154, title: 60, deck: [62, 212, 0.66], master: [438, 212, 0.66], size: [878, 480], machine: [62, 636, K], a: [{ at: [150, 529], to: "down" }, { at: [330, 636], to: "up" }], b: [{ at: [750, 636], to: "up" }, { at: [930, 529], to: "down" }] },
   "9:16": { w: 1080, h: 1920, m: 62, head: 106, rail: 154, title: 60, deck: [62, 212, 0.99], master: [614, 212, 0.99], size: [408, 480], machine: [62, 822, K], tall: true, a: [{ at: [170, 687], to: "down" }, { at: [390, 822], to: "up" }], b: [{ at: [690, 822], to: "up" }, { at: [910, 687], to: "down" }] },
 };
