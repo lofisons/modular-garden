@@ -1127,6 +1127,28 @@ dialog.greenhouse[open] {
     grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
     justify-items: center;
   }
+  .part-of[data-part="harmony"] .reels-row:not(:has(> :nth-child(5))) {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    justify-items: center;
+    gap: 4px;
+  }
+  .part-of[data-part="harmony"] .reels-row > * {
+    max-width: 100%;
+  }
+  .part-of[data-part="harmony"] .legend {
+    letter-spacing: 0;
+  }
+  /* The letters are for a keyboard of letters. */
+  .garden .keys kbd {
+    display: none;
+  }
+  .deck .face {
+    white-space: nowrap;
+  }
+  [data-stage] .deck-main .block .face {
+    padding-inline: 10px;
+  }
   .kinds-of {
     width: 276px;
     margin: 0 auto;
@@ -1320,6 +1342,10 @@ dialog.greenhouse[open] {
   }
   [data-fixed="foot"] .keys-row .face {
     padding: 0 6px;
+    letter-spacing: 0;
+  }
+  [data-stage] .deck-main .block .face {
+    padding-inline: 7px;
     letter-spacing: 0;
   }
 }
