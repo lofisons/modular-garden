@@ -3,6 +3,7 @@ import { Key, Reel } from "../components/silk/react";
 import book from "../lessons.json";
 import translated from "../lessons.en.json";
 import watch from "./watch.json";
+import here from "./here.json";
 import type { Movies } from "../film";
 import type { usePrint } from "../Prints";
 import type { ChooseProps } from "../desktop/Shelf";
@@ -65,6 +66,12 @@ export function Shelf({ colours, choose }: ReturnType<typeof usePrint>) {
 export { Diagram } from "./Diagram";
 /** The web saves pictures. Films belong to the desktop. */
 export const movies: Movies | undefined = undefined;
-const pages = book.map((l) => (l.key === watch.key ? watch : l));
+// The manual is one. here.json puts it in the words of this face, as HERE does
+// in native/app/src/manual.rs.
+const pages = (
+  JSON.parse(
+    here.reduce((all, [from, to]) => all.replace(from, to), JSON.stringify(book)),
+  ) as typeof book
+).map((l) => (l.key === watch.key ? watch : l));
 /** The panel of a lesson keeps its Spanish name, which is its id. */
 export const lessons = () => (language() === "en" ? translated : pages);

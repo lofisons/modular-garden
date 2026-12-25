@@ -1,8 +1,11 @@
-import { html, by, named } from "./face.mjs";
+import { webBook } from "./book.mjs";
+import { desktop, html, by, named } from "./face.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-const lessons = JSON.parse(readFileSync("src/lessons.json", "utf8"));
+const lessons = desktop
+  ? JSON.parse(readFileSync("src/lessons.json", "utf8"))
+  : webBook();
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM,
   args: ["--no-sandbox"],

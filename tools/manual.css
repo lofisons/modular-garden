@@ -19,9 +19,18 @@ body::after {
   -webkit-print-color-adjust: exact;
 }
 .leaf {
-  --ground: #fff8eb;
-  --ink: #2119c4;
-  --line: #bbb2d3;
+  --ground: #fff;
+  --plate: #f4f4f4;
+  --well: #fff;
+  --cap: #fff;
+  --ink: #161616;
+  --soft: #4c4c4c;
+  --edge: #8a8a8a;
+  --hair: #d6d6d6;
+  --line: #d6d6d6;
+  --on: #161616;
+  --tone: #ff6d1f;
+  color: var(--ink);
   width: 148mm;
   height: 209.75mm;
   padding: 9mm 10mm 8.5mm;
@@ -51,15 +60,24 @@ body::after {
   display: flex;
   justify-content: space-between;
 }
+.leaf .lesson .intro {
+  display: block;
+  min-height: 0;
+}
 .leaf .chapter:after {
   content: "モジュラーガーデン";
   font: 400 7.6pt var(--display);
 }
 .leaf .lesson {
+  padding: 0;
+  border: 0;
+  background: none;
+  align-items: stretch;
+  gap: 0;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  font: 10.1pt/1.31 var(--font-heading);
+  font: 10.1pt/1.31 var(--read);
 }
 .leaf .lesson h2,
 .sheet-content h2 {
@@ -75,7 +93,7 @@ body::after {
 }
 .leaf .intro,
 .sheet-content > p {
-  font: 11.15pt/1.32 var(--font-heading);
+  font: 11.15pt/1.32 var(--read);
   margin: 0 0 5px;
 }
 .leaf .lesson dl {
@@ -94,9 +112,19 @@ body::after {
 .leaf dd {
   margin-top: 0;
 }
+.leaf .try ol {
+  display: block;
+  padding-left: 18px;
+  list-style: decimal;
+}
+.leaf .try li {
+  height: auto;
+  background: none;
+}
 .leaf .try {
   padding: 7px 12px 9px;
-  border-width: 1.2px;
+  border: 1.2px solid var(--ink);
+  background: none;
 }
 .leaf .try h3 {
   font-size: 12.7pt;
@@ -127,7 +155,7 @@ body::after {
 }
 .cover {
   justify-content: space-between;
-  background: #f8ebd7;
+  background: #fff;
   padding-bottom: 10mm;
 }
 .cover-head {
@@ -167,7 +195,7 @@ body::after {
   letter-spacing: -0.04em;
 }
 .cover p {
-  font: 11.2pt/1.44 var(--font-heading);
+  font: 11.2pt/1.44 var(--read);
   max-width: 49ch;
   margin: 0;
 }
@@ -181,7 +209,7 @@ body::after {
   border-top: 1px solid var(--line);
   align-items: center;
   height: 32px;
-  font: 590 10.5pt var(--font-heading);
+  font: 590 10.5pt var(--read);
 }
 .toc a span {
   font: 550 8.7pt var(--mono);

@@ -6,16 +6,16 @@
     "intro": "Modular Garden is an instrument for playing an idea and deciding who joins in. All you need to hear it is a browser and a little volume.",
     "items": [
       [
-        "The top bar",
+        "The bar below",
         "**Play** starts the pattern. **Stop** ends it. **Patch** picks a sound and a pattern to begin with. Try **Garden piano**."
       ],
       [
         "Root, scale and BPM",
-        "Root and scale guide the new notes. BPM sets the speed. Type **76** and press Enter to change it."
+        "Root and scale guide the new notes. BPM sets the speed. Slide each wheel to choose. In BPM you can also type **76** and press Enter."
       ],
       [
         "If you get lost",
-        "**Undo** goes back one change. The arrow on its right brings it back. **Esc** cuts the sound. To change the ink, press the color swatch at the foot of the page. **Follow lofisons** returns to the site's theme."
+        "**Undo** goes back one change. The arrow on its right brings it back. **Esc** cuts the sound. To change the colours, press the drop at the top. **Follow lofisons** returns to the site's theme."
       ]
     ],
     "steps": [
@@ -23,7 +23,7 @@
       "Press **Play song**. Listen to the bed of chords on its own and wait two bars for the beat to come in.",
       "Go into **Greenhouse**. Watch the keys light up. Press the picture to hide the controls."
     ],
-    "tip": "The song lasts about 28 seconds. To improvise without it ending, use Play in the top bar."
+    "tip": "The song lasts about 28 seconds. To improvise without it ending, use Play in the bar below."
   },
   {
     "title": "A chord in your hand",
@@ -63,7 +63,7 @@
       ],
       [
         "The take",
-        "**Free** respects your timing. In **Snap**, 1/4 pulls toward beats and 1/16 toward smaller steps. **Snap take** applies the grid. A take holds up to 32 bars."
+        "**Free** respects your timing. In **Quantize chords**, 1/4 pulls toward beats and 1/16 toward smaller steps. **Snap take** applies the grid. A take holds up to 32 bars."
       ],
       [
         "Play it again",
@@ -141,11 +141,11 @@
       ],
       [
         "Pattern",
-        "Choose from 1 to 64 **Steps** and their length. **Rotate** changes direction, **Start** shifts the first step and **Swing** delays every other step. **Record keys** saves what you play on that grid."
+        "Choose from 1 to 64 **Steps** and their length. **Pattern direction** changes which way it goes, **Offset** shifts the first step and **Swing** delays every other step. **Record keys** saves what you play on that grid."
       ],
       [
         "Piano roll",
-        "Tap a space to write. Drag a note to move it, or its right edge to stretch it. The bar below sets its strength. Delete removes the selected note."
+        "Tap a space to write. Drag a note to move it, or its right edge to stretch it. The bars below set the strength. Delete removes the selected note."
       ]
     ],
     "steps": [
@@ -163,7 +163,7 @@
     "items": [
       [
         "Play and write",
-        "Tap a square to add or remove a hit. Hold it to edit it. **Z X C V** and **A S D F** trigger the pads. **Record pads** puts what you play on the grid."
+        "Tap a square to add or remove a hit. Drag it up to accent it. The last one you touch is adjusted in **Step**. **Z X C V** and **A S D F** trigger the pads. **Record pads** puts what you play on the grid."
       ],
       [
         "One hit apart",
@@ -197,13 +197,13 @@
       ],
       [
         "Cables",
-        "VCO A is Lead, VCO B is Pad, SUB is Bass and BEAT is Drums. Choose a source and a target. If the target already has a cable, they swap. Repeat the connection to unplug it. Air always goes through Room."
+        "VCO A is Lead, VCO B is Pad, SUB is Bass and BEAT is Drums. Choose a source and a target. If the target already has a cable, they swap. Take the cable outside to remove it. Air always goes through Room."
       ]
     ],
     "steps": [
       "Press **Play**. Connect **VCO B** to **Filter**. If they are already joined, leave them so.",
       "Lower **Cutoff** and raise **Res** a little. The chord gets darker and the edge of the filter stands out.",
-      "Try **Echo**, **Room** and **Direct**. On the wheel, click a note to raise it, or Shift and click to lower it."
+      "Try **Echo**, **Room** and **Direct**. On the wheel, drag a note outwards to raise it, or towards the middle to lower it."
     ],
     "tip": "If a voice disappears, look for a loose cable. Connect its output to Direct and check its level in Garden."
   },
@@ -271,7 +271,7 @@
       ],
       [
         "Put it in order",
-        "**Save scene** adds the current state to the song. Change its name, bars and repeats. The arrows change the order. **Update** replaces the snapshot with what you have now."
+        "**Save scene** adds the current state to the song. Change its name, bars and repeats. Drag the blocks to change the order. **Update** replaces the snapshot with what you have now."
       ],
       [
         "Live",
@@ -358,7 +358,7 @@
     ],
     "steps": [
       "Open **Session → Café al sol** and go into **Greenhouse**.",
-      "Choose **16:9**. In **Palettes** open **Dark** and tap **lofisons**. Press **Play song** and, when the beat comes in, **↓ PNG**.",
+      "Choose **16:9**. In **Palettes** tap **lofisons dark**. Press **Play song** and, when the beat comes in, **↓ PNG**.",
       "Look for the file in your downloads. Then try it with a session of your own and another palette."
     ],
     "tip": "On a phone, 9:16 fills the screen. Light helps if the drawing runs slowly."

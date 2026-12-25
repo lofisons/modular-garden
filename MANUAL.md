@@ -27,17 +27,17 @@ Empieza con **Sesión → Café al sol → Tocar canción**. Si prefieres tocar 
 
 *Sesión* · Modular Garden es un instrumento para tocar una idea y decidir quién la acompaña. Para escucharlo solo necesitas un navegador y algo de volumen.
 
-**La barra de arriba**
+**La barra de abajo**
 
 **Tocar** pone en marcha el patrón. **Detener** lo para. **Patch** elige un sonido y un patrón de partida. Prueba **Piano de jardín**.
 
 **Raíz, escala y BPM**
 
-La raíz y la escala orientan las notas nuevas. Los BPM marcan la velocidad. Escribe **76** y pulsa Intro para cambiarla.
+La raíz y la escala orientan las notas nuevas. Los BPM marcan la velocidad. Desliza cada rueda para elegir. En BPM también puedes escribir **76** y pulsar Intro.
 
 **Si te pierdes**
 
-**Deshacer** vuelve un cambio atrás. La flecha a la derecha lo recupera. Con **Esc** puedes cortar el sonido. Para cambiar la tinta pulsa la muestra de color al pie. **Seguir a lofisons** recupera el tema del sitio.
+**Deshacer** vuelve un cambio atrás. La flecha a la derecha lo recupera. Con **Esc** puedes cortar el sonido. Para cambiar los colores pulsa la gota de arriba. **Seguir a lofisons** recupera el tema del sitio.
 
 ### Pruébalo
 
@@ -45,7 +45,7 @@ La raíz y la escala orientan las notas nuevas. Los BPM marcan la velocidad. Esc
 2. Pulsa **Tocar canción**. Escucha el colchón de acordes solo y espera dos compases a que entre el ritmo.
 3. Entra en **Invernadero**. Mira cómo se encienden las teclas. Pulsa la ilustración para esconder los controles.
 
-> La canción dura unos 28 segundos. Si quieres improvisar sin que termine, usa Tocar en la barra superior.
+> La canción dura unos 28 segundos. Si quieres improvisar sin que termine, usa Tocar en la barra de abajo.
 
 <a id="bloom"></a>
 
@@ -85,7 +85,7 @@ Activa **Bajo** y cambia su octava con **Oct. bajo**. Con un acorde sostenido, *
 
 **La toma**
 
-**Libre** respeta tu tiempo. En **Ajuste**, 1/4 acerca a pulsos y 1/16 a pasos más pequeños. **Ajustar toma** aplica la rejilla. Admite hasta 32 compases.
+**Libre** respeta tu tiempo. En **Cuantizar acordes**, 1/4 acerca a pulsos y 1/16 a pasos más pequeños. **Ajustar toma** aplica la rejilla. Admite hasta 32 compases.
 
 **Volver a tocar**
 
@@ -163,11 +163,11 @@ El deslizador cambia el nivel. La columna a su lado mide la señal. **Pan** la m
 
 **Patrón**
 
-Elige de 1 a 64 **Pasos** y su duración. **Giro** cambia la dirección, **Inicio** desplaza el primer paso y **Swing** retrasa los pasos alternos. **Grabar teclas** guarda tu interpretación en esa rejilla.
+Elige de 1 a 64 **Pasos** y su duración. **Dirección del patrón** cambia el sentido, **Desplazamiento** mueve el primer paso y **Swing** retrasa los pasos alternos. **Grabar teclas** guarda tu interpretación en esa rejilla.
 
 **Piano roll**
 
-Toca un espacio para escribir. Arrastra una nota para moverla o su borde derecho para alargarla. La barra inferior ajusta la fuerza. Supr elimina la elegida.
+Toca un espacio para escribir. Arrastra una nota para moverla o su borde derecho para alargarla. Las barras de abajo ajustan la fuerza. Supr elimina la elegida.
 
 ### Pruébalo
 
@@ -185,7 +185,7 @@ Toca un espacio para escribir. Arrastra una nota para moverla o su borde derecho
 
 **Tocar y escribir**
 
-Toca un cuadro para poner o quitar un golpe. Mantenlo presionado para editarlo. **Z X C V** y **A S D F** disparan los pads. **Grabar pads** coloca lo que tocas en la rejilla.
+Toca un cuadro para poner o quitar un golpe. Arrástralo hacia arriba para acentuarlo. El último que tocas se ajusta en **Paso**. **Z X C V** y **A S D F** disparan los pads. **Grabar pads** coloca lo que tocas en la rejilla.
 
 **Un golpe distinto**
 
@@ -219,13 +219,13 @@ Mueve los cuadrados. **A** da tiempo a la entrada. **D** baja desde el pico. **S
 
 **Cables**
 
-VCO A es Lead, VCO B es Pad, SUB es Bajo y BEAT es Drums. Elige fuente y destino. Si el destino ya tiene cable, se intercambian. Repite la conexión para soltarla. Aire siempre pasa por Sala.
+VCO A es Lead, VCO B es Pad, SUB es Bajo y BEAT es Drums. Elige fuente y destino. Si el destino ya tiene cable, se intercambian. Lleva el cable fuera para quitarlo. Aire siempre pasa por Sala.
 
 ### Pruébalo
 
 1. Pulsa **Tocar**. Conecta **VCO B** a **Filtro**. Si ya están unidos, déjalos así.
 2. Baja **Corte** y sube un poco **Res**. El acorde se oirá más oscuro y el borde del filtro resaltará.
-3. Prueba **Eco**, **Sala** y **Directo**. En la rueda, pulsa una nota para subirla o Mayús y clic para bajarla.
+3. Prueba **Eco**, **Sala** y **Directo**. En la rueda, arrastra una nota hacia fuera para subirla o hacia el centro para bajarla.
 
 > Si una voz desaparece, busca un cable suelto. Conecta su salida a Directo y revisa el nivel en Jardín.
 
@@ -293,7 +293,7 @@ La biblioteca conserva la sesión anterior al abrir otra. **Guardar copia** aña
 
 **Ordena**
 
-**Guardar escena** añade el estado actual a la canción. Cambia nombre, compases y repeticiones. Las flechas cambian el orden. **Actualizar** sustituye la foto por lo que tienes ahora.
+**Guardar escena** añade el estado actual a la canción. Cambia nombre, compases y repeticiones. Arrastra los bloques para cambiar el orden. **Actualizar** sustituye la foto por lo que tienes ahora.
 
 **En directo**
 
@@ -380,7 +380,7 @@ Usa **Pantalla completa**. Pulsa la ilustración para mostrar u ocultar la barra
 ### Pruébalo
 
 1. Abre **Sesión → Café al sol** y entra a **Invernadero**.
-2. Elige **16:9**. En **Paletas** abre **Oscuras** y toca **lofisons**. Pulsa **Tocar canción** y, cuando entre el ritmo, **↓ PNG**.
+2. Elige **16:9**. En **Paletas** toca **lofisons oscuro**. Pulsa **Tocar canción** y, cuando entre el ritmo, **↓ PNG**.
 3. Busca el archivo en tus descargas. Prueba después con una sesión tuya y otra paleta.
 
 > En un teléfono, 9:16 llena la pantalla. Ligero ayuda si el dibujo va lento.

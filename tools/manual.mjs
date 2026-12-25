@@ -1,13 +1,10 @@
-import "./face.mjs";
+import { webBook } from "./book.mjs";
+import { named } from "./face.mjs";
 import { chromium } from "playwright";
 import { readFileSync, writeFileSync } from "node:fs";
 import assert from "node:assert/strict";
 const read = (path) => readFileSync(path, "utf8");
-// The web has its own page for Greenhouse, without films.
-const watch = JSON.parse(read("src/web/watch.json"));
-const lessons = JSON.parse(read("src/lessons.json")).map((l) =>
-  l.key === watch.key ? watch : l,
-);
+const lessons = webBook();
 const version = JSON.parse(read("package.json")).version;
 const pad = (n) => String(n).padStart(2, "0");
 const markdown = [
@@ -47,7 +44,12 @@ try {
     r.fulfill({ path: "dist/Modular-Garden.html", contentType: "text/html" }),
   );
   await p.goto("http://localhost/");
-  const click = (name) => p.getByRole("button", { name, exact: true }).click();
+  const watching = p.getByRole("dialog", { name: "Invernadero" });
+  const click = async (name) =>
+    ((await watching.count()) ? watching : p)
+      .getByRole("button", { name: named(name), exact: true })
+      .last()
+      .click();
   await click("Manual");
   const all = [];
   for (let i = 0; i < lessons.length; i++) {
@@ -73,7 +75,7 @@ try {
   await p.getByLabel("Tema del manual").selectOption("6");
   await p.screenshot({ path: "dist/manual-mobile.png" });
   await click("Ir a Ritmo");
-  await p.locator(".rhythm").waitFor();
+  await p.locator('[data-page="rhythm"]').waitFor();
   assert.deepEqual(errors, []);
   const folio = (n) =>
     '<div class="folio"><a href="#index">Modular Garden / índice</a><span>' +
@@ -110,7 +112,7 @@ try {
       "</div>",
     ...all.map(
       (body, i) =>
-        '<div class="leaf" id="' +
+        '<div class="leaf guidePage" id="' +
         lessons[i].key +
         '">' +
         body +
@@ -120,13 +122,16 @@ try {
   ].join("");
   // Separate printing document. Keep only the app's bundled font faces and page styles.
   const styles = await p.locator("style").allTextContents();
+  const colours = await p.locator("html").getAttribute("style");
   const print = await browser.newPage();
   await print.emulateMedia({ media: "print" });
   await print.setContent(
-    '<!doctype html><html lang="es" class="light"><head><meta charset="utf-8"><title>Modular Garden · Manual para tocar</title><style>' +
+    '<!doctype html><html lang="es" style=\'' +
+      (colours ?? "").replaceAll("'", '"') +
+      '\'><head><meta charset="utf-8"><title>Modular Garden · Manual para tocar</title><style>' +
       styles.join("\n") +
       read("tools/manual.css") +
-      "</style></head><body>" +
+      '</style></head><body class="silk">' +
       html +
       "</body></html>",
   );
