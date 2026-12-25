@@ -4,7 +4,7 @@
 
 La cara web se dibuja ahora con Silk, el sistema de diseño que une la impresión de lofisounds con el tacto de Kinu. El sonido y el formato `.garden` no cambian. La cara de escritorio sigue en Kinu.
 
-- Empieza en **Plata**, un negro neutro con acento naranja. La gota de arriba abre los **Colores**, con cuarenta paletas, siete acentos, tu propia mezcla y un grano de papel opcional.
+- Empieza en **Plata**, un negro neutro con acento naranja. La gota de arriba abre los **Colores**, con treinta y seis paletas, siete acentos, tu propia mezcla y un grano de papel opcional.
 - BPM, raíz, escala y las demás listas cortas son ruedas que se deslizan. También se escriben.
 - En el teléfono cada página se divide en partes con sus pestañas. Las teclas y el transporte quedan siempre a la vista.
 - **Enfocar** deja solo los acordes y las teclas, también con el teléfono acostado.
