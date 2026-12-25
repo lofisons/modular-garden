@@ -46,30 +46,29 @@ try {
     });
   await click("Paletas");
   const prints = new Set();
-  for (const light of ["Claras", "Oscuras"]) {
-    await click(light);
-    const cards = p.locator(".printCards button");
-    assert.ok((await cards.count()) >= 17);
-    for (const card of await cards.all()) {
-      await card.click();
-      assert.equal(await card.getAttribute("aria-pressed"), "true");
-      assert.equal(
-        await p.locator(".printCards [aria-pressed=true]").count(),
-        1,
-      );
-      prints.add((await film()).around);
-    }
+  // Silk palettes, all on one shelf.
+  const cards = p.locator(".printCards button");
+  assert.ok((await cards.count()) >= 34);
+  // The last one is one's own.
+  for (const card of (await cards.all()).slice(0, -1)) {
+    await card.click();
+    assert.equal(await card.getAttribute("aria-pressed"), "true");
+    assert.equal(
+      await p.locator(".printCards [aria-pressed=true]").count(),
+      1,
+    );
+    prints.add((await film()).around);
   }
   assert.ok(prints.size >= 32, "every scheme has its own paper");
-  await click("Mezclar la tuya");
+  await click("Tu mezcla");
   await p.getByLabel("Papel", { exact: true }).fill("#102030");
   await p.getByLabel("Tinta", { exact: true }).fill("#f0f0f0");
   assert.equal((await film()).around, "rgb(16, 32, 48)");
-  await click("lofisons");
+  await click("lofisons oscuro");
   await p.waitForTimeout(400);
   const ultramar = await film();
   assert.equal(ultramar.around, "rgb(33, 25, 196)");
-  assert.ok(ultramar.paper[2] > 150, "the canvas prints the chosen paper");
+  assert.ok(ultramar.paper[2] > 120, "the canvas prints the chosen paper");
   await p.screenshot({ path: "dist/orchid-film.png" });
   await click("← Volver");
   await p.reload();

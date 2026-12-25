@@ -28,7 +28,7 @@ const spin = (scope, label) =>
 export async function pick(scope, label, value, word = value) {
   if (desktop)
     return scope
-      .getByLabel(label, { exact: true })
+      .getByRole("combobox", { name: label, exact: true })
       .first()
       .selectOption(typeof value === "string" ? value : { ...value });
   const page = scope.page?.() ?? scope;

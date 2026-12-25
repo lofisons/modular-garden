@@ -29,6 +29,8 @@ for (const name of scripts) {
   console.log("\n• " + name);
   execFileSync(process.execPath, [file], {
     stdio: "inherit",
+    // What is served is the web edition, whoever asks.
+    env: { ...process.env, ...(name === "recovery" && { FACE: "" }) },
   });
   if (name === "cut" && process.env.LONG) {
     for (const mode of ["FALLBACK", "DROP"]) {

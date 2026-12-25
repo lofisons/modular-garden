@@ -27,12 +27,12 @@ try {
       .getByRole("button", { name: named(name), exact: true })
       .first()
       .click();
-  const colour = async (light, name) => {
-    if (!desktop)
-      return root.getByRole("radio", { name: new RegExp(`^${name}( ${light})?$`) }).click();
-    await click(light === "claro" ? "Claras" : "Oscuras");
-    await click(`${name} ${light}`);
-  };
+  const colour = (light, name) =>
+    root
+      .getByRole(by("radio", "button"), {
+        name: new RegExp(`^${name}( ${light})?$`),
+      })
+      .click();
   const size = by("Tamaño de imagen", "Tamaño de imagen y vídeo");
   await click("Sesión");
   await click("Café al sol");
