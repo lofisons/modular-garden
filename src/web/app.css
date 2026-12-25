@@ -1076,13 +1076,14 @@ dialog.greenhouse[open] {
     grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
     justify-items: center;
   }
-  .kind-of {
-    --h: 62px;
+  .kinds-of {
+    width: 276px;
+    margin: 0 auto;
   }
   .sequence-of {
     width: min(100%, 272px);
   }
-  .strips .fader .marks {
+  .strips .fader .mark {
     display: none;
   }
   .readout {
