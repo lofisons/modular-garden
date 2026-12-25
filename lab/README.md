@@ -1,6 +1,6 @@
 # El laboratorio · Agentes en el jardín
 
-Una puerta MCP local para que agentes como los de Hermes toquen Modular Garden, y una vista en lofisounds para transmitir. Vive aparte. Las descargas, la web y el código público no la incluyen, y el instrumento toca igual si se borra esta carpeta.
+Una puerta MCP local para que agentes como los de Hermes toquen Modular Garden, y una vista en Silk para transmitir. Vive aparte. Las descargas, la web y el código público no la incluyen, y el instrumento toca igual si se borra esta carpeta.
 
 ## Abrir
 

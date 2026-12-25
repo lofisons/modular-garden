@@ -38,7 +38,7 @@ El instrumento habla español e inglés. Empieza en el idioma de tu navegador y 
 | [Panel de sonido](MANUAL.md#sound) | Elegir timbres, mover el contorno de volumen y conectar las fuentes al filtro, el eco, la sala o la salida directa. |
 | [Cultivo](MANUAL.md#growth) | Guardar la parte que te gusta y variar las demás. Conectar una modulación o grabar con el dedo un recorrido de filtro y eco. |
 | [Sesión](MANUAL.md#session) | Guardar semillas, combinar escenas, lanzar cambios a tiempo y recuperar el audio o las notas recientes. |
-| [Invernadero](MANUAL.md#watch) | Ver la interpretación en tres formatos, con las paletas de lofisounds o tu propia mezcla, y guardar una imagen. |
+| [Invernadero](MANUAL.md#watch) | Ver la interpretación en tres formatos, con todas las paletas de Silk o tu propia mezcla, y guardar una imagen. |
 
 **Manual** deja una pista en tus manos. **Loop** repite lo que grabaste. **Follow** escucha la armonía compartida. **Grow** varía la frase según la semilla y tus límites. **Arp** en Lead recorre las notas del acorde. Una pista con tu propio patrón mantiene las notas que escribiste.
 
@@ -69,7 +69,7 @@ pnpm dev
 | Comando | Resultado |
 | --- | --- |
 | `pnpm test` | Pruebas de música, proyectos, MIDI, reloj, mezcla y límites de reproducción. |
-| `pnpm test:ui` | Geometría y comportamiento de los componentes de lofisounds. |
+| `pnpm test:ui` | Geometría, teclas y paletas heredadas de lofisounds. |
 | `pnpm build` | Compila TypeScript y crea `dist/Modular-Garden.html` con sus fuentes integradas. |
 | `pnpm build:web` | Genera `web-dist/` con rutas relativas, licencias, manifiesto y caché para volver sin conexión. Sirve esa carpeta completa por HTTPS, con barra final en la ruta. |
 | `pnpm build:desktop` | Crea `dist-desktop/Modular-Garden-Desktop.html`, el mismo instrumento en Kinu. Es la referencia para la aplicación de escritorio y el plugin. `pnpm test:desktop` lo prueba en Chromium. |
@@ -93,6 +93,6 @@ Antes de añadir una función, probémosla tocando. Si no mejora ninguna de las 
 
 [Historial de la edición web](CHANGELOG.md) · [Licencia MIT](LICENSE) · lofisons
 
-Los componentes de lofisounds incluyen primitivas de Audio UI bajo su [licencia MIT](src/components/lofisounds/primitives/LICENSE-audio-ui.txt). Los trazos de [Remix Icon 4.8.0](https://www.npmjs.com/package/remixicon/v/4.8.0) se incluyen con [Apache 2.0](src/components/lofisounds/core/LICENSE-remixicon.txt). Las fuentes y demás dependencias mantienen sus propias licencias, incluidas en `NOTICES.txt` en las dos distribuciones.
+La cara web usa [Silk](docs/silk.md), el sistema de diseño de lofisons. Sus controles incluyen primitivas de Audio UI bajo su [licencia MIT](src/components/lofisounds/primitives/LICENSE-audio-ui.txt). Las fuentes y demás dependencias mantienen sus propias licencias, incluidas en `NOTICES.txt` en las dos distribuciones.
 
 La cara de escritorio usa [Kinu](docs/kinu.md), el sistema de diseño de lofisons. El paquete va incluido en `vendor/` con [su aviso](vendor/LICENSE-kinu.txt) y no forma parte de la licencia MIT.

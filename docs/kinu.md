@@ -6,9 +6,9 @@ La aplicación de escritorio y el plugin usan Kinu 0.3.1, el sistema de diseño 
 
 | Quién está delante | Diseño | Dónde |
 | --- | --- | --- |
-| Una persona que toca en la web | lofisounds | `src/web/` |
+| Una persona que toca en la web | [Silk](silk.md) | `src/web/` |
 | Una persona que toca en el escritorio o en el plugin | Kinu, con el acabado Plata de entrada | `src/desktop/` |
-| Un público: vídeos, imágenes y directos | lofisounds, con todas sus paletas | El lienzo de Invernadero, `src/printRoom.ts` |
+| Un público: vídeos, imágenes y directos | Silk, con todas sus paletas | El lienzo de Invernadero, `src/stage.ts` |
 
 Cada elección se guarda por separado, `mg-ink` en la web, `mg-kinu` en el escritorio y `mg-print` en Invernadero. `pnpm build:desktop` y `pnpm test:desktop` construyen y prueban la cara de Kinu. `vite.config.ts` decide con `#face` qué controles usan las piezas compartidas. Un acabado de Kinu nunca cambia una grabación.
 
@@ -22,7 +22,7 @@ Cada elección se guarda por separado, `mg-ink` en la web, `mg-kinu` en el escri
 | `src/desktop/pads.css` | Pads de `tacto`, con asiento, luz engastada y resplandor interior. Niebla en Plata y Frosted, Arcilla en Orchid. |
 | `src/desktop/garden.css`, `screens.css`, `stage.css`, `manual.css` | Marco de la app, pantallas, modo Enfocar y manual. |
 | `src/Prints.tsx`, `src/print.css` | Paletas de Invernadero. |
-| `src/components/lofisounds/core/` | Paletas y geometría de lofisounds. Las usan la web e Invernadero en las dos caras. |
+| `src/components/silk/` | Paletas, escenas y controles de Silk. Los usa la web, y sus escenas y paletas Invernadero en las dos caras. |
 
 ## Qué pieza se usa
 

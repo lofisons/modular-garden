@@ -17,7 +17,7 @@ import { Player } from "./player";
 import { carolBook, carols, round } from "./carols";
 import { dress } from "./Prints";
 
-/* The session behind both faces: the web in lofisounds (web/) and the desktop
+/* The session behind both faces: the web in Silk (web/) and the desktop
    in Kinu (desktop/). Each face only draws it. */
 
 export const views = [

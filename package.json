@@ -21,9 +21,6 @@
     "test:ui": "node --test src/components/lofisounds/core/*.test.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/geist": "5.3.0",
-    "@fontsource-variable/geist-mono": "5.3.0",
-    "@fontsource/dela-gothic-one": "5.3.1",
     "@lofisons/kinu": "file:vendor/lofisons-kinu-0.3.1.tgz",
     "@ui-sdk/core": "0.1.0-beta.17",
     "@ui-sdk/react": "0.1.0-beta.17",
