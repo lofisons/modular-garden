@@ -21,7 +21,9 @@ import {
   createReporter,
   definePrimitive,
   flag,
+  type Touch,
   VISUALLY_HIDDEN,
+  wheelIsFor,
 } from "../primitive";
 
 /** How a drag turns a knob: up and down, around its centre, or by the turns of the pointer. */
@@ -66,7 +68,19 @@ const POSITION_STEP = 0.01;
 /** On a scale that is not linear, a large step moves this share of the travel. */
 const LARGE_POSITION_STEP = 0.1;
 
+/** How a knob answers a hand, when an app wants it otherwise. */
+export interface KnobTouch extends Touch {
+  /** How far past its ends the hand may pull it, in shares of the travel. @default 0 */
+  over?: number;
+  /** Pointer travel, in px, for the whole range. @default 150 */
+  range?: number;
+  /** How much moving sideways counts, beside moving up. @default 0 */
+  sideways?: number;
+}
+
 export interface KnobPrimitiveOptions {
+  /** The knob's touch, when it is not the usual one. */
+  touch?: KnobTouch;
   /** Value the indicator arc grows from, such as `0` on a -1 to 1 pan. Defaults to `min`. */
   anchor?: number;
   /** Uncontrolled starting value, and what a reset returns to; defaults to the middle of the travel. */
@@ -113,6 +127,9 @@ export interface KnobState {
   name: string | undefined;
   scale: NumberScale;
   step: number;
+  touch: KnobTouch | undefined;
+  /** Where the hand has the knob between two steps, 0..1; null when it is not held or has no touch of its own. */
+  travel: number | null;
   /** The value the app holds, or the knob's own. */
   value: number;
 }
@@ -273,6 +290,7 @@ interface Gesture {
   /** Whether the gesture changed the value at least once; if so its end commits, even back on the start value. */
   changed: boolean;
   lastAngle: number;
+  lastX: number;
   lastY: number;
   /** Farthest distance from the press point, in px. */
   maxDistance: number;
@@ -285,10 +303,15 @@ interface Gesture {
 
 /** The value a gesture has turned the knob to, after one pointer move. */
 function turn(state: KnobState, gesture: Gesture, event: PointerEvent) {
-  const speed = event.shiftKey ? FINE_DRAG : 1;
+  const { touch } = state;
+  const speed = event.shiftKey ? (touch?.fine ?? FINE_DRAG) : 1;
   if (state.dragMode === "vertical") {
+    const moved =
+      gesture.lastY -
+      event.clientY +
+      (event.clientX - gesture.lastX) * (touch?.sideways ?? 0);
     gesture.position +=
-      ((gesture.lastY - event.clientY) / VERTICAL_DRAG_RANGE_PX) * speed;
+      (moved / (touch?.range ?? VERTICAL_DRAG_RANGE_PX)) * speed;
   } else {
     const { rect } = gesture;
     const angle = pointerAngle(event.clientX, event.clientY, rect);
@@ -313,7 +336,21 @@ function turn(state: KnobState, gesture: Gesture, event: PointerEvent) {
     }
     gesture.lastAngle = angle;
   }
+  gesture.lastX = event.clientX;
   gesture.lastY = event.clientY;
+  if (touch) {
+    const over = touch.over ?? 0;
+    gesture.position = clamp(gesture.position, -over, 1 + over);
+    if (touch.detent) {
+      const { value, width } = touch.detent;
+      if (
+        Math.abs(gesture.position - fractionOf(value, state, state.scale)) <=
+        width
+      ) {
+        return value;
+      }
+    }
+  }
   return valueAt(clamp(gesture.position, 0, 1), state, state.scale);
 }
 
@@ -330,6 +367,8 @@ export interface KnobPublicState {
   percent: number;
   /** Where the travel is drawn from, 0..1 (0 without an anchor). */
   anchorPercent: number;
+  /** Where the hand has it between two steps, 0..1, for a knob with a `touch`; else null. */
+  travel: number | null;
 }
 
 /** What the arcs read: the knob's state and the `d` of their path. */
@@ -349,6 +388,7 @@ const publicState = (state: KnobState): KnobPublicState => {
     value: view.value,
     percent: view.percent,
     anchorPercent: view.anchorPercent,
+    travel: state.travel ?? null,
   };
 };
 
@@ -453,6 +493,7 @@ function stateOf(options: KnobPrimitiveOptions) {
     name: options.name,
     scale: options.scale ?? "linear",
     step: options.step ?? 1,
+    touch: options.touch,
   } satisfies Partial<KnobState>;
 }
 
@@ -469,13 +510,13 @@ export const knob: KnobPrimitive = definePrimitive({
     /** Ends a gesture: a tap that moved little and changed nothing is a tap, and a second one soon after resets. */
     const finish = (end: PointerEvent, ended: Gesture, allowTap: boolean) => {
       const turned = displayed(state());
-      context.store.set({ dragging: false, draft: null } as never);
+      context.store.set({ dragging: false, draft: null, travel: null } as never);
       // a tap moved little and changed nothing: a small turn is still a turn, and is committed
       if (allowTap && !ended.changed && ended.maxDistance <= TAP_MAX_MOVE_PX) {
         const now = performance.now();
         const isDoubleTap = now - lastTapAt <= DOUBLE_TAP_MAX_MS;
         lastTapAt = isDoubleTap ? 0 : now;
-        if (isDoubleTap) {
+        if (isDoubleTap && state().touch?.reset !== false) {
           setAtOnce(resetValue(state()), "reset", end);
         }
         return;
@@ -530,6 +571,7 @@ export const knob: KnobPrimitive = definePrimitive({
         const started: Gesture = {
           changed: false,
           lastAngle: pointerAngle(event.clientX, event.clientY, rect),
+          lastX: event.clientX,
           lastY: event.clientY,
           maxDistance: 0,
           position: fractionOf(displayed(current), current, current.scale),
@@ -537,12 +579,17 @@ export const knob: KnobPrimitive = definePrimitive({
           startX: event.clientX,
           startY: event.clientY,
         };
+        if (current.touch) {
+          control
+            .querySelector<HTMLInputElement>('input[type="range"]')
+            ?.focus({ preventScroll: true });
+        }
         context.store.set({ dragging: true } as never);
         gestures.start(control, event, started, {
           onEnd: (end, ended, canceled, escaped) => {
             if (escaped) {
               // Escape: the knob goes back to where the press found it
-              context.store.set({ dragging: false, draft: null } as never);
+              context.store.set({ dragging: false, draft: null, travel: null } as never);
               if (ended.changed) {
                 setAtOnce(from, "drag", end);
               }
@@ -564,6 +611,9 @@ export const knob: KnobPrimitive = definePrimitive({
               started.changed = true;
               context.store.set({ draft: next } as never);
             }
+            if (now.touch) {
+              context.store.set({ travel: started.position } as never);
+            }
           },
         });
       },
@@ -584,7 +634,12 @@ export const knob: KnobPrimitive = definePrimitive({
       wheel: (element: HTMLElement) => {
         const handle = (event: WheelEvent) => {
           const current = state();
-          if (current.disabled || event.ctrlKey || event.metaKey) {
+          if (
+            current.disabled ||
+            event.ctrlKey ||
+            event.metaKey ||
+            !wheelIsFor(current.touch, element)
+          ) {
             return;
           }
           event.preventDefault();
@@ -625,6 +680,7 @@ export const knob: KnobPrimitive = definePrimitive({
     onValueCommitted: "callback",
     scale: "value",
     step: "number",
+    touch: "value",
     value: "number",
   },
   slots: (slot) => ({
@@ -766,6 +822,7 @@ export const knob: KnobPrimitive = definePrimitive({
       draft: null,
       dragging: false,
       labelled: false,
+      travel: null,
       value: 0,
     } satisfies KnobState;
     return {

@@ -27,6 +27,27 @@ export interface ChangeDetails {
   source?: string;
 }
 
+/**
+ * A touch of the app's own. Left out, every part behaves as it always has;
+ * given, even empty, the press takes the focus and the drag tells how far the
+ * hand has gone between two steps (`travel` in the public state).
+ */
+export interface Touch {
+  /** The travel stops at `value` while the hand is this near it, in shares of the travel. */
+  detent?: { value: number; width: number };
+  /** How much of the hand's movement counts with Shift. */
+  fine?: number;
+  /** Whether two quick taps go back to the default. @default true */
+  reset?: boolean;
+  /** `"focus"`: the wheel turns it only once it has been chosen, so the page still scrolls. */
+  wheel?: "always" | "focus";
+}
+
+/** Whether a wheel over `element` is for it. */
+export const wheelIsFor = (touch: Touch | undefined, element: HTMLElement) =>
+  touch?.wheel !== "focus" ||
+  element.contains(element.ownerDocument.activeElement);
+
 /** What a commit reports to `onValueCommitted`, beside the value. */
 export interface CommitDetails {
   event?: Event;

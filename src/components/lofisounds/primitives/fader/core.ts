@@ -22,7 +22,9 @@ import {
   definePrimitive,
   flag,
   measuredBox,
+  type Touch,
   VISUALLY_HIDDEN,
+  wheelIsFor,
 } from "../primitive";
 
 export type { ChangeDetails, CommitDetails } from "../primitive";
@@ -64,6 +66,8 @@ export interface FaderPrimitiveOptions {
   step?: number;
   /** How the value maps onto the travel: "linear", "log", or a taper of your own (lofisounds: a fader in dB). Keys still step in the value's own unit. */
   scale?: NumberScale;
+  /** The fader's touch, when it is not the usual one. */
+  touch?: Touch;
   /** The controlled value; leave it out for the fader to hold its own. */
   value?: number;
 }
@@ -86,6 +90,9 @@ export interface FaderState {
   orientation: FaderOrientation;
   step: number;
   scale: NumberScale;
+  touch: Touch | undefined;
+  /** Where the hand has the thumb between two steps, 0..1; null when it is not held or has no touch of its own. */
+  travel: number | null;
   /** The value the app holds, or the fader's own. */
   value: number;
 }
@@ -170,8 +177,8 @@ function isRtl(element: Element) {
   return view ? view.getComputedStyle(element).direction === "rtl" : false;
 }
 
-/** The value under a point of the control, on the grid, from its box and direction as the gesture measured them. */
-function valueUnder(
+/** The share of the travel under a point of the control, from its box and direction as the gesture measured them. */
+function shareUnder(
   state: FaderState,
   box: DOMRect,
   rtl: boolean,
@@ -185,10 +192,20 @@ function valueUnder(
   if (!vertical && rtl) {
     share = 1 - share;
   }
-  return onGrid(
-    state,
-    valueAt(clamp(share, 0, 1), state, state.scale)
-  );
+  return clamp(share, 0, 1);
+}
+
+/** The value at a share of the travel, on the grid, held by the detent if there is one. */
+function valueOf(state: FaderState, share: number) {
+  const detent = state.touch?.detent;
+  if (
+    detent &&
+    Math.abs(share - fractionOf(detent.value, state, state.scale)) <=
+      detent.width
+  ) {
+    return detent.value;
+  }
+  return onGrid(state, valueAt(share, state, state.scale));
 }
 
 /** What the parts of a fader read: its state, drawn. */
@@ -202,6 +219,8 @@ export interface FaderPublicState {
   value: number;
   /** Where the value sits on the travel, 0..1, on the fader's scale. */
   share: number;
+  /** Where the hand has it between two steps, 0..1, for a fader with a `touch`; else null. */
+  travel: number | null;
 }
 
 const publicState = (state: FaderState): FaderPublicState => {
@@ -215,6 +234,7 @@ const publicState = (state: FaderState): FaderPublicState => {
     orientation: view.orientation,
     value: view.value,
     share: view.share / 100,
+    travel: state.travel ?? null,
   };
 };
 
@@ -320,6 +340,7 @@ function stateOf(options: FaderPrimitiveOptions) {
     orientation: options.orientation ?? "vertical",
     step: options.step ?? 1,
     scale: options.scale ?? "linear",
+    touch: options.touch,
   } satisfies Partial<FaderState>;
 }
 
@@ -390,18 +411,22 @@ export const fader: FaderPrimitive = definePrimitive({
             context.store.set({ draft: next } as never);
           }
         };
+        const goTo = (x: number, y: number, reason: string, source: Event) => {
+          const share = shareUnder(state(), box.get(), rtl, x, y);
+          set(valueOf(state(), share), reason, source);
+          if (state().touch) {
+            context.store.set({ travel: share } as never);
+          }
+        };
+        let last = vertical ? event.clientY : event.clientX;
         if (!onThumb) {
-          set(
-            valueUnder(current, box.get(), rtl, event.clientX, event.clientY),
-            "track-press",
-            event
-          );
+          goTo(event.clientX, event.clientY, "track-press", event);
         }
         context.store.set({ dragging: true } as never);
         gestures.start(control, event, null, {
           onEnd: (end, _data, _canceled, escaped) => {
             box.stop();
-            context.store.set({ dragging: false, draft: null } as never);
+            context.store.set({ dragging: false, draft: null, travel: null } as never);
             if (escaped) {
               // Escape: the fader goes back to where the press found it
               if (changed) {
@@ -415,14 +440,15 @@ export const fader: FaderPrimitive = definePrimitive({
           },
           onMove: (move) => {
             moved = true;
-            set(
-              valueUnder(
-                state(),
-                box.get(),
-                rtl,
-                move.clientX - (vertical ? 0 : offset),
-                move.clientY - (vertical ? offset : 0)
-              ),
+            const at = vertical ? move.clientY : move.clientX;
+            // finer: the hand leaves the rest of its movement behind
+            if (move.shiftKey) {
+              offset += (at - last) * (1 - (state().touch?.fine ?? 1));
+            }
+            last = at;
+            goTo(
+              move.clientX - (vertical ? 0 : offset),
+              move.clientY - (vertical ? offset : 0),
               "drag",
               move
             );
@@ -451,7 +477,12 @@ export const fader: FaderPrimitive = definePrimitive({
       wheel: (element: HTMLElement) => {
         const handle = (event: WheelEvent) => {
           const current = state();
-          if (current.disabled || event.ctrlKey || event.metaKey) {
+          if (
+            current.disabled ||
+            event.ctrlKey ||
+            event.metaKey ||
+            !wheelIsFor(current.touch, element)
+          ) {
             return;
           }
           event.preventDefault();
@@ -491,6 +522,7 @@ export const fader: FaderPrimitive = definePrimitive({
     orientation: "string",
     scale: "value",
     step: "number",
+    touch: "value",
     value: "number",
   },
   slots: (slot) => ({
@@ -502,8 +534,8 @@ export const fader: FaderPrimitive = definePrimitive({
       bind: (el, part) => part.api.wheel(el),
       on: {
         // A double click, an Alt + click or Delete return to the default, as in a DAW.
-        dblclick: (event, { api, el }) => {
-          if (el) {
+        dblclick: (event, { api, el, store }) => {
+          if (el && (store.get() as FaderState).touch?.reset !== false) {
             api.reset(event);
           }
         },
@@ -694,6 +726,7 @@ export const fader: FaderPrimitive = definePrimitive({
       draft: null,
       dragging: false,
       labelled: false,
+      travel: null,
       value: 0,
     } satisfies FaderState;
     return {
