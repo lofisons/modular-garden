@@ -5,6 +5,9 @@ import { Recorder, MAX_EVENTS } from "./take";
 import type { Chord, Take, Garden } from "./roots";
 import { rack, type Patch, type Rack } from "./engine";
 
+/** A step that is going to sound: what is played, where in it and when. */
+export type Coming = { patch: Patch; tick: number; at: number };
+
 export class Player {
   input?: KeyboardSink;
   memory = new Memory();
@@ -101,6 +104,11 @@ export class Player {
       : 0;
   }
   index = 0;
+  /** The steps that come after what is already scheduled, as they are known now. */
+  coming(seconds: number): Coming[] {
+    return this.timer === undefined || !this.ctx ? [] : this.look(seconds);
+  }
+  private look: (seconds: number) => Coming[] = () => [];
   draws = new Set<number>();
   constructor(public patch: Patch) {}
   start() {
@@ -209,6 +217,36 @@ export class Player {
         draw(() => show(i), this.next);
         this.next += 15 / this.patch.bpm;
       }
+    };
+    // The same turns as the pump, without taking them.
+    this.look = (seconds) => {
+      const out: Coming[] = [];
+      let { index, patch, next } = this;
+      let where = section,
+        round = repeat,
+        song = playing,
+        cue = this.queue;
+      for (const end = c.currentTime + seconds; next < end; index++) {
+        if (cue && index % cue.quantum === 0) {
+          patch = cue.scene.patch;
+          song = cue = undefined;
+          index = 0;
+        }
+        if (song && index === song.scenes[where].bars * 16) {
+          if (++round === song.scenes[where].repeats) {
+            round = 0;
+            if (++where === song.scenes.length) {
+              if (!song.repeat) break;
+              where = 0;
+            }
+            patch = song.scenes[where].patch;
+          }
+          index = 0;
+        }
+        out.push({ patch, tick: index, at: next });
+        next += 15 / patch.bpm;
+      }
+      return out;
     };
     pump();
     this.timer = window.setInterval(pump, 24);

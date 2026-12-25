@@ -40,7 +40,7 @@ export type Look = {
   brand?: string | ((p: Pen, x: number, y: number, size: number) => void);
 };
 const EARLY = 0.7, SPEED = 1050, own = new WeakMap<Film, Cue[]>();
-const cues = (film: Film, c: Look["camera"]): readonly Cue[] => { if (c === "auto" || c == null) { let l = own.get(film); if (!l) own.set(film, (l = directed(film))); return l; } return typeof c === "string" ? [{ at: 0, on: c }] : c; };
+const cues = (film: Film, c: Look["camera"]): readonly Cue[] => { if (c === "auto" || c == null) { if (film.cues) return film.cues; let l = own.get(film); if (!l) own.set(film, (l = directed(film))); return l; } return typeof c === "string" ? [{ at: 0, on: c }] : c; };
 
 /** What a shot shows, on the sheet. */
 function frame(s: Sheet, on: Shot, id: MachineId): readonly [number, number, number, number] {
@@ -88,15 +88,15 @@ export function drawFilm(g: Ctx, W: number, H: number, film: Film, t: number, lo
 }
 
 function header(p: Pen, film: Film, t: number, s: Sheet, look: Look, near: number) {
-  const { inks, word, line } = p, { music } = film, end = s.w - s.m, a = s.m + 92, z = end - 92, on = (at: number) => a + (z - a) * Math.min(1, Math.max(0, at / music.seconds)), e = look.still ? 0 : film.energy(t), hit = look.still ? 0 : Math.max(0, film.shaken("drums", t, FILM.knock, 36));
+  const { inks, word, line } = p, { music } = film, { now: at, seconds, marks } = film.place(t), end = s.w - s.m, a = s.m + 92, z = end - 92, on = (at: number) => a + (z - a) * Math.min(1, Math.max(0, at / seconds)), e = look.still ? 0 : film.energy(t), hit = look.still ? 0 : Math.max(0, film.shaken("drums", t, FILM.knock, 36));
   // the accent stays under the letters, a little lower, and goes with the music
   if (e > 0.01) word(music.title, s.m + 2, s.head + 3 + e * 3 + hit * 3, s.title, { face: "loud", color: inks.tone, max: s.w * 0.62 });
   word(music.title, s.m, s.head, s.title, { face: "loud", max: s.w * 0.62 });
   const by = look.brand ?? "lofisons", up = s.head - s.title * 0.52; if (typeof by === "function") by(p, end, up, 27); else word(by, end, up, 27, { face: "loud", align: "right" }); word([music.artist, look.count].filter(Boolean).join("  ·  "), end, s.head, 20, { align: "right", color: inks.soft, max: s.w * 0.28 });
-  word(clock(t), s.m, s.rail + 7, 23, { face: "pixel" }); word(clock(music.seconds), end, s.rail + 7, 23, { face: "pixel", align: "right", color: inks.soft });
-  line(a, s.rail, z, s.rail, inks.edge, 2); line(a, s.rail, on(t), s.rail, inks.tone, 4);
-  for (const c of music.sections ?? []) if (c.at > 0.5) line(on(c.at), s.rail - 8, on(c.at), s.rail + 8, c.at <= t ? inks.ink : inks.edge, 2);
-  p.cap(on(t) - 6, s.rail - 12, 12, 24, 3, 3, inks.ink, inks.ground, 1.5);
+  word(clock(at), s.m, s.rail + 7, 23, { face: "pixel" }); word(clock(seconds), end, s.rail + 7, 23, { face: "pixel", align: "right", color: inks.soft });
+  line(a, s.rail, z, s.rail, inks.edge, 2); line(a, s.rail, on(at), s.rail, inks.tone, 4);
+  for (const m of marks) if (m > 0.5) line(on(m), s.rail - 8, on(m), s.rail + 8, m <= at ? inks.ink : inks.edge, 2);
+  p.cap(on(at) - 6, s.rail - 12, 12, 24, 3, 3, inks.ink, inks.ground, 1.5);
   if (near > 1.01) { line(0, s.rail + 26, s.w, s.rail + 26, inks.edge, 2); }
 }
 

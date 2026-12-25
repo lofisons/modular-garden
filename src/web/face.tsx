@@ -12,6 +12,7 @@ import { language } from "../language";
    vite.config.ts points "#face" at this file or at desktop/face.tsx, and both
    export the same names. */
 export { Button };
+export { Choose, Shelf } from "../desktop/Shelf";
 export { Diagram } from "./Diagram";
 /** The web saves pictures. Films belong to the desktop. */
 export const movies: Movies | undefined = undefined;

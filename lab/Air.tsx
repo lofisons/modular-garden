@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { createRoom, layouts, type RoomState } from "../src/printRoom";
+import { layouts, machines, Room, type Machine, type RoomState } from "../src/stage";
+import { stored } from "../src/palettes";
 import type { Print } from "../src/Prints";
 import type { GardenSession } from "../src/useGarden";
 import type { Deck, Entry } from "./deck";
 
-const { w, h, left } = layouts["16:9"];
+const { w, h, m: left } = layouts["16:9"];
 const hold = 2400;
 
 /** Read the log out loud, one line at a time, as if it were being typed. */
@@ -56,6 +57,10 @@ export function Air({
     scene: garden.scene,
     print,
     layout: "16:9",
+    machine:
+      machines.find((m): m is Machine => m === stored("mg-machine")) ??
+      "turnos",
+    who: deck.onAir?.dj,
     still: matchMedia("(prefers-reduced-motion: reduce)").matches,
   };
   useLayoutEffect(() => {
@@ -84,53 +89,46 @@ export function Air({
   }, []);
   useLayoutEffect(() => {
     const canvas = surface.current!;
-    const room = createRoom(canvas);
+    const room = new Room();
     const reader = new Reader();
     let timer = 0;
+    /** What they say goes on a slip at the foot of the sheet, over any shot. */
     function caption() {
-      const g = canvas.getContext("2d")!;
-      const now = Date.now();
-      const [, ink, orange] = state.current.print.colors;
+      const said = reader.next(deck.log, Date.now(), state.current.still);
+      if (!said) return;
+      const g = canvas.getContext("2d")!,
+        { inks } = state.current.print,
+        y = 1022;
       g.save();
       g.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
-      const y = 1050;
-      let x = left;
-      if (deck.onAir) {
-        g.fillStyle = orange;
-        g.strokeStyle = ink;
-        g.lineWidth = 2;
-        g.beginPath();
-        g.arc(x + 9, y - 10, 8, 0, 7);
-        g.fill();
-        g.stroke();
-        g.fillStyle = ink;
-        g.textAlign = "left";
-        g.font = '400 30px "Dela Gothic One",sans-serif';
-        g.fillText(deck.onAir.dj, x + 32, y, 420);
-        x += 32 + Math.min(420, g.measureText(deck.onAir.dj).width) + 48;
-      }
-      const said = reader.next(deck.log, now, state.current.still);
-      if (said) {
-        g.fillStyle = ink;
-        g.textAlign = "left";
-        g.font = '600 20px "Geist Mono Variable","Geist Mono",monospace';
-        const text =
-          String(said.line.bar + 1).padStart(3, "0") + "  " + said.text;
-        const room = w - left - x - 20;
-        g.fillText(text, x, y - 3, room);
-        if (said.text.length < said.line.say.length)
-          g.fillRect(
-            x + Math.min(room, g.measureText(text).width) + 5,
-            y - 20,
-            11,
-            21,
-          );
-      }
+      g.font = '600 20px "Geist Mono",monospace';
+      const bar = String(said.line.bar + 1).padStart(3, "0") + "  ";
+      const typing = said.text.length < said.line.say.length;
+      const room = w - left * 2 - 40,
+        full = Math.min(room, g.measureText(bar + said.line.say).width);
+      g.fillStyle = inks.ground;
+      g.fillRect(left, y, full + 44, 40);
+      g.strokeStyle = inks.ink;
+      g.lineWidth = 1.5;
+      g.strokeRect(left, y, full + 44, 40);
+      g.fillStyle = inks.tone;
+      g.fillRect(left, y, 6, 40);
+      g.fillStyle = inks.ink;
+      g.textAlign = "left";
+      g.textBaseline = "alphabetic";
+      g.fillText(bar + said.text, left + 20, y + 27, room);
+      if (typing)
+        g.fillRect(
+          left + 24 + Math.min(room, g.measureText(bar + said.text).width),
+          y + 11,
+          10,
+          19,
+        );
       g.restore();
     }
     function draw() {
       const start = performance.now();
-      room.draw(state.current);
+      room.draw(canvas, state.current);
       caption();
       timer = window.setTimeout(
         draw,
@@ -142,13 +140,13 @@ export function Air({
       clearTimeout(timer);
       room.close();
     };
-  }, [player, deck, print]);
+  }, [player, deck]);
   return (
     <dialog
       ref={dialog}
       className="onAir"
       aria-label="Al aire"
-      style={{ backgroundColor: print.colors[0] }}
+      style={{ backgroundColor: print.inks.ground }}
       onCancel={(e) => {
         e.preventDefault();
         close();
@@ -164,7 +162,7 @@ export function Air({
         ref={surface}
         width={w}
         height={h}
-        aria-label="El jardín al aire, dibujado en lofisounds"
+        aria-label="El jardín al aire, dibujado en Silk"
       />
       {garden.paused && (
         <p role="alert">Haz clic para dejar salir el sonido.</p>

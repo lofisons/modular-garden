@@ -1,20 +1,18 @@
 import { useEffect, useReducer, useRef, useState } from "react";
 import { Button } from "#face";
-import {
-  readChoice,
-  SCHEMES,
-  schemeModes,
-} from "../src/components/lofisounds/core/schemes";
 import { examples, seedByName } from "../src/examples";
 import { listBooks, loadBook, putBook } from "../src/files";
-import { own, usePrint } from "../src/Prints";
+import { named, palettes } from "../src/palettes";
+import { usePrint } from "../src/Prints";
 import type { GardenSession } from "../src/useGarden";
 import { Air } from "./Air";
 import { Deck, type Host } from "./deck";
 import { connect, type Line } from "./line";
 
-const papers = Object.keys(own);
-const inks = [...Object.keys(SCHEMES), ...papers.map((n) => n.toLowerCase())];
+/** By the name of their scheme, once: "nord" and its light are two of Silk's. */
+const inks = [
+  ...new Set(palettes.map((p) => p.id.replace(/-(dark|light)$/, ""))),
+].filter((n) => n !== "nochebuena");
 const wave = new Float32Array(2048);
 
 /** The shelf over the instrument: who is playing, what comes, and the way out. */
@@ -53,18 +51,8 @@ export function Desk({ garden }: { garden: GardenSession }) {
       palettes: () => inks,
       palette: (text) => {
         const [name, mode] = text.split(":");
-        const eve = name === "navidad" && mode === "dark";
-        const paper = papers.find(
-          (n) => n.toLowerCase() === (eve ? "nochebuena" : name),
-        );
-        const modes = schemeModes(name);
-        choose.current({
-          ...readChoice({
-            scheme: paper ? "lofisons" : name,
-            mode: paper ? (eve ? "dark" : "light") : (modes.find((m) => m === mode) ?? modes[0]),
-          }),
-          ...(paper && { own: paper }),
-        });
+        const palette = named(name, mode);
+        if (palette) choose.current({ palette, accent: "propio" });
       },
       seed: async (name) => {
         const known =

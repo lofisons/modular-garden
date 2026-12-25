@@ -25,7 +25,7 @@ const html = read(desktop ? "desktop.html" : "index.html")
 if (html.includes("./assets/")) throw Error("External asset in offline build");
 // The single-file edition also carries the fonts, styles and icon. The web one
 // brings its texts and guide in two languages.
-const limit = desktop ? 1_250_000 : 1_320_000;
+const limit = desktop ? 1_260_000 : 1_320_000;
 const bytes = Buffer.byteLength(html);
 if (bytes > limit)
   throw Error(`Offline instrument exceeds ${limit / 1e6} MB (${bytes} bytes)`);

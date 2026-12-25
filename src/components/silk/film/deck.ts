@@ -1,6 +1,6 @@
 // The two that every scene has: the turntable, whose groove is the song
 // itself, and the master, which is what is heard.
-import { FILM, rise, type Film } from "../core/film.ts";
+import { FILM, type Film } from "../core/film.ts";
 import type { Pen } from "./pen.ts";
 
 const TAU = Math.PI * 2, C = [220, 240] as const, PIVOT = [461, 103] as const, ARM = 262, FAR = Math.hypot(PIVOT[0] - C[0], PIVOT[1] - C[1]), TO = Math.atan2(PIVOT[1] - C[1], PIVOT[0] - C[0]);
@@ -10,16 +10,15 @@ const touch = (r: number) => TO + Math.acos((FAR * FAR + r * r - ARM * ARM) / (2
 export type Side = "line" | "flower";
 const ROOM = { line: [100, 190], flower: [152, 190] } as const;
 
-type Cut = { turn: number; rings: { path: Path2D; from: number }[]; radius: (s: number) => number; angle: (s: number) => number; loud: (s: number) => number };
+type Cut = { no: number; turn: number; rings: Path2D[]; many: number; radius: (s: number) => number; angle: (s: number) => number; loud: (s: number) => number };
 const cuts = new WeakMap<Film, Partial<Record<Side, Cut>>>();
-/** The song as a groove: as wide as each moment is loud. */
-function cut(film: Film, side: Side): Cut {
+/** The song as a groove: as wide as each moment is loud. One that is being made is cut as it goes. */
+function cut(film: Film, side: Side, no: number, long: number, start: number): Cut {
   const kept = cuts.get(film) ?? {}; cuts.set(film, kept);
-  if (kept[side]) return kept[side]!;
-  const [inner, outer] = ROOM[side], gap = side === "line" ? 3.6 : 2.5, long = film.music.seconds, turn = Math.max(1.8, (long * gap) / (outer - inner)), pitch = ((outer - inner) * turn) / long;
-  const radius = (s: number) => outer - (Math.max(0, Math.min(long, s)) / turn) * Math.min(pitch, gap * 1.4), angle = (s: number) => touch(radius(s)) - (s / turn) * TAU, loud = (s: number) => film.energy(s);
-  const rings = Array.from({ length: Math.ceil(long / turn) }, (_, k) => { const from = k * turn; return { from, path: ribbon({ radius, angle, loud }, from, Math.min(long, from + turn), gap) }; });
-  return (kept[side] = { turn, rings, radius, angle, loud });
+  const had = kept[side]; if (had && had.no === no) return had;
+  const [inner, outer] = ROOM[side], gap = side === "line" ? 3.6 : 2.5, turn = Math.max(1.8, (long * gap) / (outer - inner)), pitch = ((outer - inner) * turn) / long;
+  const radius = (s: number) => outer - (Math.max(0, Math.min(long, s)) / turn) * Math.min(pitch, gap * 1.4), angle = (s: number) => touch(radius(s)) - (s / turn) * TAU, loud = (s: number) => film.energy(start + s);
+  return (kept[side] = { no, turn, rings: [], many: Math.ceil(long / turn), radius, angle, loud });
 }
 function ribbon({ radius, angle, loud }: Pick<Cut, "radius" | "angle" | "loud">, from: number, to: number, gap: number) {
   const n = Math.max(2, Math.ceil(((to - from) / 1.8) * 170)), p = new Path2D(), out: [number, number][] = [], back: [number, number][] = [];
@@ -28,26 +27,28 @@ function ribbon({ radius, angle, loud }: Pick<Cut, "radius" | "angle" | "loud">,
   p.closePath(); return p;
 }
 
-/** Down before the first note, up after the last. */
-export const lowered = (film: Film, t: number) => { const slow = { omega: 7, zeta: 1 }; return (film.first < 0.7 ? 1 : rise(t - film.first + 1, slow)) - rise(t - film.end - 0.2, slow); };
-
 export function deck(p: Pen, film: Film, t: number, side: Side, still: boolean, words?: Label) {
-  const { g, inks, line, round, word, plate, box, fill } = p, c = cut(film, side), down = lowered(film, t), playing = t > 0.02 && t < film.music.seconds - 0.02, gap = side === "line" ? 3.6 : 2.5;
+  const { g, inks, line, round, word, plate, box, fill } = p, n = film.needle(t), c = cut(film, side, n.side, n.long, t - n.at), { at, down, turns: playing } = n, gap = side === "line" ? 3.6 : 2.5;
   plate(536, 480);
   round(...C, 205, inks.edge, 2, inks.well);
-  g.save(); g.translate(...C); g.rotate(still ? 0 : (t / c.turn) * TAU);
+  g.save(); g.translate(...C); g.rotate(still ? 0 : (at / c.turn) * TAU);
   for (let i = 0; i < 120; i++) { const a = (i * TAU) / 120, k = i % 5 ? 201 : 198.5; line(Math.cos(a) * k, Math.sin(a) * k, Math.cos(a) * 203.5, Math.sin(a) * 203.5, i % 5 ? inks.hair : inks.edge, 1.5); }
   g.restore();
   g.save(); g.translate(...C);
   round(0, 0, 195, inks.edge, 2, inks.plate);
-  g.rotate((t / c.turn) * TAU);
-  for (const r of c.rings) { g.fillStyle = r.from + c.turn <= t ? inks.ink : inks.edge; if (!(r.from < t && t < r.from + c.turn)) g.fill(r.path); else { g.fill(r.path); g.fillStyle = inks.ink; g.fill(ribbon(c, r.from, t, gap)); } }
+  g.rotate((at / c.turn) * TAU);
+  // what has not been made yet is a bare disc
+  for (let k = 0; k < c.many; k++) {
+    const from = k * c.turn, to = Math.min(n.long, from + c.turn), past = to <= at, here = from < at && at < to;
+    if (film.grows && !past) { if (here) { g.fillStyle = inks.ink; g.fill(ribbon(c, from, at, gap)); } break; }
+    const path = (c.rings[k] ??= ribbon(c, from, to, gap)); g.fillStyle = past ? inks.ink : inks.edge; g.fill(path); if (here) { g.fillStyle = inks.ink; g.fill(ribbon(c, from, at, gap)); }
+  }
   g.restore();
-  g.save(); g.translate(...C); g.rotate(still ? 0 : (t / c.turn) * TAU);
+  g.save(); g.translate(...C); g.rotate(still ? 0 : (at / c.turn) * TAU);
   if (side === "flower") bloom(p, film, t); else label(p, film, words);
   g.restore();
   // the arm: its needle is where the song is
-  const r = c.radius(t), a = touch(r), aim = Math.atan2(C[1] + Math.sin(a) * r - PIVOT[1], C[0] + Math.cos(a) * r - PIVOT[0]), turn = 1.47 + (aim - 1.47) * down, up = (1 - down) * 8 + (still ? 0 : Math.max(0, film.shaken("drums", t, FILM.knock, 36)) * 1.4);
+  const r = c.radius(at), a = touch(r), aim = Math.atan2(C[1] + Math.sin(a) * r - PIVOT[1], C[0] + Math.cos(a) * r - PIVOT[0]), turn = 1.47 + (aim - 1.47) * down, up = (1 - down) * 8 + (still ? 0 : Math.max(0, film.shaken("drums", t, FILM.knock, 36)) * 1.4);
   round(...PIVOT, 38, inks.edge, 2, inks.plate); round(...PIVOT, 30, inks.hair, 1.5); fill(484, 236, 20, 10, inks.cap); box(484, 236, 20, 10);
   const tube = (dy: number, solid: boolean) => {
     g.save(); g.translate(PIVOT[0], PIVOT[1] + dy); g.rotate(turn);
@@ -95,16 +96,14 @@ function bloom({ g, round, line, inks }: Pen, film: Film, t: number) {
 }
 
 export function master(p: Pen, film: Film, t: number, still: boolean, w = 536, h = 250) {
-  const { g, inks, plate, word, box, fill, line } = p, s = film.music.sound, high = h > 400, X = 30, Y = 58, W = w - 60, H = high ? h - 206 : h - 134, end = w - 31;
+  const { g, inks, plate, word, box, fill, line } = p, high = h > 400, X = 30, Y = 58, W = w - 60, H = high ? h - 206 : h - 134, end = w - 31;
   plate(w, h); word("MASTER", 30, 41, 21, { face: "loud" }); word("ステレオ", 163, 40, 15, { face: "kana", color: inks.soft }); word("L + R", end, 39, 14, { align: "right", color: inks.soft });
   box(X, Y, W, H, inks.edge, 2, inks.well);
   for (let i = 1; i < 8; i++) line(X + (i * W) / 8, Y + 2, X + (i * W) / 8, Y + H - 2, inks.hair, 1); line(X, Y + H / 2, X + W, Y + H / 2, inks.hair, 1);
-  const wave = new Path2D(), many = 238; let from = s ? Math.floor(t * s.rate) : 0;
-  if (s) { const span = Math.floor(s.rate * 0.024); for (let k = 0; k < span && !(s.left[from] <= 0 && s.left[from + 1] > 0); k++) from++; }
-  for (let i = 0; i <= many; i++) { let v = 0; if (s) { const step = (s.rate * 0.022) / many, k = from + Math.floor(i * step); let sum = 0; for (let j = -6; j <= 6; j += 2) sum += (s.left[k + j] ?? 0) + (s.right[k + j] ?? 0); v = (sum / 7) * 0.95; } else v = Math.sin(i * 0.11) * film.energy(t) * 0.6; wave.lineTo(X + (i * W) / many, Y + H / 2 - Math.tanh(v) * Math.min(H * 0.45, 110)); }
+  const wave = new Path2D(), many = 238; film.wave(t, many).forEach((v, i) => wave.lineTo(X + (i * W) / many, Y + H / 2 - Math.tanh(v) * Math.min(H * 0.45, 110)));
   const slip = still ? 0 : film.shaken("drums", t, FILM.knock) * 5 + film.energy(t) * 1.5;
   g.save(); g.beginPath(); g.rect(X + 1, Y + 1, W - 2, H - 2); g.clip(); g.lineJoin = "round"; g.lineWidth = 2.5; g.save(); g.translate(slip * 0.7, slip); g.strokeStyle = inks.tone; g.stroke(wave); g.restore(); g.strokeStyle = inks.ink; g.stroke(wave); g.restore();
-  const left = Math.max(0, film.music.seconds - t), name = film.section(t)?.name ?? "", foot = high ? h - 74 : 196, tall = high ? 17 : 13, n = high ? Math.floor((end - 50) / 8) : 36;
+  const place = film.place(t), left = Math.max(0, place.seconds - place.now), name = film.section(t)?.name ?? "", foot = high ? h - 74 : 196, tall = high ? 17 : 13, n = high ? Math.floor((end - 50) / 8) : 36;
   [0, 1].forEach((i) => { const y = foot + i * (tall + 7), v = film.side(i, t); word(i ? "R" : "L", 30, y + tall - 2, 13, { color: inks.soft }); for (let k = 0; k < n; k++) fill(50 + k * 8, y, 5.5, tall, k < v * n ? (k > n * 0.9 ? inks.tone : inks.live) : inks.hair); });
   if (high) { word(name.toUpperCase(), 30, h - 104, 17, { max: W - 110, color: inks.soft }); word("−" + clock(left), end, h - 101, 28, { align: "right", face: "pixel" }); }
   else { word(name, end, 208, 15, { align: "right", max: 140, color: inks.soft }); word("−" + clock(left), end, 231, 21, { align: "right", face: "pixel" }); }

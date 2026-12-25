@@ -1,240 +1,72 @@
-import { tr } from "./language";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { Button, Segment } from "#face";
+import { useState } from "react";
 import {
-  customReads,
-  cardOn,
-  loadChoice,
-  pickerCards,
-  readChoice,
-  resolveScheme,
-  withCustom,
-  withMode,
-  type SchemeChoice,
-  type SchemeMode,
-} from "./components/lofisounds/core/schemes";
+  feast,
+  fromScheme,
+  keep,
+  plain,
+  readColours,
+  stored,
+  worn,
+  type Colours,
+} from "./palettes";
+import { inksOf, type Inks } from "./components/silk/film/pen";
 
 /* Invernadero is what an audience sees: films, stills, and a performance that
-   nobody is holding. It is always printed by lofisounds, in lofisounds'
-   schemes. On the web a film starts in the ink of
-   the instrument. A finish of Kinu never reaches it. */
+   nobody is holding. It is always printed by Silk, in any of its palettes. On
+   the web a film starts in the colours of the instrument. A finish of Kinu
+   never reaches it. */
 
-/** Paper, ink, orange, sky, lilac, green and the register, as printRoom reads them. */
 export type Print = {
-  colors: string[];
-  dark: boolean;
-  name: string;
+  inks: Inks;
   /** It snows. */
-  feast?: boolean;
+  feast: boolean;
+  /** The grain of the sheet. */
+  paper: boolean;
 };
+const key = "mg-film";
+/** What the instrument on the web wears. */
+export const worldKey = "mg-silk";
 
-/** Prints that were born in the garden. Two of them come out in December. */
-export const own: Record<string, string[]> = {
-  Navidad: [
-    "#fbf0dc",
-    "#0e4a3c",
-    "#d9362b",
-    "#86c1cf",
-    "#f0705c",
-    "#4aa565",
-    "#f5b83d",
-  ],
-  Nochebuena: [
-    "#0f3530",
-    "#fbf0dc",
-    "#e8432f",
-    "#7fc3d1",
-    "#f2806c",
-    "#57b06f",
-    "#f7c14b",
-  ],
-  Ume: [
-    "#fbe5e3",
-    "#6b174c",
-    "#f4683f",
-    "#6f9ee7",
-    "#e792bd",
-    "#34927a",
-    "#ffa67e",
-  ],
-  Pino: [
-    "#e9f2dc",
-    "#104b44",
-    "#f17136",
-    "#57b6ae",
-    "#d58bb3",
-    "#87be52",
-    "#f6b682",
-  ],
-};
-const night = (name: string) => name === "Nochebuena";
-const feast = (name: string) => name === "Navidad" || night(name);
-type Choice = SchemeChoice & { own?: string };
-type Card = { id: string; label: string; choice: Choice };
-const key = "mg-print";
-
-/** A film cannot change halfway because the system went dark. */
-function still(choice: SchemeChoice): SchemeChoice {
-  if (choice.mode !== "system") return choice;
-  const dark = matchMedia("(prefers-color-scheme: dark)").matches;
-  return withMode(choice, dark ? "dark" : "light");
-}
 /** What dress asked for, where nothing can be stored. */
-let asked: Choice | undefined;
-function saved(): Choice {
+let asked: Colours | undefined;
+function saved(): Colours {
   if (asked) return asked;
-  try {
-    const kept = JSON.parse(localStorage.getItem(key) ?? "null");
-    if (kept)
-      return {
-        ...still(readChoice(kept)),
-        ...(own[kept.own] && { own: kept.own }),
-      };
-    // On the web, films follow the ink of the instrument until one is chosen here.
-    const before = JSON.parse(localStorage.getItem("mg-ink") ?? "null");
-    if (before) return still(readChoice(before));
-  } catch {
-    /* A portable HTML can have no origin storage. */
-  }
-  return still(loadChoice());
+  const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+  // The scenes have their paper unless somebody takes it off.
+  const start = { ...plain, paper: true };
+  const kept = stored(key);
+  if (kept) return readColours(kept, start);
+  const before =
+    fromScheme(stored("mg-print"), dark) ??
+    (stored(worldKey) ? readColours(stored(worldKey)) : undefined) ??
+    fromScheme(stored("mg-ink"), dark);
+  return { ...start, ...before, paper: true };
 }
-function print(choice: Choice): Print {
-  if (choice.own)
-    return {
-      colors: own[choice.own],
-      dark: night(choice.own),
-      name: choice.own,
-      feast: feast(choice.own),
-    };
-  const { paper, ink, bands, reg, dark } = resolveScheme(
-    choice.scheme,
-    choice.mode as SchemeMode,
-    choice,
-  );
-  const [orange, lilac, green, sky] = bands;
+export function print(c: Colours): Print {
+  const { palette, accent } = worn(c);
   return {
-    colors: [paper, ink, orange, sky, lilac, green, reg],
-    dark,
-    name: choice.scheme,
+    inks: inksOf(palette, accent),
+    feast: feast(c.palette),
+    paper: c.paper,
   };
 }
-/** The next picture opens with snow. */
-export function dress(name: "Navidad" | "Nochebuena" = "Navidad") {
-  keep({
-    ...withMode(saved(), night(name) ? "dark" : "light"),
-    own: name,
-  });
-}
-function keep(choice: Choice) {
+function set(choice: Colours) {
   asked = choice;
-  try {
-    localStorage.setItem(key, JSON.stringify(choice));
-  } catch {
-    /* A preference can also last just this visit. */
-  }
+  keep(key, choice);
+}
+/** The next picture opens with snow. */
+export function dress(palette: "navidad" | "nochebuena" = "navidad") {
+  set({ ...saved(), palette, accent: "propio" });
 }
 export function usePrint() {
-  const [state, set] = useState(() => {
-    const choice = saved();
-    return { choice, print: print(choice) };
+  const [state, show] = useState(() => {
+    const colours = saved();
+    return { colours, print: print(colours) };
   });
-  function choose(choice: Choice) {
-    set({ choice, print: print(choice) });
-    keep(choice);
+  function choose(change: Partial<Colours>) {
+    const colours = { ...state.colours, ...change };
+    show({ colours, print: print(colours) });
+    set(colours);
   }
   return { ...state, choose };
-}
-
-const mixed = [
-  ["paper", "Papel"],
-  ["ink", "Tinta"],
-  ["accent", "Acento"],
-] as const;
-export function Prints({ choice, choose }: ReturnType<typeof usePrint>) {
-  const [mode, light] = useState<"light" | "dark">(
-    choice.mode === "light" ? "light" : "dark",
-  );
-  const cards: Card[] = pickerCards(choice, mode).map((card) =>
-    card.id === "custom" ? { ...card, label: tr("Tu mezcla") } : card,
-  );
-  const born = Object.keys(own)
-    .filter((name) => night(name) === (mode === "dark"))
-    .map((name) => ({
-      id: name,
-      label: tr(name),
-      choice: { ...withMode(choice, mode), own: name },
-    }));
-  cards.unshift(...born.filter((c) => feast(c.id)));
-  cards.push(...born.filter((c) => !feast(c.id)));
-  const on = (card: Card) =>
-    choice.own || card.choice.own
-      ? choice.own === card.choice.own
-      : cardOn({ ...card, choice: card.choice }, choice);
-  // On a phone the shelf scrolls, so it opens on the chosen card.
-  const shelf = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    shelf.current
-      ?.querySelector("[aria-pressed=true]")
-      ?.scrollIntoView({ block: "nearest" });
-  }, [mode]);
-  const mine = !choice.own && choice.scheme === "custom" && choice.custom;
-  return (
-    <section className="prints" aria-label={tr("Paletas de lofisounds")}>
-      <div className="line">
-        <div className="lf-row ka-segments" role="group" aria-label={tr("Luz")}>
-          <Segment
-            aria-pressed={mode === "light"}
-            onClick={() => light("light")}
-          >
-            {tr("Claras")}
-          </Segment>
-          <Segment aria-pressed={mode === "dark"} onClick={() => light("dark")}>
-            {tr("Oscuras")}
-          </Segment>
-        </div>
-        {!mine && (
-          <Button onClick={() => choose(withCustom(choice, {}))}>
-            {choice.custom ? tr("Volver a tu mezcla") : tr("Mezclar la tuya")}
-          </Button>
-        )}
-        {mine &&
-          mixed.map(([part, label]) => (
-            <label key={part}>
-              {tr(label)}
-              <input
-                type="color"
-                value={mine[part]}
-                onChange={(e) =>
-                  choose(withCustom(choice, { [part]: e.target.value }))
-                }
-              />
-            </label>
-          ))}
-        {mine && !customReads(mine).reads && (
-          <span role="alert">{tr("Separa más el papel y la tinta para leer.")}</span>
-        )}
-      </div>
-      <div className="printCards" ref={shelf} role="group" aria-label={tr("Paleta")}>
-        {cards.map((card) => {
-          const [paper, ink, ...bands] = print(card.choice).colors;
-          return (
-            <button
-              key={card.id}
-              type="button"
-              aria-pressed={on(card)}
-              style={{ "--p": paper, "--k": ink } as CSSProperties}
-              onClick={() => choose(card.choice)}
-            >
-              <b>{card.label}</b>
-              <span aria-hidden="true">
-                {bands.map((color, i) => (
-                  <i key={i} style={{ background: color }} />
-                ))}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-    </section>
-  );
 }

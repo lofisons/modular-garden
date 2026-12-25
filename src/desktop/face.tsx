@@ -3,6 +3,7 @@ import book from "../lessons.json";
 
 /* The same names as web/face.tsx, drawn in Kinu. */
 export { Button, Segment } from "./kinu/parts";
+export { Choose, Shelf } from "./Shelf";
 export { Diagram } from "./Diagram";
 /** Greenhouse can also be filmed here. */
 export const movies = { codec, film };

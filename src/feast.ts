@@ -187,13 +187,6 @@ export function sky(
   fall(g, night, [0, 0, w, h], 170, 11, 13, color, machines, words);
   g.restore();
 }
-/** Inside the display. */
-export function globe(g: Pen, night: Night, color: string) {
-  g.save();
-  g.globalAlpha = 0.75;
-  fall(g, night, [360, 128, 360, 243], 34, 47, 6.5, color, [], []);
-  g.restore();
-}
 /** What has settled on a machine, a little more while the piece lasts. */
 export function drift(g: Pen, night: Night, w: number) {
   const much =

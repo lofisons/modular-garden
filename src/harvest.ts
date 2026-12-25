@@ -195,6 +195,10 @@ export class Memory {
     if (this.events.length % 128 === 0)
       this.events = this.events.filter((v) => v.end > e.at - this.cap);
   }
+  /** What sounds now and what is already scheduled. */
+  known(): Iterable<Played> {
+    return this.recent;
+  }
   active(now: number) {
     const found: Played[] = [];
     // Future notes can already be scheduled and held notes may outlive an entire bar.

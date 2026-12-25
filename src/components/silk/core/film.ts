@@ -58,19 +58,26 @@ const SWAY = { omega: 7.4, zeta: 0.14 }, KNOCK = { omega: 26, zeta: 0.3 }, PRESS
 export const FILM = { sway: SWAY, knock: KNOCK, press: PRESS, back: BACK, /** The camera: it leaves early and lands on the bar. */ camera: { omega: 3.1, zeta: 1 }, hand: { omega: 15, zeta: 0.8 } } as const;
 const LOUD = 60;
 
+export type Needle = { at: number; side: number; long: number; down: number; turns: boolean };
+export type Place = { now: number; seconds: number; marks: readonly number[] };
+
 /** A song, looked up: what is where at a second. */
 export class Film {
   readonly music: Music;
   readonly by: Record<Part, Played[]>;
-  readonly bar: number;
-  readonly first: number;
+  bar: number;
+  first: number;
   /** When the last note ends. */
-  readonly end: number;
-  private pitches = new Map<string, Played[]>();
-  private loud: Float32Array;
-  private gone: Float32Array;
+  end: number;
+  /** Where to look, told as it goes; without it, `directed` says. */
+  cues?: Cue[];
+  protected pitches = new Map<string, Played[]>();
+  protected loud: Float32Array;
+  protected gone: Float32Array;
   /** Its artist in katakana. */
   readonly kana: string;
+  /** It is being made: what comes is not known. */
+  readonly grows: boolean = false;
   readonly chords: { at: number; pitches: number[] }[] = [];
   constructor(music: Music) {
     this.music = music;
@@ -140,6 +147,19 @@ export class Film {
     const note = list![i], long = drum ? 0.07 : note.long, down = rise(t - note.at, PRESS) - rise(t - note.at - long, BACK);
     return t - note.at - long > calm(BACK) ? null : { down, note };
   }
+  /** The sound of this moment as a scope draws it, -1 to 1, from where it goes up through nothing. */
+  wave(t: number, n: number): number[] {
+    const s = this.music.sound; if (!s) { const e = this.energy(t) * 0.6; return Array.from({ length: n + 1 }, (_, i) => Math.sin(i * 0.11) * e); }
+    let from = Math.floor(t * s.rate); const span = Math.floor(s.rate * 0.024), step = (s.rate * 0.022) / n; for (let k = 0; k < span && !(s.left[from] <= 0 && s.left[from + 1] > 0); k++) from++;
+    return Array.from({ length: n + 1 }, (_, i) => { const k = from + Math.floor(i * step); let sum = 0; for (let j = -6; j <= 6; j += 2) sum += (s.left[k + j] ?? 0) + (s.right[k + j] ?? 0); return (sum / 7) * 0.95; });
+  }
+  /** Where the needle is: the second of its side, which side, how far down the arm is, and whether it turns. */
+  needle(t: number): Needle {
+    const long = this.music.seconds, slow = { omega: 7, zeta: 1 };
+    return { at: t, side: 0, long, down: (this.first < 0.7 ? 1 : rise(t - this.first + 1, slow)) - rise(t - this.end - 0.2, slow), turns: t > 0.02 && t < long - 0.02 };
+  }
+  /** What the line of time says. */
+  place(t: number): Place { return { now: t, seconds: this.music.seconds, marks: (this.music.sections ?? []).map((s) => s.at) }; }
   /** Several blows at once on one thing that swings. */
   shaken(part: Part, t: number, feel: Feel, only?: number) {
     const list = this.by[part], far = calm(feel);

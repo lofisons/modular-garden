@@ -1,8 +1,16 @@
 import { tr } from "./language";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Button, movies } from "#face";
-import { createRoom, layouts, type Layout, type RoomState } from "./printRoom";
-import { Prints, usePrint } from "./Prints";
+import { Button, Choose, movies, Shelf } from "#face";
+import {
+  layouts,
+  machines,
+  Room,
+  type Layout,
+  type Machine,
+  type RoomState,
+} from "./stage";
+import { usePrint } from "./Prints";
+import { keep, stored } from "./palettes";
 import { titleOf, type Book } from "./project";
 import { download } from "./files";
 import type { Movies } from "./film";
@@ -49,6 +57,10 @@ export function Greenhouse({
   const [message, say] = useState("");
   const recorder = useRef<ReturnType<Movies["film"]> | undefined>(undefined);
   const [mime] = useState(() => movies?.codec());
+  const [machine, wire] = useState<Machine>(
+    () => machines.find((m) => m === stored("mg-machine")) ?? "garden",
+  );
+  const [camera, follow] = useState(true);
   const [light, resize] = useState(() => innerWidth <= 680);
   const { w, h } = layouts[layout];
   const scale = light ? 2 / 3 : 1;
@@ -60,6 +72,8 @@ export function Greenhouse({
     scene,
     print: ink.print,
     layout,
+    machine,
+    camera,
     still: matchMedia("(prefers-reduced-motion: reduce)").matches,
   };
   const state = useRef(current);
@@ -86,16 +100,25 @@ export function Greenhouse({
   }, [running, player.ctx]);
   useLayoutEffect(() => {
     const canvas = surface.current!;
-    let timer = 0;
-    const room = createRoom(canvas);
+    let timer = 0,
+      quiet = 0,
+      last: unknown[] = [];
+    // Letters come in later than the first drawing.
+    const room = new Room(() => (quiet = 0));
     function draw() {
       const data = state.current;
       const lazy = !player.engine || (document.hidden && !recorder.current);
       const start = performance.now();
-      room.draw(data);
+      const { print, book, patch, machine, camera } = data;
+      const now = [print, book, patch, machine, camera];
+      // With nothing to hear, the arm goes back and then nothing moves.
+      const same = !player.engine && now.every((x, i) => x === last[i]);
+      quiet = same ? quiet + 1 : 0;
+      last = now;
+      if (quiet < 30) room.draw(canvas, data);
       timer = window.setTimeout(
         draw,
-        lazy
+        lazy && !(quiet < 30 && !player.engine && !data.still)
           ? 180
           : data.still
             ? 166
@@ -107,7 +130,7 @@ export function Greenhouse({
       clearTimeout(timer);
       room.close();
     };
-  }, [player, layout, ink.print, light]);
+  }, [player, layout, light]);
   function video(song = false) {
     if (movie) {
       recorder.current?.stop();
@@ -161,7 +184,7 @@ export function Greenhouse({
         else close();
       }}
       style={{
-        backgroundColor: ink.print.colors[0],
+        backgroundColor: ink.print.inks.ground,
       }}
     >
       <button
@@ -178,7 +201,7 @@ export function Greenhouse({
       </button>
       {!clean && (
         <div className="watchBar">
-          {palettes && <Prints {...ink} />}
+          {palettes && <Shelf {...ink} />}
           <div className="line">
             <Button onClick={close}>{tr("← Volver")}</Button>
             {paused && (
@@ -196,38 +219,45 @@ export function Greenhouse({
                 {scene >= 0 ? tr("Parar canción") : tr("Tocar canción")}
               </Button>
             )}
-            <select
-              className="ka-select"
-              aria-label={tr("Formato de pantalla")}
+            <Choose
+              label={tr("Formato de pantalla")}
               disabled={movie}
               value={layout}
-              onChange={(e) => {
-                frame(e.currentTarget.value as Layout);
-                e.currentTarget.blur();
+              options={Object.keys(layouts).map((s) => [s as Layout, s])}
+              onChange={frame}
+            />
+            <Choose
+              label={tr("Instrumento en escena")}
+              value={machine}
+              options={[
+                ["garden", tr("Jardín MG–02")],
+                ["analog", tr("Modular MG–01")],
+                ["turnos", tr("Por turnos")],
+              ]}
+              onChange={(next) => {
+                wire(next);
+                keep("mg-machine", next);
               }}
-            >
-              {Object.keys(layouts).map((s) => (
-                <option key={s}>{s}</option>
-              ))}
-            </select>
-            <select
-              className="ka-select"
-              aria-label={movies ? "Tamaño de imagen y vídeo" : tr("Tamaño de imagen")}
+            />
+            <Choose
+              label={movies ? "Tamaño de imagen y vídeo" : tr("Tamaño de imagen")}
               title={tr("El tamaño ligero usa menos memoria y conserva el mismo audio")}
               disabled={movie}
               value={light ? "small" : "full"}
-              onChange={(e) => {
-                resize(e.target.value === "small");
-                e.currentTarget.blur();
-              }}
+              options={[
+                ["full", `${w} × ${h}`],
+                ["small", `${(w * 2) / 3} × ${(h * 2) / 3} ${tr("· Ligero")}`],
+              ]}
+              onChange={(size) => resize(size === "small")}
+            />
+            <Button
+              aria-pressed={camera}
+              disabled={ink.print.feast}
+              title={tr("Se acerca cada ocho compases a lo que suena")}
+              onClick={() => follow(!camera)}
             >
-              <option value="full">
-                {w} × {h}
-              </option>
-              <option value="small">
-                {(w * 2) / 3} × {(h * 2) / 3} {tr("· Ligero")}
-              </option>
-            </select>
+              {tr("Cámara")}
+            </Button>
             <Button aria-expanded={palettes} onClick={() => mix(!palettes)}>
               {tr("Paletas")}
             </Button>
