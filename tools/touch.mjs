@@ -1,7 +1,6 @@
-import { html, by } from "./face.mjs";
+import { show, html, by, desktop, named, chord, key } from "./face.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
-const key = (n) => by(`[data-live-key="${n}"]`, `[data-note="${n}"]`);
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM,
   args: ["--no-sandbox"],
@@ -22,8 +21,10 @@ try {
   await page.goto("http://localhost/");
   await page.evaluate(() => document.fonts.ready);
   const click = (name) =>
-    page.getByRole("button", { name, exact: true }).first().tap();
-  const read = () => page.locator(".readout strong").first().textContent();
+    page.getByRole("button", { name: named(name), exact: true }).first().tap();
+  const read = () => page.locator(chord).first().textContent();
+  // On a phone of the web it is under the dots.
+  if (!desktop) await click("Más controles");
   await click("Enfocar");
   const sizes = [
     [390, 844],
@@ -38,17 +39,17 @@ try {
   ];
   for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height });
-    const metrics = await page.evaluate(() => {
+    const metrics = await page.evaluate((keys) => {
       const rect = (el) => Math.round(el.getBoundingClientRect().bottom);
       return {
         right: document.documentElement.scrollWidth,
-        base: rect(document.querySelector(".liveKeys")),
+        base: rect(document.querySelector(keys)),
         record: rect(document.querySelector(".recordDock button")),
         cuts: [...document.querySelectorAll("button,select")]
           .filter((b) => b.clientWidth > 0 && b.clientWidth < b.scrollWidth - 3)
           .map((b) => b.innerText),
       };
-    });
+    }, by(".live-keys", ".liveKeys"));
     console.log(width, metrics);
     assert.ok(metrics.right <= width);
     assert.ok(metrics.record <= height);
@@ -70,10 +71,10 @@ try {
     await session.send("Input.dispatchTouchEvent", { type, touchPoints });
     await page.waitForTimeout(80);
   };
-  const modifier = await finger(page.locator(".modifiers button").nth(2), 1),
+  const modifier = await finger(page.locator(by(".kind-of", ".modifiers button")).nth(2), 1),
     c = await finger(page.locator(key(48)), 2),
     f = await finger(page.locator(key(53)), 2),
-    ninth = await finger(page.locator(".modifiers button").last(), 3);
+    ninth = await finger(page.locator(by(".kind-of", ".modifiers button")).last(), 3);
   await touch("touchStart", modifier);
   await touch("touchStart", modifier, c);
   assert.equal(await read(), "C");
@@ -91,7 +92,7 @@ try {
   await page.keyboard.press("1");
   await click("Cerrar");
   assert.equal(await read(), "—");
-  await page.locator(".liveKeys button").first().focus();
+  await page.locator(key(48)).focus();
   await page.keyboard.down("Enter");
   assert.notEqual(await read(), "—");
   await page.keyboard.up("Enter");
@@ -100,13 +101,14 @@ try {
   assert.equal(
     await page.evaluate(
       () =>
-        document.activeElement.dataset.liveKey ??
+        document.activeElement.dataset.pitch ??
         document.activeElement.dataset.note,
     ),
     "49",
   );
   await click("Sesión");
   await click("Café al sol");
+  await show(page, "Canción");
   await click("▶ Tocar canción");
   await click("Bloom en vivo");
   await page.keyboard.down("1");

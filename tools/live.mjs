@@ -1,4 +1,4 @@
-import { html } from "./face.mjs";
+import { html, by, desktop, named, chord, key, tempo } from "./face.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({
@@ -26,16 +26,14 @@ try {
   );
   await page.goto("http://localhost/");
   const click = (name) =>
-    page.getByRole("button", { name, exact: true }).click();
+    page.getByRole("button", { name: named(name), exact: true }).click();
   await click("Bloom en vivo");
   await click("Bajo");
-  const header = page.locator(".instrument .readout strong");
+  const header = page.locator(chord);
   const check = async (name) => {
     await page.waitForFunction(
-      (n) =>
-        document.querySelector(".instrument .readout strong")?.textContent ===
-        n,
-      name,
+      ([at, n]) => document.querySelector(at)?.textContent === n,
+      [chord, name],
     );
   };
   await page.keyboard.down("e");
@@ -51,12 +49,12 @@ try {
   await check("—");
   for (const n of ["e", "s", "f"]) await page.keyboard.up(n);
   await click("Hold");
-  await page.locator(".liveKeys button").first().click();
+  await page.locator(key(48)).click();
   assert.notEqual(await header.textContent(), "—");
   await click("Capturar 0/16");
   await click("Soltar");
   await check("—");
-  await click("Nota");
+  await (desktop ? click("Nota") : page.getByRole("radio", { name: "Nota" }).click());
   await click("MIDI");
   await page.getByText("MIDI · 1").waitFor();
   await page.evaluate(() => window.send([144, 64, 110]));
@@ -76,12 +74,12 @@ try {
   await send([176, 20, 9]);
   await send([176, 20, 13]);
   await page.getByText(/acerca el control/).waitFor();
-  assert.equal(await page.locator(".bpm input").inputValue(), "78");
+  assert.equal(await tempo(page), "78");
   await send([176, 20, 32]);
   await send([176, 20, 90]);
-  await page.waitForFunction(
-    () => document.querySelector(".bpm input").value === "142",
-  );
+  for (let i = 0; i < 40 && (await tempo(page)) !== "142"; i++)
+    await page.waitForTimeout(50);
+  assert.equal(await tempo(page), "142");
   await map.selectOption({ label: "Maj" });
   await click("Aprender");
   await send([144, 38, 100]);
@@ -112,7 +110,7 @@ try {
     390,
   );
   await click("Jardín");
-  assert.equal(await page.locator(".slots button:enabled").count(), 1);
+  assert.equal(await page.locator(by(".progression-of .chord-face", ".slots button:enabled")).count(), 1);
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

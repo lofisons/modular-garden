@@ -1,4 +1,4 @@
-import { html, by } from "./face.mjs";
+import { html, by, named, key, pick, tempo, wav } from "./face.mjs";
 import { chromium } from "playwright";
 import { readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -30,7 +30,7 @@ try {
     );
   await page.goto(url);
   const click = (name) =>
-    page.getByRole("button", { name, exact: true }).first().click();
+    page.getByRole("button", { name: named(name), exact: true }).first().click();
   const download = async (name, file) => {
     const waiting = page.waitForEvent("download", { timeout: 30000 });
     await click(name);
@@ -91,7 +91,7 @@ try {
     await page.getByLabel("Nombre", { exact: true }).inputValue(),
     "Café al sol",
   );
-  await page.getByLabel("Contenido para exportar").selectOption("song");
+  await pick(page, "Contenido para exportar", "song", "Canción");
   const mid = await download("Archivo MIDI", "song.mid");
   assert.equal(mid.toString("ascii", 0, 4), "MThd");
   assert.equal(mid.readUInt16BE(10), 6);
@@ -99,10 +99,8 @@ try {
   wav(song);
   assert.equal(song.length, 44 + Math.ceil(44100 * ((8 * 240) / 76 + 2.5)) * 4);
   console.log("Scene with tempo / MIDI / WAV / local library / shared seed");
-  await page.getByLabel("Contenido para exportar").selectOption("actual");
-  await page
-    .getByRole("combobox", { name: "Compases", exact: true })
-    .selectOption("1");
+  await pick(page, "Contenido para exportar", "actual", "Patrón actual");
+  await pick(page, "Compases", "1");
   await download("Pistas ZIP", "stems.zip");
   execFileSync("unzip", ["-t", "dist/stems.zip"]);
   const sizes = [];
@@ -121,22 +119,22 @@ try {
   await page.getByText("CANCIÓN · Mesas").waitFor({ timeout: 9500 });
   await click("■ Detener canción");
   await click("▶ Tocar");
-  await page.getByLabel("Cambio de escena").selectOption("4");
+  await pick(page, "Cambio de escena", "4", "Pulso");
   await click("Lanzar");
   await page.getByText("Escena · Luz").waitFor();
   await click("■ Detener");
   await click("Ritmo");
   await page
-    .locator(".rhythm input[type=file]")
+    .locator(by('[data-page="rhythm"] input[type=file]', ".rhythm input[type=file]"))
     .setInputFiles("dist/harvest.wav");
   await page.getByLabel("Recortar muestra", { exact: true }).first().waitFor();
   await page
-    .locator(by("[data-slot=step-lane]", ".beatGrid .kps-steps"))
+    .locator(by(".lanes .lane", ".beatGrid .kps-steps"))
     .last()
-    .locator(by("[data-slot=step]", ".kps-step"))
+    .locator(by(".step", ".kps-step"))
     .first()
     .click();
-  await page.getByLabel("Condición del golpe").selectOption("4");
+  await pick(page, "Condición del golpe", "4", "4 comp.");
   await click("Sesión");
   const withSample = JSON.parse(await download("↓ .garden", "sample.garden"));
   assert.equal(Object.keys(withSample.samples).length, 1);

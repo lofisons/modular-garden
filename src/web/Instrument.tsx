@@ -456,7 +456,7 @@ export function Instrument({
                 change({ garden: { ...garden, ensemble: !garden.ensemble } })
               }
             >
-              {garden.ensemble ? tr("● Ensamble") : tr("Conectar ensamble")}
+              {tr("Conectar ensamble")}
             </Key>
           ),
           body: (

@@ -354,12 +354,16 @@ function App() {
             voice="primary"
             size="roomy"
             icon={running ? "stop" : "play"}
-            aria-label={running ? tr("■ Detener") : tr("▶ Tocar")}
             onClick={toggle}
           >
             {running ? tr("Detener") : tr("Tocar")}
           </Key>
-          {stage && <div ref={dock} className="recordDock" />}
+          {stage && (
+            <>
+              <div ref={dock} className="recordDock" />
+              <Key onClick={() => focusKeys(false)}>{tr("← Volver")}</Key>
+            </>
+          )}
           <Turn
             label={tr("RAÍZ")}
             disabled={locked}
@@ -394,7 +398,7 @@ function App() {
           <Key
             voice="quiet"
             icon="undo"
-            aria-label={tr("↶ Deshacer")}
+            aria-label={tr("Deshacer")}
             title={tr("Deshacer · Ctrl Z")}
             disabled={!history.length || locked}
             onClick={() => undo()}
@@ -433,16 +437,15 @@ function App() {
               }
             }}
           />
-          {bloom && !locked && (
+          {bloom && !locked && !stage && (
             <Key
-              pressed={stage}
               title={tr("Reunir las teclas, los acordes y la grabación")}
               onClick={() => {
-                focusKeys(!stage);
+                focusKeys(true);
                 reveal(false);
               }}
             >
-              {stage ? tr("← Volver") : tr("Enfocar")}
+              {tr("Enfocar")}
             </Key>
           )}
           <Hands {...props} />

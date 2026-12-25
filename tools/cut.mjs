@@ -1,6 +1,6 @@
 // Play into bar three. Keep the first two bars with exactly the same
 // start and end for the stereo recording and the notes in the piano roll.
-import { html } from "./face.mjs";
+import { html, named, pick, choices, setTempo, wav } from "./face.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -50,20 +50,17 @@ try {
   );
   await page.goto("http://localhost/");
   const button = (name) =>
-    page.getByRole("button", { name, exact: true }).first();
+    page.getByRole("button", { name: named(name), exact: true }).first();
   const click = (name) => button(name).click();
-  const label = (name) => page.getByRole("combobox", { name, exact: true });
   await click("Sesión");
-  const bpm = page.locator(".bpm input");
-  await bpm.fill("120");
-  await bpm.press("Enter");
-  await label("Corte").selectOption("bars");
-  await label("Últimos").selectOption("2");
+  await setTempo(page, "120");
+  await pick(page, "Corte", "bars", "A compás");
+  await pick(page, "Últimos", "2", "2 comp.");
   assert.ok(await button("Recuperar notas").isDisabled());
   await click("▶ Tocar");
   await page.waitForFunction(() => {
     const [b, i] = document
-      .querySelector(".count")
+      .querySelector('[aria-label="Compás y paso"]')
       .textContent.split("·")
       .map(Number);
     return b === 3 && i >= 6;
@@ -95,21 +92,18 @@ try {
   assert.equal(bars.frames, bars.rate * 4);
   await click("Recuperar notas");
   await page.getByText(/eventos · 2 compases/).waitFor();
-  const notes = await page
-    .getByLabel("Evento de cosecha")
-    .locator("option")
-    .count();
+  const notes = await choices(page, "Evento de cosecha");
   assert.ok(notes > 2);
   await click("Volver al patrón");
-  await label("Corte").selectOption("free");
+  await pick(page, "Corte", "free", "Libre");
   const loose = await save();
   assert.equal(loose.frames, bars.frames);
-  await label("Corte").selectOption("bars");
-  await label("Últimos").selectOption("8");
+  await pick(page, "Corte", "bars", "A compás");
+  await pick(page, "Últimos", "8", "8 comp.");
   await page.getByText(/Corte de 2 compases completos/).waitFor();
   await click("▶ Tocar");
   await page.waitForFunction(() =>
-    document.querySelector(".count").textContent.endsWith("04"),
+    document.querySelector('[aria-label="Compás y paso"]').textContent.endsWith("04"),
   );
   assert.ok(await button("Recuperar notas").isDisabled());
   await click("■ Detener");

@@ -1,4 +1,4 @@
-import { html } from "./face.mjs";
+import { html, named, pick } from "./face.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const b = await chromium.launch({
@@ -14,11 +14,11 @@ try {
     r.fulfill({ path: html, contentType: "text/html" }),
   );
   await p.goto("http://localhost/");
-  const click = (name) => p.getByRole("button", { name, exact: true }).click();
+  const click = (name) => p.getByRole("button", { name: named(name), exact: true }).click();
   await click("Cultivo");
-  await p.getByLabel("Duración del trazo").selectOption("1");
+  await pick(p, "Duración del trazo", "1", "1 comp.");
   await p.locator(".strokeGrid").scrollIntoViewIfNeeded();
-  const handle = p.locator(".strokeGrid [data-slot=envelope-point]");
+  const handle = p.locator(".strokeGrid .xy .point");
   const { x, y } = await handle.boundingBox();
   await click("● Grabar trazo");
   await p.mouse.move(x + 4, y + 4);

@@ -1,4 +1,4 @@
-import { html } from "./face.mjs";
+import { html, named } from "./face.mjs";
 import { chromium, firefox, webkit } from "playwright";
 import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
@@ -18,7 +18,7 @@ try {
     viewport: { width: 940, height: 820 },
   });
   const click = (p, name) =>
-    p.getByRole("button", { name, exact: true }).first().click();
+    p.getByRole("button", { name: named(name), exact: true }).first().click();
   const setup = async (ctx) => {
     const page = await ctx.newPage();
     page.setDefaultTimeout(8000);

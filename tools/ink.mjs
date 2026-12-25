@@ -26,17 +26,18 @@ try {
   const click = (name) =>
     p.getByRole("button", { name, exact: true }).first().click();
   const open = async () => {
-    await p.locator("[data-slot=scheme-summary]").click();
-    await p.locator(".inkPicker").waitFor();
+    await click("Colores");
+    await p.getByRole("dialog", { name: "Colores del jardín" }).waitFor();
   };
   const check = async () =>
     assert.ok(
-      await p.evaluate(
-        () =>
+      await p.evaluate(() => {
+        const box = document.querySelector("[role=dialog] .colouring");
+        return (
           document.documentElement.scrollWidth <= innerWidth &&
-          document.querySelector(".inkPicker").scrollWidth <=
-            document.querySelector(".inkPicker").clientWidth + 1,
-      ),
+          box.scrollWidth <= box.clientWidth + 1
+        );
+      }),
     );
   const paper = async () =>
     p.evaluate(() => getComputedStyle(document.body).backgroundColor);
@@ -63,19 +64,19 @@ try {
   assert.equal(await rgb(await film()), await rgb(evening));
   await click("Paletas");
   const seen = new Set();
-  for (const light of ["Claras", "Oscuras"]) {
-    await click(light);
-    const cards = p.locator(".printCards button");
-    assert.ok((await cards.count()) >= 17);
-    for (const card of await cards.all()) {
-      await card.click();
-      assert.equal(await card.getAttribute("aria-pressed"), "true");
-      seen.add(await film());
-    }
+  const cards = p.locator(".shelf-of .cards-of [role=radio]");
+  assert.ok((await cards.count()) >= 34);
+  // The last one is one's own.
+  for (const card of (await cards.all()).slice(0, -1)) {
+    await card.click();
+    assert.equal(await card.getAttribute("aria-checked"), "true");
+    seen.add(await film());
   }
-  assert.ok(seen.size >= 32, "every scheme has its own paper");
-  await click("lofisons");
+  assert.ok(seen.size >= 32, "every palette has its own paper: " + seen.size);
+  await p.getByRole("radio", { name: /^lofisons oscuro/ }).click();
   assert.equal(await film(), "rgb(33, 25, 196)");
+  // Any accent over it.
+  await p.getByRole("radio", { name: "Menta", exact: true }).click();
   await p.waitForTimeout(540);
   await p.screenshot({ path: "dist/nord-film.png" });
   await click("← Volver");
@@ -86,26 +87,24 @@ try {
   await p.setViewportSize({ width: 320, height: 667 });
   await check();
   await p.screenshot({ path: "dist/ink-mobile.png" });
-  await p.locator("[data-scheme-action=custom]").click();
+  await p.getByRole("radio", { name: /^Tu mezcla/ }).click();
   await check();
   await p.screenshot({ path: "dist/custom.png" });
-  await p.locator("[title=paper]").click();
-  const hex = p.getByLabel("paper · hex");
-  await p.waitForTimeout(180);
-  await p.screenshot({ path: "dist/swatch.png" });
+  const hex = p.locator(".tint .colour-hex input");
+  await p.locator(".tint-parts [role=radio]").first().click();
   await hex.fill("#ffffff");
   await hex.press("Enter");
-  await p.locator(".inkPicker p").first().click();
-  await p.getByText("#ffffff", { exact: false }).first().waitFor();
-  await click("Usar en el jardín");
-  await p.waitForFunction(
-    () =>
-      document.body &&
-      getComputedStyle(document.body).backgroundColor === "rgb(255, 255, 255)",
-  );
+  await click("Listo");
+  const white = () =>
+    p.waitForFunction(
+      () =>
+        getComputedStyle(document.body).backgroundColor ===
+        "rgb(255, 255, 255)",
+    );
+  await white();
   await p.reload();
-  await p.locator("[data-slot=scheme-summary]").waitFor();
-  assert.equal(await paper(), "rgb(255, 255, 255)");
+  await p.getByRole("button", { name: "Colores", exact: true }).waitFor();
+  await white();
   assert.equal(
     await p.evaluate(
       () => JSON.parse(localStorage.getItem("lofisons-scheme")).scheme,
@@ -114,6 +113,7 @@ try {
   );
   await open();
   await click("Seguir a lofisons");
+  await click("Listo");
   assert.equal(await paper(), evening);
   assert.deepEqual(issues, []);
   console.log(

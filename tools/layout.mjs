@@ -1,4 +1,4 @@
-import { html, by } from "./face.mjs";
+import { html, named, dress } from "./face.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({
@@ -31,9 +31,9 @@ try {
     await page.goto("http://localhost/");
     await page.evaluate(() => document.fonts.ready);
     const click = (name) =>
-      page.getByRole("button", { name, exact: true }).click();
+      page.getByRole("button", { name: named(name), exact: true }).click();
     if (width === 412 || width === 1024)
-      await click(by("Ultramar", width === 412 ? "Orchid" : "Frosted"));
+      await dress(page, /^lofisons oscuro/, width === 412 ? "Orchid" : "Frosted");
     await click("Sesión");
     await click("Café al sol");
     for (const [i, label] of pages.entries()) {
@@ -49,7 +49,7 @@ try {
               n.getBoundingClientRect().right > innerWidth + 3 &&
               n.clientWidth > 2 &&
               !n.closest(
-                ".beatScroll,.chordTape,.sequenceCells,.forecast,.slots,.songRail",
+                ".beatScroll,.chordTape,.sequenceCells,.forecast,.slots,.songRail,.chords-line,.reel,.port,.dress",
               ),
           )
           .map((x) => [x.className, x.textContent.slice(0, 20)])
@@ -59,7 +59,7 @@ try {
             (n) =>
               n.clientWidth > 1 &&
               n.scrollWidth > n.clientWidth + 2 &&
-              !n.closest(".tapeScroll,.slots,.sequenceCells"),
+              !n.closest(".tapeScroll,.slots,.sequenceCells,.reel,.chords-line,.port"),
           )
           .map((n) => n.innerText?.slice(0, 15))
           .slice(0, 10),

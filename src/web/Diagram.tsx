@@ -307,7 +307,7 @@ function figure(id: string) {
               69,
               w,
               23,
-              "#2119c4",
+              "var(--ground)",
             )}
           </g>
         ))}
@@ -330,7 +330,7 @@ function figure(id: string) {
             height="32"
             fill={[blue, pink, peach][i]}
           />
-          {tag([72, 288, 504][i], 28, name, 15, "#2119c4")}
+          {tag([72, 288, 504][i], 28, name, 15, "var(--ground)")}
         </g>
       ))}
       {times(8, (i) => (

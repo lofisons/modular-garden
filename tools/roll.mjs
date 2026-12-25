@@ -1,4 +1,4 @@
-import { html } from "./face.mjs";
+import { html, named, show } from "./face.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const b = await chromium.launch({
@@ -14,11 +14,11 @@ try {
     r.fulfill({ path: html, contentType: "text/html" }),
   );
   await p.goto("http://localhost/");
-  const click = (name) => p.getByRole("button", { name, exact: true }).click();
+  const click = (name) => p.getByRole("button", { name: named(name), exact: true }).click();
   await click("Jardín");
   await click("Piano roll");
-  const note = p.locator('[data-slot="piano-roll-note"]');
-  const grid = p.locator('[data-slot="piano-roll-grid"]');
+  const note = p.locator(".roll .piece");
+  const grid = p.locator(".roll .board");
   await grid.focus();
   await p.keyboard.press("Enter");
   await note.first().waitFor();
@@ -39,7 +39,7 @@ try {
   await click("Fijar las cinco pistas");
   assert.ok((await note.count()) > 5);
   await click("Lead");
-  await p.locator(".rollFrame").scrollIntoViewIfNeeded();
+  await p.locator(".roll").scrollIntoViewIfNeeded();
   await p.screenshot({ path: "dist/roll.png" });
   const current = await note.count();
   await note.nth(2).click();
@@ -47,16 +47,20 @@ try {
   assert.equal(await note.count(), current - 1);
   await click("Drums");
   await p.setViewportSize({ width: 360, height: 740 });
-  await p.locator(".rollFrame").scrollIntoViewIfNeeded();
+  await show(p, "Pista");
+  await p.locator(".roll").scrollIntoViewIfNeeded();
   await p.screenshot({ path: "dist/roll-mobile.png" });
   assert.equal(
     await p.evaluate(() => document.documentElement.scrollWidth),
     360,
   );
   await click("Volver al patrón");
+  await show(p, "Mezcla");
   await click("Pad");
+  await show(p, "Pista");
   assert.equal(await note.count(), 1);
   await p.reload();
+  await show(p, "Pista");
   await click("Piano roll");
   assert.equal(await note.count(), 1);
   assert.deepEqual(errors, []);

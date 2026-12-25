@@ -108,9 +108,7 @@ export function Sound({
     const gone = cables.filter((c) => !next.some((n) => same(c, n)));
     const made = next.filter((n) => !cables.some((c) => same(c, n)));
     let routes = p.routes.slice();
-    for (const c of gone)
-      if (!made.some((n) => n.from === c.from))
-        routes[+c.from.slice(1)] = -1;
+    if (!made.length) for (const c of gone) routes[+c.from.slice(1)] = -1;
     for (const c of made)
       routes = route(routes, +c.from.slice(1), +c.to.slice(1));
     change({ routes });

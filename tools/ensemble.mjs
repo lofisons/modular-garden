@@ -1,4 +1,4 @@
-import { html } from "./face.mjs";
+import { html, by, desktop, named, key, pick, chosen } from "./face.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({
@@ -30,8 +30,8 @@ try {
   );
   await page.goto("http://localhost/");
   const click = (name) =>
-    page.getByRole("button", { name, exact: true }).click();
-  const mode = (name, m) => page.getByLabel("Modo " + name).selectOption(m);
+    page.getByRole("button", { name: named(name), exact: true }).click();
+  const mode = (name, m) => pick(page, "Modo " + name, m);
   const wait = async (i, n) =>
     page.waitForFunction(
       ([i, n]) =>
@@ -42,11 +42,16 @@ try {
   await click("Conectar ensamble");
   await mode("Lead", "Arp");
   await mode("Aire", "Follow");
-  await click("Ida y vuelta");
-  await click("1/16");
+  if (desktop) {
+    await click("Ida y vuelta");
+    await click("1/16");
+  } else {
+    await pick(page, "Dirección del arpegio", "↕");
+    await pick(page, "Velocidad del arpegio", "1/16");
+  }
   await click("Hold");
-  await page.locator(".modifiers button").nth(2).click();
-  await page.locator(".liveKeys button").first().click();
+  await page.locator(by(".kind-of", ".modifiers button")).nth(2).click();
+  await page.locator(key(48)).click();
   await wait(0, "C3 E3 G3");
   await wait(1, "C2");
   await wait(3, "G4");
@@ -69,20 +74,17 @@ try {
   await wait(3, "—");
   await mode("Pad", "Follow");
   await mode("Bajo", "Follow");
-  await page.getByText(/Tocar/).first().click();
+  await click("▶ Tocar");
   await wait(0, "E3 G3 C4");
   await click("Hold");
-  await page.locator(".liveKeys button").nth(5).click();
+  await page.locator(key(53)).click();
   await wait(1, "F2");
   await click("Soltar");
   await wait(1, "C2");
-  await page
-    .getByText(/Detener/)
-    .first()
-    .click();
+  await click("■ Detener");
   await page.reload();
   await click("Bloom en vivo");
-  assert.equal(await page.getByLabel("Modo Lead").inputValue(), "Arp");
+  assert.equal(await chosen(page, "Modo Lead"), "Arp");
   await page.setViewportSize({ width: 390, height: 800 });
   assert.equal(
     await page.evaluate(() => document.documentElement.scrollWidth),

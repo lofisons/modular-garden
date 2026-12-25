@@ -323,7 +323,7 @@ body {
   padding-bottom: 20px;
 }
 [data-page="session"] {
-  grid-template: "scenes seeds" auto "harvest exports" auto / minmax(0, 1.2fr) minmax(0, 1fr);
+  grid-template: "seeds scenes" auto "harvest exports" auto / minmax(0, 1fr) minmax(0, 1.2fr);
   padding-bottom: 20px;
 }
 
@@ -498,7 +498,7 @@ body {
 .garden .lanes {
   --head: 178px;
 }
-.reels-row .reel {
+:is(.reels-row, .keys-row, [data-choose]) > .reel {
   min-width: max-content;
 }
 .osc {
@@ -604,6 +604,14 @@ body {
   padding: 10px 0 10px 12px;
   border-top: 1px solid var(--hair);
   border-left: 4px solid var(--tone);
+}
+/* The names of the scenes' reels are said, not printed on every line. */
+.sceneLine .reel .legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 .sceneLine > .keys-row {
   grid-column: 2 / -1;
@@ -856,6 +864,12 @@ dialog.greenhouse[open] {
   margin: 0;
   padding-left: 24px;
 }
+.guidePage .lesson li {
+  display: list-item;
+  position: static;
+  opacity: 1;
+  transform: none;
+}
 .lesson li + li {
   margin-top: 6px;
 }
@@ -902,6 +916,30 @@ dialog.greenhouse[open] {
   gap: 8px;
 }
 
+/* ── Focus: the chords and their keys, and nothing else ── */
+
+[data-stage] .page-tabs,
+[data-stage] .part-of:is([data-part="voices"], [data-part="take"], [data-part="shared"]) {
+  display: none;
+}
+[data-stage] [data-page="bloom"] {
+  height: 100%;
+  grid-template: "types visor" auto "keys keys" minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.3fr);
+}
+[data-stage] .part-of[data-part="keys"] {
+  position: static;
+  align-self: stretch;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+}
+[data-stage] .kinds-of {
+  width: min(100%, 320px);
+}
+.garden[data-stage] .keys {
+  height: 100%;
+  min-height: 90px;
+}
+
 /* ── Less room ── */
 
 @media (max-width: 1240px) {
@@ -931,8 +969,15 @@ dialog.greenhouse[open] {
   [data-page="sound"] {
     grid-template-areas: "voices visor" "filter sequence" "patch patch" "beats beats" "keys keys";
   }
+  .topbar {
+    gap: 12px;
+    padding: 0 12px;
+  }
+  .app-name {
+    font-size: 18px;
+  }
   .pages-of button {
-    padding: 0 7px;
+    padding: 0 6px;
   }
   .deck {
     flex-wrap: wrap;
@@ -1202,5 +1247,115 @@ dialog.greenhouse[open] {
   }
   .watchBar {
     padding: 12px;
+  }
+  [data-stage] .part-of[data-part="types"] {
+    display: grid;
+    flex: none;
+  }
+  [data-stage] .part-of[data-part="keys"] {
+    flex: 1 1 0;
+    display: grid;
+  }
+  [data-stage] .deck .reel {
+    display: none;
+  }
+}
+@media (max-width: 760px) and (max-height: 640px) {
+  .readout:not(:has([data-wave])) {
+    display: none;
+  }
+  .garden .keys {
+    height: 108px;
+  }
+  .page-of {
+    gap: 7px;
+  }
+  [data-stage] .pages-of,
+  [data-stage] [data-part="types"] .says {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  .app-name {
+    padding-right: 0;
+    font-size: 13px;
+  }
+  .tools-row .block .face {
+    padding: 0 7px;
+  }
+  [data-stage] .deck-main > .quiet:not(.more-key) {
+    display: none;
+  }
+  [data-fixed="foot"] .keys-row .face {
+    padding: 0 6px;
+    letter-spacing: 0;
+  }
+}
+/* A phone on its side: the keys go with the page instead of over it. In focus,
+   the chords stand beside the keys. */
+@media (max-height: 520px) {
+  .part-of[data-fixed="foot"] {
+    position: static;
+  }
+  .garden .keys {
+    height: 118px;
+  }
+  .deck {
+    padding: 6px 12px;
+  }
+  .garden[data-stage] {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  [data-stage] .news-of {
+    grid-row: 1;
+  }
+  [data-stage] .desk {
+    grid-row: 2;
+  }
+  [data-stage] .deck {
+    grid-row: 3;
+  }
+  [data-stage] .patch-pick,
+  [data-stage] :is(.app-name, .tools-row, .pages-of),
+  [data-stage].garden > .topbar,
+  [data-stage] .part-of[data-part="visor"] {
+    display: none;
+  }
+  [data-stage] [data-page="bloom"] {
+    display: grid;
+    grid-template: "types keys" minmax(0, 1fr) / 236px minmax(0, 1fr);
+    padding: 8px 12px;
+  }
+  [data-stage] .part-of[data-part="types"] {
+    align-content: start;
+    gap: 8px;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  [data-stage] .kinds-of {
+    width: 100%;
+    gap: 4px;
+  }
+  [data-stage] .kind-of .face {
+    padding: 5px 7px;
+  }
+  [data-stage] :is([data-part="types"], [data-part="keys"]) .says {
+    display: none;
+  }
+}
+@media (min-width: 761px) and (max-height: 520px) {
+  .topbar {
+    height: 44px;
+  }
+  .deck {
+    flex-wrap: nowrap;
+  }
+  .deck-end,
+  .deck .reel .legend {
+    display: none;
+  }
+  .deck-more .block {
+    flex: none;
   }
 }

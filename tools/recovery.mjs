@@ -1,4 +1,4 @@
-import "./face.mjs";
+import { named, tempo } from "./face.mjs";
 import { chromium } from "playwright";
 import { createServer } from "vite";
 import { readFileSync } from "node:fs";
@@ -25,7 +25,7 @@ try {
   p.setDefaultTimeout(7000);
   p.on("pageerror", (e) => errors.push(e.message));
   const click = (name) =>
-    p.getByRole("button", { name, exact: true }).first().click();
+    p.getByRole("button", { name: named(name), exact: true }).first().click();
   // As stored by 0.2.1. Four levels, no timbres, no Arp and no ensemble state.
   const legacy = {
     ...defaults,
@@ -51,9 +51,9 @@ try {
     JSON.stringify(legacy),
   );
   await p.reload();
-  assert.equal(await p.locator(".bpm input").inputValue(), "89");
+  assert.equal(await tempo(p), "89");
   await click("Jardín");
-  await p.locator(".progression").getByText(/Dm/).first().waitFor();
+  await p.locator(".progression-of").getByText(/Dm/).first().waitFor();
   await click("Sesión");
   const book = structuredClone(examples[0]);
   book.title = "Prueba de muestras";

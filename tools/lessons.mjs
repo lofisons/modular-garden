@@ -1,4 +1,4 @@
-import { html } from "./face.mjs";
+import { html, by, named } from "./face.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -17,7 +17,7 @@ try {
   );
   await p.goto("http://localhost/");
   const click = (name) =>
-    p.getByRole("button", { name, exact: true }).first().click();
+    p.getByRole("button", { name: named(name), exact: true }).first().click();
   for (const width of [1280, 320]) {
     await p.setViewportSize({ width, height: 794 });
     for (const [i, lesson] of lessons.entries()) {
@@ -35,7 +35,9 @@ try {
       const strip = p.locator(".exercise");
       await strip.waitFor();
       assert.equal(
-        await p.locator(".pages [aria-pressed=true]").textContent(),
+        await p
+          .locator(by(".pages-of", ".pages") + " [aria-pressed=true]")
+          .evaluate((e) => e.ariaLabel ?? e.textContent),
         lesson.panel,
       );
       for (const [k, step] of lesson.steps.entries()) {

@@ -224,6 +224,14 @@ export function Board<P extends Piece>(props: BoardProps<P>) {
       requestAnimationFrame(() => (next && surface.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(next.id)}"]`) || surface.current)?.focus({ preventScroll: true }));
       return done();
     }
+    // without a hand: beside what is chosen, or in the middle of what is seen
+    if (onWrite && (k === "Insert" || (!id && k === "Enter"))) {
+      const last = sorted(group).pop(), port = surface.current!.parentElement!;
+      const start = last ? last.start + last.length : Math.ceil(view.getSnapshot().from / grid - 1e-6) * grid, long = Math.min(length, view.total - start);
+      if (long > 0) onWrite(last?.row ?? clamp(Math.floor((port.scrollTop + Math.min(port.clientHeight, rows * row) / 2) / row), 0, rows - 1), start, long);
+      requestAnimationFrame(() => surface.current?.querySelector<HTMLElement>(".piece[data-chosen]")?.focus({ preventScroll: true }));
+      return done();
+    }
     if (id && k === "Enter") { onOpen ? onOpen(id) : onChoose([id]); return done(); }
     const side = k === "ArrowRight" ? 1 : k === "ArrowLeft" ? -1 : 0, up = k === "ArrowDown" ? 1 : k === "ArrowUp" ? -1 : 0;
     if (!side && !up) return;
@@ -241,7 +249,7 @@ export function Board<P extends Piece>(props: BoardProps<P>) {
 
   const held = hand && "ids" in hand ? hand : null, first = sorted(pieces).find((p) => chosen.includes(p.id)) ?? sorted(pieces)[0];
   return (
-    <div ref={surface} className={className ? `board ${className}` : "board"} role="group" aria-label={label} tabIndex={pieces.length ? -1 : 0} data-tool={tool} data-hand={hand?.mode} style={{ height: rows * row, "--row": `${row}px`, "--bar": bar } as CSSProperties} onPointerDown={down} onKeyDown={key}>
+    <div ref={surface} className={className ? `board ${className}` : "board"} role="group" aria-label={label} tabIndex={pieces.length && !onWrite ? -1 : 0} data-tool={tool} data-hand={hand?.mode} style={{ height: rows * row, "--row": `${row}px`, "--bar": bar } as CSSProperties} onPointerDown={down} onKeyDown={key}>
       <div className="lines" aria-hidden="true" />
       {behind}
       {held && (held.st || held.sr || held.copy) ? of(held.ids).map((p) => {

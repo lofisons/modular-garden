@@ -1,4 +1,4 @@
-import { html } from "./face.mjs";
+import { html, named } from "./face.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -19,21 +19,24 @@ try {
   );
   await p.goto("http://localhost/");
   const click = (name) =>
-    p.getByRole("button", { name, exact: true }).first().click();
+    p.getByRole("button", { name: named(name), exact: true }).first().click();
   await click("Jardín");
-  const bars = ".strips .lofi-level .bar";
-  const stereo = '[data-slot="stereo-meter-bar"]';
+  const bars = ".strips .level i";
+  const stereo = ".stereo .side";
   const slots = async (s) =>
     p
       .locator(s)
       .evaluateAll((els) =>
-        els.map((e) => [e.offsetHeight, e.offsetWidth, e.style.transform]),
+        els.map((e) => [e.offsetHeight, e.offsetWidth]),
       );
   const read = async (s, condition) =>
     p.waitForFunction(
       ([s, condition]) => {
+        // A level uncovers its ink from the foot. The master says its share.
         const values = [...document.querySelectorAll(s)].map((e) =>
-          parseFloat(e.style.transform.slice(7)),
+          e.style.clipPath
+            ? 1 - parseFloat(e.style.clipPath.slice(6)) / 100
+            : +e.style.getPropertyValue("--peak"),
         );
         return (
           values.length > 0 &&
@@ -61,8 +64,8 @@ try {
     (s) =>
       [...document.querySelectorAll(s)].every((e, i) =>
         i === 1
-          ? parseFloat(e.style.transform.slice(7)) > 0.03
-          : e.style.transform === "scaleY(0)",
+          ? parseFloat(e.style.clipPath.slice(6)) < 97
+          : parseFloat(e.style.clipPath.slice(6)) === 100,
       ),
     bars,
   );

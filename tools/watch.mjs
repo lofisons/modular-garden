@@ -1,4 +1,4 @@
-import { desktop, html } from "./face.mjs";
+import { by, desktop, html, named, pick } from "./face.mjs";
 import { chromium } from "playwright";
 import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
@@ -20,11 +20,23 @@ try {
   );
   await p.goto("http://localhost/");
   await p.evaluate(() => document.fonts.ready);
-  const click = (name) => p.getByRole("button", { name, exact: true }).click();
+  const root = p.getByRole("dialog", { name: "Invernadero" });
+  // While Greenhouse is open its keys are the ones in reach.
+  const click = async (name) =>
+    ((await root.count()) ? root : p)
+      .getByRole("button", { name: named(name), exact: true })
+      .first()
+      .click();
+  const colour = async (light, name) => {
+    if (!desktop)
+      return root.getByRole("radio", { name: `${name} ${light}` }).click();
+    await click(light === "claro" ? "Claras" : "Oscuras");
+    await click(`${name} ${light}`);
+  };
+  const size = by("Tamaño de imagen", "Tamaño de imagen y vídeo");
   await click("Sesión");
   await click("Café al sol");
   await click("Invernadero");
-  const root = p.getByRole("dialog", { name: "Invernadero" });
   await root.waitFor();
   await click("Tocar");
   const image = async (name) => {
@@ -37,21 +49,19 @@ try {
   await p.screenshot({ path: "dist/greenhouse.png" });
   await click("Paletas");
   for (const [format, theme, name] of [
-    ["1:1", ["Oscuras", "lofisons"], "print-square"],
-    ["9:16", ["Claras", "Pino"], "print-tall"],
+    ["1:1", ["oscuro", "lofisons"], "print-square"],
+    ["9:16", ["claro", "Pino"], "print-tall"],
   ]) {
-    await root.locator("select").first().selectOption(format);
-    for (const name of theme) await click(name);
+    await pick(root, "Formato de pantalla", format);
+    await colour(...theme);
     await image(name);
   }
-  await root.locator("select").first().selectOption("16:9");
-  await click("lofisons");
+  await pick(root, "Formato de pantalla", "16:9");
+  await colour("oscuro", "lofisons");
   await click("Paletas");
   await click("Detener");
-  const resolution = root.getByLabel(
-    desktop ? "Tamaño de imagen y vídeo" : "Tamaño de imagen",
-  );
-  await resolution.selectOption("small");
+  const resolution = root.getByLabel(size);
+  await pick(root, size, "small", /Ligero/);
   // Films belong to the desktop. The web saves pictures.
   assert.equal(
     await root.getByRole("button", { name: /vídeo/i }).count(),
@@ -85,7 +95,7 @@ try {
     );
     assert.ok(infoSmall.streams.some((s) => s.channels === 2));
   }
-  if (!process.env.LIGHT) await resolution.selectOption("full");
+  if (!process.env.LIGHT) await pick(root, size, "full", "1920 × 1080");
   await click("Ocultar controles");
   await click("Mostrar controles");
   await click("Tocar canción");
