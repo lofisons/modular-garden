@@ -30,6 +30,7 @@ import "./style.css";
 import "./web.css";
 import "./manual.css";
 import "../print.css";
+import "../components/silk/fonts/fonts.css";
 
 function App() {
   const {

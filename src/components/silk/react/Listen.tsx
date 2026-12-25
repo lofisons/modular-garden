@@ -132,9 +132,9 @@ export function Scope({ label, source, mode, onModeChange, className }: { label:
     for (const p of n.children) p.setAttribute("d", d);
   });
   return (
-    <button type="button" className={className ? `scope-of ${className}` : "scope-of"} aria-label={`${label}, ${mode === "xy" ? "un oído contra el otro" : "onda"}`} onClick={() => { click(0.5); onModeChange?.(mode === "xy" ? "onda" : "xy"); }}>
+    <button type="button" className={className ? `scope-of ${className}` : "scope-of"} aria-label={`${label}, ${mode === "xy" ? say("un oído contra el otro", "one ear against the other") : say("onda", "wave")}`} onClick={() => { click(0.5); onModeChange?.(mode === "xy" ? "onda" : "xy"); }}>
       <svg viewBox="0 0 400 160" preserveAspectRatio={mode === "xy" ? "xMidYMid meet" : "none"} aria-hidden="true"><g ref={g}><path className="again-of" transform="translate(3 3)" vectorEffect="non-scaling-stroke" /><path vectorEffect="non-scaling-stroke" /></g></svg>
-      <span className="scope-word">{mode === "xy" ? "XY" : "Onda"}</span>
+      <span className="scope-word">{mode === "xy" ? "XY" : say("Onda", "Wave")}</span>
     </button>
   );
 }

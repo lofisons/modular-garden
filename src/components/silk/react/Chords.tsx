@@ -5,30 +5,35 @@ import { keys } from "../../lofisounds/core/geometry";
 import { Register } from "../core/body.ts";
 import { sleep, wake } from "../core/clock.ts";
 import { KINDS, pressed, type Kind } from "../core/harmony.ts";
+import { say } from "../core/words.ts";
 import { useBody, useComputerKeys, useHeld } from "./motion.ts";
 
 const WORDS: Record<Kind, string> = { dim: "Dim", min: "Min", maj: "Maj", sus: "Sus", "6": "6", "7": "7", M7: "M7", "9": "9" };
-const SAID: Record<Kind, string> = { dim: "Disminuido", min: "Menor", maj: "Mayor", sus: "Suspendido", "6": "Sexta", "7": "Séptima", M7: "Séptima mayor", "9": "Novena" };
+const saidOf = (k: Kind) => ({ dim: say("Disminuido", "Diminished"), min: say("Menor", "Minor"), maj: say("Mayor", "Major"), sus: say("Suspendido", "Suspended"), "6": say("Sexta", "Sixth"), "7": say("Séptima", "Seventh"), M7: say("Séptima mayor", "Major seventh"), "9": say("Novena", "Ninth") })[k];
 export type ChordTypesProps = {
   label: string;
   value: readonly Kind[];
-  onValueChange: (value: Kind[]) => void;
+  onValueChange?: (value: Kind[]) => void;
   /** The computer's 1 to 8 press them. */
   computerKeys?: boolean;
+  /** What each says instead, when the app listens for others. */
+  letters?: (kind: Kind) => string;
+  /** Pressed and let go: the app decides what is on. */
+  onHold?: (kind: Kind, down: boolean) => void;
   disabled?: boolean;
   className?: string;
 };
-export function ChordTypes({ label, value, onValueChange, computerKeys = false, disabled = false, className }: ChordTypesProps) {
+export function ChordTypes({ label, value, onValueChange, computerKeys = false, letters, onHold, disabled = false, className }: ChordTypesProps) {
   const now = useRef(value), down = useRef<Kind[]>([]);
   now.current = value;
   const held = useHeld<Kind>(
-    (k) => { onValueChange((now.current = pressed(now.current, k, down.current)) as Kind[]); down.current = [...down.current, k]; },
-    (k) => { down.current = down.current.filter((x) => x !== k); },
+    (k) => { if (onHold) return onHold(k, true); onValueChange?.((now.current = pressed(now.current, k, down.current)) as Kind[]); down.current = [...down.current, k]; },
+    (k) => { onHold?.(k, false); down.current = down.current.filter((x) => x !== k); },
   );
   useComputerKeys(computerKeys && !disabled, (k) => { const i = "12345678".indexOf(k); if (i >= 0) held.take("key:" + k, KINDS[i], 0.8); }, (k) => held.drop("key:" + k));
   return (
     <div className={className ? `kinds-of ${className}` : "kinds-of"} role="group" aria-label={label} onContextMenu={(e) => e.preventDefault()}>
-      {KINDS.map((k, i) => <Type key={k} kind={k} on={value.includes(k)} letter={computerKeys ? String(i + 1) : undefined} disabled={disabled} held={held} />)}
+      {KINDS.map((k, i) => <Type key={k} kind={k} on={value.includes(k)} letter={letters ? letters(k) : computerKeys ? String(i + 1) : undefined} disabled={disabled} held={held} />)}
     </div>
   );
 }
@@ -39,7 +44,7 @@ function Type({ kind, on, letter, disabled, held }: { kind: Kind; on: boolean; l
   const lift = (e: PointerEvent) => drop("pointer:" + e.pointerId);
   return (
     <button
-      ref={node} type="button" className="block kind-of" aria-label={SAID[kind]} aria-pressed={on} disabled={disabled}
+      ref={node} type="button" className="block kind-of" aria-label={saidOf(kind)} aria-pressed={on} disabled={disabled}
       onPointerDown={(e) => { if (e.button) return; e.currentTarget.setPointerCapture(e.pointerId); take("pointer:" + e.pointerId); }}
       onPointerUp={lift} onPointerCancel={lift} onLostPointerCapture={lift}
       onKeyDown={(e) => { if (e.key !== " " && e.key !== "Enter") return; e.preventDefault(); if (!e.repeat) take("focus:" + kind); }}
