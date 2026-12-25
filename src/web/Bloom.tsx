@@ -11,13 +11,28 @@ import {
   useEffect,
   useRef,
   useState,
-  type CSSProperties,
 } from "react";
-import { Button } from "../components/lofisounds/react/ui/keys";
-import { Keys } from "../components/lofisounds/react/Keys";
-import { Knob } from "../components/lofisounds/react/Knob";
-import { Fader } from "../components/lofisounds/react/Fader";
+import {
+  ChordScreen,
+  Fader,
+  Key,
+  Keys,
+  Knob,
+  Pads,
+  Progression,
+  Segment,
+} from "../components/silk/react";
 import { Monitor } from "./Monitor";
+import {
+  Dial,
+  list,
+  Page,
+  range,
+  tone,
+  Turn,
+  useHits,
+  useLive,
+} from "./parts";
 import {
   capture,
   build,
@@ -34,13 +49,11 @@ import {
 } from "../roots";
 import { note, scales, type Patch } from "../engine";
 import type { Player } from "../player";
-import "./bloom.css";
 
 type Props = {
   locked: boolean;
   p: Patch;
   player: Player;
-  dark: boolean;
   tick: number;
   change: (edit: Partial<Patch>) => void;
   toggle: () => void;
@@ -48,12 +61,26 @@ type Props = {
   end: () => void;
 };
 const roman = ["I", "II", "III", "IV", "V", "VI", "VII"];
-const inks = ["orange", "sky", "pink", "green", "peach"];
+const sizes = range(1, 64);
+const divisions = list(1, 2, 4, 8);
+const swings = list(0, 5, 10, 15, 20, 25, 33, 40, 50);
+const turns = list("→", "←", "↔");
+/** The mixer goes from 0 to 100, straight. */
+const straight = {
+  scale: { to: (v: number) => v / 100, from: (p: number) => p * 100 },
+  min: 0,
+  max: 100,
+  unity: 0.46,
+};
+const tenths = [
+  [100, "100"],
+  [50, "50"],
+  [0, "0"],
+] as const;
 export function GardenPanel({
   locked,
   p,
   player,
-  dark,
   tick,
   change,
   toggle,
@@ -226,461 +253,486 @@ export function GardenPanel({
   });
   const gesture = { onGestureStart: begin, onValueCommitted: end };
   const knobs = [
-    [tr("Movimiento"), movement, setMovement, 100],
-    [tr("Apertura"), spread, setSpread, 3],
-    [tr("Rasgueo"), strum, setStrum, 95],
+    ["Movimiento", movement, setMovement, 100, "%"],
+    ["Apertura", spread, setSpread, 3, ""],
+    ["Rasgueo", strum, setStrum, 95, " ms"],
   ] as const;
+  const drums = focus === 3;
+  const held = run
+    ? player
+        .sounding()
+        .filter((e) => e.id === focus)
+        .map((e) => e.n)
+    : preview && focus === 1
+      ? (last?.notes ?? [])
+      : (track.cells[step]?.map((h) => h.n) ??
+        (focus === 1 && track.mode === "Follow" ? (live?.notes ?? []) : []));
+  const hits = useHits(held.map((n) => [n, 0.8] as const));
+  const beat = useLive(
+    run && !g.useTake && g.chords.length
+      ? (tick / 4) % (g.chords.length * 4)
+      : null,
+  );
+  const cells = Object.keys(track.cells).length;
+  const save = (chords: Chord[]) =>
+    change({ garden: { ...g, useTake: false, chords } });
+  const taking = (
+    <Key
+      size="compact"
+      icon={rec ? "stop" : "rec"}
+      pressed={rec}
+      onClick={() => {
+        if (rec) for (const n of [...pressed.current.keys()]) stop(n);
+        if (!run) toggle();
+        record(!rec);
+      }}
+    >
+      {rec ? tr("Fin de toma") : tr("Grabar teclas")}
+    </Key>
+  );
   return (
-    <article className="roots">
-      <div className="topgrid">
-        <section className="harmony">
-          <div className="caption">
-            <b>01 / BLOOM</b>
-            <span>{tr("HARMONY")}</span>
-          </div>
-          <div className="choices">
-            {[tr("Guiado"), tr("Libre")].map((n, i) => (
-              <button
-                key={n}
-                aria-pressed={free === !!i}
-                onClick={() => setFree(!!i)}
-              >
-                {n}
-              </button>
-            ))}
-          </div>
-          {free ? (
-            <div className="choices">
-              {Object.keys(qualities).map((n) => (
-                <button
-                  key={n}
-                  aria-pressed={n === kind}
-                  onClick={() => setKind(n as Kind)}
-                >
-                  {n}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <p>
-              {pitches[p.root]} ·{" "}
-              {p.scale === "Pentatónica" ? tr("Menor para acordes") : tr(p.scale)} {tr("/ Toca un grado con 1–7")}
-            </p>
-          )}
-          <div
-            className="chordPads"
-            style={{
-              gridTemplateColumns: "repeat(" + (free ? 6 : 4) + ",1fr)",
-            }}
-          >
-            {options.map((c, i) => (
-              <button
-                key={i}
-                aria-pressed={current?.name === c.name}
-                data-degree={i}
-                onClick={() => hit(c)}
-              >
-                <small>{free ? pitches[i] : roman[i]}</small>
-                {c.name}
-              </button>
-            ))}
-            {!free && (
-              <button
-                className="rest"
-                title={tr("Un compás sin acorde")}
-                onClick={() => hit({ name: "—", notes: [], root: 0, strum: 0 })}
-              >
-                <small>{tr("PAUSA")}</small>—
-              </button>
-            )}
-          </div>
-          <div className="choices">
-            {[
-              "Triada",
-              "6",
-              "7",
-              ...(free ? ["maj7"] : []),
-              "9",
-              "11",
-              "13",
-            ].map((n) => (
-              <button
-                key={n}
-                aria-pressed={color === n}
-                onClick={() => setColor(n)}
-              >
-                {tr(n)}
-              </button>
-            ))}
-          </div>
-          <div className="mix">
-            {knobs.map(([label, value, set, max]) => (
-              <Knob
-                key={label}
-                label={label}
-                size={44}
-                value={value}
-                min={0}
-                max={max}
-                step={1}
-                format={(v) =>
-                  v + (max === 95 ? " ms" : max === 100 ? "%" : "")
+    <Page
+      name="garden"
+      parts={[
+        {
+          id: "visor",
+          short: "Flora",
+          title: "FLORA",
+          fixed: "top",
+          bare: true,
+          body: (
+            <div className="readout">
+              <ChordScreen
+                name={current?.name ?? "—"}
+                idle={!run && !preview}
+                notes={current?.notes.map((n) => spell(note(n)))}
+                top={
+                  <>
+                    <span>
+                      {pitches[p.root]} · {tr(p.scale)}
+                    </span>
+                    <span>{run ? "● " + (Math.floor(tick / 16) + 1) : "○ READY"}</span>
+                  </>
                 }
-                showValue
-                onValueChange={set}
               />
-            ))}
-          </div>
-        </section>
-        <section className="flower">
-          <div className="caption">
-            <b>02 / FLORA</b>
-            <span>VECTOR · X/Y</span>
-          </div>
-          <div className="display">
-            <Monitor player={player} dark={dark} />
-            <span>{run ? "● " + (Math.floor(tick / 16) + 1) : "○ READY"}</span>
-            <span>MG–02</span>
-          </div>
-          <div className="readout">
-            <strong>{current?.name}</strong>
-            <span>{current?.notes.map((n) => spell(note(n))).join(" · ")}</span>
-          </div>
-        </section>
-        <section className="mixer">
-          <div className="caption">
-            <b>03 / ROOTS</b>
-            <span>LEVEL · PAN</span>
-          </div>
-          <div className="strips">
-            {g.tracks.map((t, i) => (
-              <div
-                key={i}
-                style={{ "--tone": "var(--" + inks[i] + ")" } as CSSProperties}
-              >
-                <button aria-pressed={focus === i} onClick={() => choose(i)}>
-                  {tr(names[i])}
-                </button>
-                <Knob
-                  {...gesture}
-                  label={"Pan " + tr(names[i])}
-                  size={31}
-                  min={-100}
-                  max={100}
-                  step={1}
-                  value={t.pan}
-                  onValueChange={(pan) => update(i, { pan })}
-                />
-                <Fader
-                  {...gesture}
-                  label={tr("Nivel ") + tr(names[i])}
-                  orientation="vertical"
-                  length="fill"
-                  level={levels[i]}
-                  value={p.levels[i] ?? 46}
-                  min={0}
-                  max={100}
-                  step={1}
-                  showValue
-                  format={(v) => v + "%"}
-                  onValueChange={(v) => {
-                    const levels = p.levels.slice();
-                    levels[i] = v;
-                    change({ levels });
-                  }}
-                />
-                <div className="choices">
-                  <button
-                    aria-label={tr("Silenciar ") + tr(names[i])}
-                    aria-pressed={t.mute}
-                    onClick={() => update(i, { mute: !t.mute })}
-                  >
-                    M
-                  </button>
-                  <button
-                    aria-label={"Solo " + tr(names[i])}
-                    aria-pressed={t.solo}
-                    onClick={() => update(i, { solo: !t.solo })}
-                  >
-                    S
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      </div>
-      {!p.print && (
-        <>
-          <TakeStrip player={player} garden={g} tick={tick} change={change} />
-          <section className="progression">
-            <div className="caption">
-              <b>{tr("04 / PROGRESIÓN ·")} {g.chords.length}/16</b>
-              <span>
-                {replace !== null
-                  ? tr("Elige otro acorde para el compás ") + (replace + 1)
-                  : writing
-                    ? tr("Cada acorde añade un compás")
-                    : tr("Selecciona un compás para cambiarlo")}
-              </span>
+              <Monitor player={player} chord={current} />
             </div>
-            <div className="sequence">
-              <Button
-                aria-pressed={writing}
-                disabled={g.chords.length >= 16}
-                onClick={() => {
-                  target(null);
-                  arm(!writing);
-                }}
-              >
-                {writing ? tr("■ Terminar") : tr("+ Capturar")}
-              </Button>
-              <div className="slots">
-                {Array.from(
-                  { length: Math.max(g.chords.length, 4) },
-                  (_, i) => {
-                    const c = g.chords[i];
-                    return (
-                      <button
-                        key={i}
-                        disabled={!c}
-                        aria-pressed={replace === i}
-                        className={
-                          run &&
-                          !g.useTake &&
-                          Math.floor(tick / 16) % g.chords.length === i
-                            ? "now"
-                            : ""
-                        }
-                        onClick={() => {
-                          audition(c);
-                          target(replace === i ? null : i);
-                          arm(false);
-                        }}
-                      >
-                        <small>{String(i + 1).padStart(2, "0")}</small>
-                        {c?.name ?? "·"}
-                      </button>
-                    );
-                  },
+          ),
+        },
+        {
+          id: "harmony",
+          short: tr("Acordes"),
+          title: "BLOOM",
+          aside: (
+            <Segment
+              size="compact"
+              label={tr("Acordes de la escala o libres")}
+              options={[
+                { value: "guided", label: tr("Guiado") },
+                { value: "free", label: tr("Libre") },
+              ]}
+              value={free ? "free" : "guided"}
+              onValueChange={(v) => setFree(v === "free")}
+            />
+          ),
+          body: (
+            <>
+              <div className="chordPads" data-free={free || undefined}>
+                {options.map((c, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    className="block"
+                    data-degree={i}
+                    data-chosen={current?.name === c.name || undefined}
+                    onClick={() => hit(c)}
+                  >
+                    <span className="face">
+                      <small>{free ? pitches[i] : roman[i]}</small>
+                      <strong>{c.name}</strong>
+                    </span>
+                  </button>
+                ))}
+                {!free && (
+                  <button
+                    type="button"
+                    className="block rest"
+                    title={tr("Un compás sin acorde")}
+                    onClick={() =>
+                      hit({ name: "—", notes: [], root: 0, strum: 0 })
+                    }
+                  >
+                    <span className="face">
+                      <small>{tr("PAUSA")}</small>
+                      <strong>—</strong>
+                    </span>
+                  </button>
                 )}
               </div>
-              <Button
-                disabled={!g.chords.length}
-                onClick={() => {
-                  change({
-                    garden: {
-                      ...g,
-                      chords: g.chords.filter(
-                        (_, i) => i !== (replace ?? g.chords.length - 1),
-                      ),
-                    },
-                  });
-                  target(null);
-                }}
-              >
-                {tr("Quitar")}
-              </Button>
-            </div>
-          </section>
-        </>
-      )}
-      <section className="keys02">
-        <div className="controls">
-          <b>05 / {tr(names[focus]).toUpperCase()}</b>
-          <Button aria-pressed={roll} onClick={() => showRoll(!roll)}>
-            Piano roll
-          </Button>
-          {!p.print && (
-            <>
-              <select
-                aria-label={tr("Modo de pista")}
-                value={track.mode}
-                onChange={(e) =>
-                  update(focus, { mode: e.target.value as Track["mode"] })
-                }
-              >
-                {modesFor(focus).map((m) => (
-                  <option key={m}>{m}</option>
-                ))}
-              </select>
-              <label>
-                {tr("Pasos")}
-                <select
-                  value={track.size}
-                  onChange={(e) => update(focus, { size: +e.target.value })}
-                >
-                  {Array.from({ length: 64 }, (_, i) => (
-                    <option key={i}>{i + 1}</option>
-                  ))}
-                </select>
-              </label>
-              <select
-                aria-label={tr("Resolución")}
-                value={track.division}
-                onChange={(e) => update(focus, { division: +e.target.value })}
-              >
-                {[1, 2, 4, 8].map((d) => (
-                  <option value={d} key={d}>
-                    1/{16 / d}
-                  </option>
-                ))}
-              </select>
-              <label>
-                {tr("Giro")}
-                <select
-                  aria-label={tr("Dirección del patrón")}
-                  value={track.direction ?? "→"}
-                  onChange={(e) =>
-                    update(focus, {
-                      direction: e.target.value as Track["direction"],
-                    })
+              <div className="reels-row">
+                {free && (
+                  <Turn
+                    label={tr("Tipo")}
+                    options={Object.keys(qualities) as Kind[]}
+                    value={kind}
+                    set={setKind}
+                  />
+                )}
+                <Turn
+                  label={tr("Extensión")}
+                  options={
+                    free
+                      ? ["Triada", "6", "7", "maj7", "9", "11", "13"]
+                      : ["Triada", "6", "7", "9", "11", "13"]
                   }
-                >
-                  {["→", "←", "↔"].map((d) => (
-                    <option key={d}>{d}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                {tr("Inicio")}
-                <select
-                  aria-label={tr("Desplazamiento")}
-                  value={(track.offset ?? 0) % track.size}
-                  onChange={(e) => update(focus, { offset: +e.target.value })}
-                >
-                  {Array.from({ length: track.size }, (_, i) => (
-                    <option key={i} value={i}>
-                      {i + 1}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Swing
-                <select
-                  value={track.swing ?? 0}
-                  onChange={(e) => update(focus, { swing: +e.target.value })}
-                >
-                  {[0, 5, 10, 15, 20, 25, 33, 40, 50].map((n) => (
-                    <option key={n} value={n}>
-                      {n}%
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <Button
-                aria-pressed={rec}
-                onClick={() => {
-                  if (rec) {
-                    for (const n of [...pressed.current.keys()]) stop(n);
-                  }
-                  if (!run) toggle();
-                  record(!rec);
-                }}
-              >
-                {rec ? tr("■ Fin de toma") : tr("● Grabar teclas")}
-              </Button>
-              <Button
-                disabled={!Object.keys(track.cells).length}
-                onClick={() => update(focus, { cells: {} })}
-              >
-                {tr("Borrar toma")}
-              </Button>
+                  value={color}
+                  format={(n) => tr(n)}
+                  width={88}
+                  set={setColor}
+                />
+                {knobs.map(([label, value, set, max, unit]) => (
+                  <Dial
+                    key={label}
+                    begin={() => {}}
+                    end={() => {}}
+                    label={label}
+                    value={value}
+                    hi={max}
+                    unit={unit}
+                    set={set}
+                  />
+                ))}
+              </div>
             </>
-          )}
-          <span>
-            {focus === 3
-              ? "A W S E D F T G · 8 pads"
-              : "A W S E D F T G Y H U J K"}
-          </span>
-        </div>
-        {roll && (
-          <RollEditor
-            key={focus}
-            p={p}
-            player={player}
-            change={change}
-            focus={focus}
-            tick={tick}
-          />
-        )}
-        {!roll && !p.print && (
-          <div className="sequenceCells">
-            {Array.from({ length: track.size }, (_, i) => (
-              <button
-                key={i}
-                aria-label={tr("Borrar paso ") + (i + 1)}
-                disabled={!track.cells[i]}
-                className={step === i ? "now" : ""}
-                onClick={() => {
-                  const cells = { ...track.cells };
-                  delete cells[i];
-                  update(focus, { cells });
-                }}
+          ),
+        },
+        {
+          id: "mixer",
+          short: tr("Mezcla"),
+          title: "ROOTS",
+          aside: <span className="says">{tr("Nivel · Pan")}</span>,
+          body: (
+            <div className="strips">
+              {g.tracks.map((t, i) => (
+                <div key={i} style={tone(i)} data-chosen={focus === i || undefined}>
+                  <Key
+                    size="compact"
+                    pressed={focus === i}
+                    onClick={() => choose(i)}
+                  >
+                    {tr(names[i])}
+                  </Key>
+                  <Knob
+                    {...gesture}
+                    label={"Pan " + tr(names[i])}
+                    legend={false}
+                    figure={false}
+                    size={36}
+                    min={-100}
+                    max={100}
+                    step={1}
+                    anchor={0}
+                    defaultValue={0}
+                    value={t.pan}
+                    onValueChange={(pan) => update(i, { pan })}
+                  />
+                  <Fader
+                    {...gesture}
+                    label={tr("Nivel ") + tr(names[i])}
+                    length={150}
+                    taper={straight}
+                    marks={tenths}
+                    defaultValue={46}
+                    level={levels[i]}
+                    value={p.levels[i] ?? 46}
+                    format={(v) => Math.round(v) + "%"}
+                    parse={() => null}
+                    onValueChange={(v) => {
+                      const levels = p.levels.slice();
+                      levels[i] = Math.round(v);
+                      change({ levels });
+                    }}
+                  />
+                  <div className="keys-row">
+                    <Key
+                      size="compact"
+                      aria-label={tr("Silenciar ") + tr(names[i])}
+                      pressed={t.mute}
+                      onClick={() => update(i, { mute: !t.mute })}
+                    >
+                      M
+                    </Key>
+                    <Key
+                      size="compact"
+                      aria-label={"Solo " + tr(names[i])}
+                      pressed={t.solo}
+                      onClick={() => update(i, { solo: !t.solo })}
+                    >
+                      S
+                    </Key>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ),
+        },
+        ...(p.print
+          ? []
+          : [
+              {
+                id: "progression",
+                short: tr("Progresión"),
+                title: tr("PROGRESIÓN ·") + " " + g.chords.length + "/16",
+                aside: (
+                  <Key
+                    size="compact"
+                    icon={writing ? "stop" : "plus"}
+                    pressed={writing}
+                    disabled={g.chords.length >= 16}
+                    onClick={() => {
+                      target(null);
+                      arm(!writing);
+                    }}
+                  >
+                    {writing ? tr("Terminar") : tr("Capturar")}
+                  </Key>
+                ),
+                body: (
+                  <>
+                    <Progression
+                      className="slots"
+                      label={tr("Acordes de la progresión")}
+                      blocks={g.chords.map((c, i) => ({
+                        id: String(i),
+                        name: c.name,
+                        aside: String(i + 1).padStart(2, "0"),
+                        beats: 4,
+                      }))}
+                      chosen={replace === null ? null : String(replace)}
+                      onChoose={(id) => {
+                        arm(false);
+                        if (id === null) return target(null);
+                        audition(g.chords[+id]);
+                        target(+id);
+                      }}
+                      onMove={(from, to) => {
+                        const chords = g.chords.slice();
+                        chords.splice(to, 0, ...chords.splice(from, 1));
+                        save(chords);
+                        target(null);
+                      }}
+                      onRemove={(id) => {
+                        save(g.chords.filter((_, i) => i !== +id));
+                        target(null);
+                      }}
+                      playing={beat}
+                      room={16}
+                      empty={tr("Pulsa Capturar y toca los acordes en orden.")}
+                    />
+                    <div className="keys-row">
+                      <span className="says grow">
+                        {replace !== null
+                          ? tr("Elige otro acorde para el compás ") +
+                            (replace + 1)
+                          : writing
+                            ? tr("Cada acorde añade un compás")
+                            : tr("Selecciona un compás para cambiarlo")}
+                      </span>
+                      <Key
+                        size="compact"
+                        disabled={!g.chords.length}
+                        onClick={() => {
+                          save(
+                            g.chords.filter(
+                              (_, i) => i !== (replace ?? g.chords.length - 1),
+                            ),
+                          );
+                          target(null);
+                        }}
+                      >
+                        {tr("Quitar")}
+                      </Key>
+                    </div>
+                    {g.take && (
+                      <TakeStrip
+                        player={player}
+                        garden={g}
+                        tick={tick}
+                        change={change}
+                      />
+                    )}
+                  </>
+                ),
+              },
+            ]),
+        {
+          id: "track",
+          short: tr("Pista"),
+          title: tr(names[focus]).toUpperCase(),
+          aside: (
+            <div className="keys-row">
+              {!p.print && taking}
+              <Key
+                size="compact"
+                icon="roll"
+                pressed={roll}
+                onClick={() => showRoll(!roll)}
               >
-                {track.cells[i]
-                  ?.map((h) =>
-                    focus === 3 ? tr(instruments[drumKey(h.n)]) : note(h.n),
-                  )
-                  .join(" ") ?? "·"}
-              </button>
-            ))}
-          </div>
-        )}
-        <div className="keyboard02">
-          <Knob
-            {...gesture}
-            label="Tempo"
-            value={p.bpm}
-            min={48}
-            max={180}
-            step={1}
-            size={49}
-            showValue
-            format={(v) => v + " BPM"}
-            onValueChange={(bpm) => change({ bpm })}
-          />
-          <Keys
-            key={focus}
-            low={focus === 2 ? 36 : 48}
-            octaves={2}
-            high={focus === 3 ? 55 : undefined}
-            names={focus === 3 ? (n) => tr(instruments[n % 8]) : undefined}
-            scale={
-              focus === 3
-                ? undefined
-                : { root: p.root, intervals: scales[p.scale] }
-            }
-            computerKeyboard={!locked}
-            held={
-              run
-                ? player
-                    .sounding()
-                    .filter((e) => e.id === focus)
-                    .map((e) => (focus === 3 ? 48 + e.n : e.n))
-                : preview && focus === 1
-                  ? last?.notes
-                  : (track.cells[step]?.map((h) => h.n) ??
-                    (focus === 1 && track.mode === "Follow" ? live?.notes : []))
-            }
-            onNoteOn={start}
-            onNoteOff={stop}
-          />
-          <Knob
-            {...gesture}
-            label={tr("Máster")}
-            value={p.volume}
-            min={0}
-            max={100}
-            step={1}
-            size={49}
-            showValue
-            format={(v) => v + "%"}
-            onValueChange={(volume) => change({ volume })}
-          />
-        </div>
-      </section>
-    </article>
+                Piano roll
+              </Key>
+            </div>
+          ),
+          body: (
+            <>
+              {!p.print && (
+                <div className="reels-row controls">
+                  <Turn
+                    label={tr("Modo de pista")}
+                    options={modesFor(focus)}
+                    value={track.mode}
+                    width={88}
+                    set={(mode) => update(focus, { mode })}
+                  />
+                  <Turn
+                    label={tr("Pasos")}
+                    options={sizes}
+                    value={track.size}
+                    write
+                    begin={begin}
+                    end={end}
+                    set={(size) => update(focus, { size })}
+                  />
+                  <Turn
+                    label={tr("Resolución")}
+                    options={divisions}
+                    value={track.division}
+                    format={(d) => "1/" + 16 / d}
+                    begin={begin}
+                    end={end}
+                    set={(division) => update(focus, { division })}
+                  />
+                  <Turn
+                    label={tr("Dirección del patrón")}
+                    options={turns}
+                    value={track.direction ?? "→"}
+                    set={(direction) => update(focus, { direction })}
+                  />
+                  <Turn
+                    label={tr("Desplazamiento")}
+                    options={range(1, track.size)}
+                    value={((track.offset ?? 0) % track.size) + 1}
+                    begin={begin}
+                    end={end}
+                    set={(at) => update(focus, { offset: at - 1 })}
+                  />
+                  <Turn
+                    label="Swing"
+                    options={swings}
+                    value={track.swing ?? 0}
+                    format={(n) => n + "%"}
+                    begin={begin}
+                    end={end}
+                    set={(swing) => update(focus, { swing })}
+                  />
+                </div>
+              )}
+              {roll && (
+                <RollEditor
+                  key={focus}
+                  p={p}
+                  player={player}
+                  change={change}
+                  focus={focus}
+                  tick={tick}
+                />
+              )}
+              {!roll && !p.print && (
+                <div className="sequenceCells" style={tone(focus)}>
+                  {Array.from({ length: track.size }, (_, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      aria-label={tr("Borrar paso ") + (i + 1)}
+                      disabled={!track.cells[i]}
+                      data-now={step === i || undefined}
+                      onClick={() => {
+                        const cells = { ...track.cells };
+                        delete cells[i];
+                        update(focus, { cells });
+                      }}
+                    >
+                      {track.cells[i]
+                        ?.map((h) =>
+                          drums ? tr(instruments[drumKey(h.n)]) : note(h.n),
+                        )
+                        .join(" ") ?? "·"}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {!p.print && (
+                <div className="keys-row">
+                  <Key
+                    size="compact"
+                    disabled={!cells}
+                    onClick={() => update(focus, { cells: {} })}
+                  >
+                    {tr("Borrar toma")}
+                  </Key>
+                </div>
+              )}
+            </>
+          ),
+        },
+        {
+          id: "keys",
+          short: tr("Teclas"),
+          title: tr("TECLAS") + " · " + tr(names[focus]).toUpperCase(),
+          fixed: "foot",
+          bare: true,
+          aside: (
+            <span className="says">
+              {drums ? "Z X C V · A S D F" : "A W S E D F T G Y H U J K"}
+            </span>
+          ),
+          body: (
+            <div className="keyboard02" style={tone(focus)}>
+              {drums ? (
+                <Pads
+                  key="drums"
+                  label={tr("Pads de batería")}
+                  columns={8}
+                  pads={instruments.map((n, i) => ({ id: i, label: tr(n) }))}
+                  computerKeys={!locked}
+                  hits={hits}
+                  onStrike={start}
+                  onRelease={stop}
+                />
+              ) : (
+                <Keys
+                  key={focus}
+                  label={tr("Teclado de ") + tr(names[focus])}
+                  low={focus === 2 ? 36 : 48}
+                  octaves={2}
+                  scale={{ root: p.root, intervals: scales[p.scale] }}
+                  computerKeys={!locked}
+                  hits={hits}
+                  onNoteOn={start}
+                  onNoteOff={stop}
+                />
+              )}
+              <Dial
+                begin={begin}
+                end={end}
+                label="Máster"
+                value={p.volume}
+                size={56}
+                set={(volume) => change({ volume })}
+              />
+            </div>
+          ),
+        },
+      ]}
+    />
   );
 }

@@ -1,14 +1,15 @@
 <!doctype html>
-<html lang="es" class="light">
+<html lang="es">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#faecd5" />
+    <meta name="theme-color" content="#0e0e0e" />
     <meta name="description" content="Toca acordes, inventa ritmos y graba canciones en tu navegador. Modular Garden de lofisons guarda la música en tu dispositivo." />
     <link rel="icon" type="image/svg+xml" href="/src/web/garden.svg" />
+    <script data-first>(function(){var r=document.documentElement,k=null;try{k=JSON.parse(localStorage.getItem("mg-silk")||"null")}catch(e){}var v=k&&k.vars||{"--ground":"#0e0e0e","--ink":"#f6f6f6"};for(var n in v)r.style.setProperty(n,v[n]);r.style.setProperty("color-scheme",k&&k.vars&&!k.dark?"light":"dark")})();</script>
     <title>Modular Garden · lofisons</title>
   </head>
-  <body style="margin:0">
+  <body class="silk">
     <noscript><p>Activa JavaScript en tu navegador para tocar Modular Garden.</p><p lang="en">Turn on JavaScript in your browser to play Modular Garden.</p></noscript>
     <div id="root"></div>
     <script type="module" src="/src/web/main.tsx"></script>

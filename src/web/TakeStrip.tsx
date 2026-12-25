@@ -1,12 +1,14 @@
 import { tr } from "../language";
 import { createPortal } from "react-dom";
 import { useEffect, useState } from "react";
-import { Button } from "../components/lofisounds/react/ui/keys";
+import { Key } from "../components/silk/react";
+import { list, Turn } from "./parts";
 import { empty, type Garden, type Take } from "../roots";
 import type { Player } from "../player";
 import { snapTake } from "../take";
 import type { Patch } from "../music";
 
+const steps = list(0, 0.5, 1, 2, 4);
 type Props = {
   recordDock?: HTMLDivElement | null;
   player: Player;
@@ -73,71 +75,66 @@ export function TakeStrip({
   if (!t && !reset) return null;
   const selectedEvent = t?.events[selected];
   const button = (
-    <Button
-      aria-pressed={busy}
+    <Key
+      pressed={busy}
+      icon={busy ? "stop" : "rec"}
       onClick={() => (busy ? finish() : start())}
       title={busy ? tr("Guardar toma") : tr("Grabar acordes")}
     >
       {recordDock
         ? busy
-          ? tr("■ Guardar")
-          : tr("● Grabar")
+          ? tr("Guardar")
+          : tr("Grabar")
         : busy
-          ? tr("■ Guardar toma")
-          : tr("● Grabar acordes")}
-    </Button>
+          ? tr("Guardar toma")
+          : tr("Grabar acordes")}
+    </Key>
   );
   return (
-    <section className="takeStrip">
-      <div className="takeControls">
-        <b>
-          {tr("TOMA ·")}{" "}
-          {t ? t.bars +
-              tr(" comp. · ", t.bars === 1 ? "bar ·" : "bars ·") +
-              t.events.length +
-              tr(" acordes", t.events.length === 1 ? "chord" : "chords") : "Bloom"}
-        </b>
+    <div className="takeStrip">
+      <div className="keys-row">
         {reset && (recordDock ? createPortal(button, recordDock) : button)}
         {t && !busy && reset && (
-          <Button
+          <Key
             disabled={tick < 0 || !g.useTake}
             title={tr("Activa la toma y pulsa Tocar para sustituir solo las notas que interpretes")}
             onClick={() => start(true)}
           >
             {tr("Sobregrabar")}
-          </Button>
+          </Key>
         )}
         {t && (
-          <Button
+          <Key
             disabled={busy}
-            aria-pressed={!!g.useTake}
+            pressed={!!g.useTake}
             onClick={() => change({ garden: { ...g, useTake: !g.useTake } })}
           >
             {g.useTake ? tr("Toma activa") : tr("Usar toma")}
-          </Button>
+          </Key>
         )}
-        <label>
-          {tr("Ajuste")}
-          <select
-            disabled={busy}
-            aria-label={tr("Cuantizar acordes")}
-            value={grid}
-            onChange={(e) => snap(+e.target.value)}
-          >
-            <option value={0}>{tr("Libre")}</option>
-            {[0.5, 1, 2, 4].map((d) => (
-              <option key={d} value={d}>
-                1/{16 / d}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Turn
+          disabled={busy}
+          label={tr("Cuantizar acordes")}
+          options={steps}
+          value={grid}
+          format={(d) => (d ? "1/" + 16 / d : tr("Libre"))}
+          width={92}
+          set={snap}
+        />
         {t && !!grid && !busy && (
-          <Button onClick={() => update(snapTake(t, grid))}>
+          <Key onClick={() => update(snapTake(t, grid))}>
             {tr("Ajustar toma")}
-          </Button>
+          </Key>
         )}
-        <span role="status">
+        <span role="status" className="says">
+          {t && (
+            <b>
+              {t.bars}
+              {tr(" comp. · ", t.bars === 1 ? "bar ·" : "bars ·")}
+              {t.events.length}
+              {tr(" acordes", t.events.length === 1 ? "chord" : "chords")}.{" "}
+            </b>
+          )}
           {label ||
             (!t
               ? tr("El reloj comienza con tu primera nota.")
@@ -188,22 +185,22 @@ export function TakeStrip({
         </div>
       )}
       {t && selectedEvent && !busy && (
-        <div className="takeControls">
+        <div className="keys-row">
           <span>
             {selectedEvent.chord.name} {tr("· pulso")}{" "}
             {(selectedEvent.at / 4 + 1).toFixed(2)} ·{" "}
             {(selectedEvent.len / 4).toFixed(2)} {tr("pulsos")}
           </span>
-          <Button
+          <Key
             onClick={() => {
               const events = t.events.filter((_, i) => i !== selected);
               update(events.length ? { ...t, events } : undefined);
             }}
           >
             {tr("Silenciar acorde")}
-          </Button>
+          </Key>
         </div>
       )}
-    </section>
+    </div>
   );
 }

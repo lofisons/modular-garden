@@ -4,33 +4,64 @@ import { useState } from "react";
 import { useInk, Inks } from "./Ink";
 import { examples } from "../examples";
 import { Manual, Exercise } from "../Manual";
-import { PatchNames, patchName, patchNamed } from "../Christmas";
+import { patchName, patchNamed } from "../Christmas";
+import { looks } from "../carols";
 import { Greenhouse } from "../Greenhouse";
 import { Hands } from "../Hands";
 import { createRoot } from "react-dom/client";
-import { Button } from "../components/lofisounds/react/ui/keys";
+import {
+  Glyph,
+  Key,
+  Panel,
+  Picker,
+  Popover,
+  PopoverTrigger,
+  type GlyphName,
+} from "../components/silk/react";
+import { range, Turn } from "./parts";
 import { GardenPanel } from "./Bloom";
 import { Instrument } from "./Instrument";
 import { Sound } from "./Sound";
 import { Drums } from "./Drums";
 import { Cultivate } from "./Cultivate";
 import { Session } from "./Session";
-import { notes, scales, type Patch } from "../music";
-import { release } from "../project";
+import { notes, presets, scales, type Patch } from "../music";
+
 import { guides, useGarden, views, winter } from "../useGarden";
-import "@fontsource/dela-gothic-one/latin.css";
-import "@fontsource-variable/geist-mono";
-import "@fontsource-variable/geist";
-import "../styles/theme-plain.css";
-import "../styles/scale.css";
-import "../styles/colors.css";
-import "../components/lofisounds/lofisounds.css";
-import "../components/lofisounds/ui.css";
-import "./style.css";
-import "./web.css";
-import "./manual.css";
-import "../print.css";
 import "../components/silk/fonts/fonts.css";
+import "../components/silk/silk.css";
+import "./app.css";
+
+const glyphs: Record<(typeof views)[number], [GlyphName, short: string]> = {
+  "Bloom en vivo": ["keys", "Bloom"],
+  Jardín: ["roll", "Jardín"],
+  Ritmo: ["drum", "Ritmo"],
+  "Panel de sonido": ["knob", "Sonido"],
+  Cultivo: ["spark", "Cultivo"],
+  Sesión: ["song", "Sesión"],
+};
+const roots = notes.map((_, i) => i);
+const modes = Object.keys(scales) as Patch["scale"][];
+const tempos = range(48, 180);
+const lengths = range(1, 32);
+/** The gardens, and then the looks: they change the sound and leave the notes. */
+function patchOptions(p: Patch, preset?: string) {
+  const known = patchName(p, preset);
+  return [
+    ...(known ? [] : [{ value: "", label: tr("Personalizado"), disabled: true }]),
+    ...presets.map((x) => ({
+      value: x.name,
+      label: tr(x.name),
+      group: tr("Jardines"),
+    })),
+    ...looks.map((l) => ({
+      value: l.title,
+      label: tr(l.title),
+      note: tr(l.about),
+      group: tr("Sonidos cálidos"),
+    })),
+  ];
+}
 
 function App() {
   const {
@@ -84,14 +115,12 @@ function App() {
     tick,
   } = useGarden();
   const ink = useInk();
-  const { dark } = ink;
   const [, redraw] = useState(language);
   const other = language() === "es" ? "en" : "es";
   const props = {
     locked: scene >= 0,
     p,
     player,
-    dark,
     tick: index,
     change,
     toggle,
@@ -99,22 +128,47 @@ function App() {
     end,
     say,
   };
-  if (!ready) return <main>{tr("Abriendo jardín…")}</main>;
+  const [more, reveal] = useState(false);
+  const locked = scene >= 0;
+  const bloom = page === "Bloom en vivo";
+  if (!ready) return <main className="opening">{tr("Abriendo jardín…")}</main>;
   return (
-    <main className={stage ? "onStage" : undefined}>
-      <header>
-        <div className="title">
-          <h1>Modular Garden</h1>
-        </div>
-        <div className="brand">
-          モジュラーガーデン <b>lofisons</b>
-        </div>
-        <div className="actions">
-          <Button onClick={() => read(true)} title="Manual · ?">
-            {tr("Manual")}
-          </Button>
-          <Button onClick={() => screen(true)}>{tr("Invernadero")}</Button>
-          <Button
+    <main className="garden" data-stage={stage || undefined}>
+      <header className="topbar">
+        <h1 className="app-name">Modular Garden</h1>
+        <nav className="pages-of" aria-label={tr("Paneles")}>
+          {views.map((n) => (
+            <button
+              key={n}
+              type="button"
+              aria-label={tr(n)}
+              title={tr(n)}
+              aria-pressed={n === page}
+              onClick={() => go(n)}
+            >
+              <Glyph name={glyphs[n][0]} />
+              <span aria-hidden="true">{tr(glyphs[n][1])}</span>
+            </button>
+          ))}
+        </nav>
+        <div className="tools-row">
+          <Key
+            voice="quiet"
+            icon="book"
+            aria-label={tr("Manual")}
+            title="Manual · ?"
+            onClick={() => read(true)}
+          />
+          <Key
+            voice="quiet"
+            icon="screen"
+            aria-label={tr("Invernadero")}
+            title={tr("Invernadero")}
+            onClick={() => screen(true)}
+          />
+          <Inks ink={ink} />
+          <Key
+            voice="quiet"
             lang={other}
             aria-label={other === "en" ? "English" : "Español"}
             title={other === "en" ? "English" : "Español"}
@@ -125,40 +179,38 @@ function App() {
             }}
           >
             {other.toUpperCase()}
-          </Button>
-          <Button onClick={ink.flip}>
-            {ink.colors
-              ? dark
-                ? tr("Claro")
-                : tr("Oscuro")
-              : dark
-                ? tr("Papel")
-                : tr("Ultramar")}
-          </Button>
-          <select
-            aria-label={tr("Compases para exportar")}
-            value={bars}
-            onChange={(e) => setBars(+e.target.value)}
-          >
-            {Array.from({ length: 32 }, (_, i) => (
-              <option key={i} value={i + 1}>
-                {i + 1} {tr("comp.", i ? "bars" : "bar")}
-              </option>
-            ))}
-          </select>
-          <Button onClick={save} disabled={!!busy}>
-            {busy || "↓ WAV"}
-          </Button>
+          </Key>
+          <Popover>
+            <PopoverTrigger
+              render={<Key voice="quiet" disabled={!!busy} icon="save" />}
+              aria-label={tr("Guardar WAV")}
+              title={tr("Guardar WAV")}
+            />
+            <Panel className="wav-of" align="end">
+              <Turn
+                label={tr("Compases para exportar")}
+                options={lengths}
+                value={bars}
+                write
+                width={150}
+                set={setBars}
+              />
+              <Key voice="primary" onClick={save} disabled={!!busy}>
+                {busy || "↓ WAV"}
+              </Key>
+            </Panel>
+          </Popover>
         </div>
       </header>
+      <div className="news-of">
       {paused && (
-        <div className="line banner" role="status">
+        <div className="notice-of" role="status">
           {tr("El audio está en pausa. Revisa la salida de sonido y el permiso del navegador.")}
-          <Button onClick={() => player.resume()}>{tr("Reactivar audio")}</Button>
+          <Key onClick={() => player.resume()}>{tr("Reactivar audio")}</Key>
         </div>
       )}
       {incoming && (
-        <div className="line banner">
+        <div className="notice-of">
           <b>
             {incoming === winter
               ? tr("❄ Modo Navidad")
@@ -168,19 +220,19 @@ function App() {
           </b>
           <span>{tr("Se abrirá una copia. Puedes deshacer el cambio.")}</span>
           {incoming === winter && (
-            <Button
-              variant="primary"
+            <Key
+              voice="primary"
               onClick={() => {
                 closeIncoming();
                 festive();
               }}
             >
               {tr("Tocar villancicos")}
-            </Button>
+            </Key>
           )}
           {examples.includes(incoming) && (
-            <Button
-              variant="primary"
+            <Key
+              voice="primary"
               onClick={() => {
                 const example = incoming;
                 open(example);
@@ -201,136 +253,19 @@ function App() {
               }}
             >
               {tr("Abrir y tocar")}
-            </Button>
+            </Key>
           )}
-          <Button
+          <Key
             onClick={() => {
               open(incoming);
               closeIncoming();
             }}
           >
             {tr("Abrir semilla")}
-          </Button>
-          <Button onClick={closeIncoming}>{tr("Conservar sesión")}</Button>
+          </Key>
+          <Key onClick={closeIncoming}>{tr("Conservar sesión")}</Key>
         </div>
       )}
-      <div className="bar transportBar">
-        <Button variant="primary" size="lg" onClick={toggle}>
-          {running ? tr("■ Detener") : tr("▶ Tocar")}
-        </Button>
-        {page === "Bloom en vivo" && scene < 0 && (
-          <Button
-            aria-pressed={stage}
-            className="stageSwitch"
-            title={tr("Reunir las teclas, los acordes y la grabación")}
-            onClick={() => {
-              focusKeys(!stage);
-              window.scrollTo(0, 0);
-            }}
-          >
-            {stage ? tr("← Volver") : tr("Enfocar")}
-          </Button>
-        )}
-        {stage && <div ref={dock} className="recordDock" />}
-        <label>
-          PATCH
-          <select
-            aria-label="Patch"
-            disabled={scene >= 0}
-            value={patchName(p, patchPreset?.name)}
-            onChange={(e) => {
-              seal();
-              const next = patchNamed(e.target.value, p);
-              if (next) {
-                edit({ patch: next });
-                restart((n) => n + 1);
-              }
-            }}
-          >
-            <PatchNames p={p} preset={patchPreset?.name} />
-          </select>
-        </label>
-        <label>
-          {tr("RAÍZ")}
-          <select
-            disabled={scene >= 0}
-            value={p.root}
-            onChange={(e) => change({ root: +e.target.value })}
-          >
-            {notes.map((n, i) => (
-              <option key={n} value={i}>
-                {n}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          {tr("ESCALA")}
-          <select
-            disabled={scene >= 0}
-            value={p.scale}
-            onChange={(e) =>
-              change({ scale: e.target.value as Patch["scale"] })
-            }
-          >
-            {Object.keys(scales).map((n) => (
-              <option key={n} value={n}>
-                {tr(n)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="bpm">
-          BPM
-          <input
-            type="number"
-            key={p.bpm}
-            defaultValue={p.bpm}
-            min="48"
-            max="180"
-            disabled={scene >= 0}
-            onBlur={(e) => {
-              const bpm = Math.min(
-                180,
-                Math.max(48, Math.round(+e.target.value || p.bpm)),
-              );
-              e.target.value = String(bpm);
-              if (bpm !== p.bpm) change({ bpm });
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") e.currentTarget.blur();
-            }}
-          />
-        </label>
-        <Button
-          title={tr("Deshacer · Ctrl Z")}
-          disabled={!history.length || scene >= 0}
-          onClick={() => undo()}
-        >
-          {tr("↶ Deshacer")}
-        </Button>
-        <Button
-          aria-label={tr("Rehacer")}
-          title={tr("Rehacer · Ctrl Mayús Z")}
-          disabled={!redo.length || scene >= 0}
-          onClick={() => undo(true)}
-        >
-          ↷
-        </Button>
-        <Hands {...props} />
-        {stage && <b className="stageLogo">Bloom</b>}
-        <div className="count">
-          {String(Math.floor(Math.max(0, index) / 16) + 1).padStart(3, "0")} ·{" "}
-          {String((Math.max(0, index) % 16) + 1).padStart(2, "0")}
-        </div>
-      </div>
-      <nav className="pages" aria-label={tr("Paneles")}>
-        {views.map((n) => (
-          <button key={n} aria-pressed={n === page} onClick={() => go(n)}>
-            {tr(n)}
-          </button>
-        ))}
-      </nav>
       {exercise !== undefined && (
         <Exercise
           key={"lesson-" + exercise}
@@ -340,23 +275,24 @@ function App() {
         />
       )}
       {scene >= 0 && (
-        <div className="line banner">
+        <div className="notice-of">
           <b>{tr("CANCIÓN ·")} {book.scenes[scene]?.title}</b>
           <span>{tr("Detén la canción para volver a editar tu sesión.")}</span>
         </div>
       )}
       {p.print && (
-        <div className="line banner">
+        <div className="notice-of">
           {tr("Cosecha ·")} {p.print.events.length} {tr("notas · el patrón queda en pausa")}
           {page !== "Jardín" && (
-            <Button onClick={() => go("Jardín")}>{tr("Editar en piano roll")}</Button>
+            <Key onClick={() => go("Jardín")}>{tr("Editar en piano roll")}</Key>
           )}
-          <Button onClick={() => change({ print: undefined })}>
+          <Key onClick={() => change({ print: undefined })}>
             {tr("Volver al patrón")}
-          </Button>
+          </Key>
         </div>
       )}
-      <div key={epoch} inert={scene >= 0 && page !== "Sesión"}>
+      </div>
+      <div key={epoch} className="desk" inert={locked && page !== "Sesión"}>
         {page === "Bloom en vivo" ? (
           <Instrument {...props} recordDock={stage ? recordDock : null} />
         ) : page === "Jardín" ? (
@@ -411,10 +347,113 @@ function App() {
           arrange={arrange}
         />
       )}
-      <footer>
-        <span role="status">{status || tr(guides[page])}</span>
-        <Inks ink={ink} />
-        <b>WEB / {release}</b>
+      <footer className="deck" data-more={more || undefined}>
+        <div className="deck-main">
+          <Key
+            className="play-of"
+            voice="primary"
+            size="roomy"
+            icon={running ? "stop" : "play"}
+            aria-label={running ? tr("■ Detener") : tr("▶ Tocar")}
+            onClick={toggle}
+          >
+            {running ? tr("Detener") : tr("Tocar")}
+          </Key>
+          {stage && <div ref={dock} className="recordDock" />}
+          <Turn
+            label={tr("RAÍZ")}
+            disabled={locked}
+            options={roots}
+            value={p.root}
+            format={(n) => notes[n]}
+            begin={begin}
+            end={end}
+            set={(root) => change({ root })}
+          />
+          <Turn
+            label={tr("ESCALA")}
+            disabled={locked}
+            options={modes}
+            value={p.scale}
+            format={(n) => tr(n)}
+            begin={begin}
+            end={end}
+            set={(scale) => change({ scale })}
+          />
+          <Turn
+            label="BPM"
+            disabled={locked}
+            options={tempos}
+            value={p.bpm}
+            write
+            width={64}
+            begin={begin}
+            end={end}
+            set={(bpm) => change({ bpm })}
+          />
+          <Key
+            voice="quiet"
+            icon="undo"
+            aria-label={tr("↶ Deshacer")}
+            title={tr("Deshacer · Ctrl Z")}
+            disabled={!history.length || locked}
+            onClick={() => undo()}
+          />
+          <Key
+            className="more-key"
+            voice="quiet"
+            icon="dots"
+            aria-label={tr("Más controles")}
+            aria-expanded={more}
+            onClick={() => reveal(!more)}
+          />
+        </div>
+        <div className="deck-more">
+          <Key
+            voice="quiet"
+            icon="redo"
+            aria-label={tr("Rehacer")}
+            title={tr("Rehacer · Ctrl Mayús Z")}
+            disabled={!redo.length || locked}
+            onClick={() => undo(true)}
+          />
+          <Picker
+            className="patch-pick"
+            label="Patch"
+            legend={false}
+            disabled={locked}
+            value={patchName(p, patchPreset?.name)}
+            options={patchOptions(p, patchPreset?.name)}
+            onValueChange={(name) => {
+              seal();
+              const next = patchNamed(name, p);
+              if (next) {
+                edit({ patch: next });
+                restart((n) => n + 1);
+              }
+            }}
+          />
+          {bloom && !locked && (
+            <Key
+              pressed={stage}
+              title={tr("Reunir las teclas, los acordes y la grabación")}
+              onClick={() => {
+                focusKeys(!stage);
+                reveal(false);
+              }}
+            >
+              {stage ? tr("← Volver") : tr("Enfocar")}
+            </Key>
+          )}
+          <Hands {...props} />
+        </div>
+        <div className="deck-end">
+          <output className="count" aria-label={tr("Compás y paso")}>
+            {String(Math.floor(Math.max(0, index) / 16) + 1).padStart(3, "0")}·
+            {String((Math.max(0, index) % 16) + 1).padStart(2, "0")}
+          </output>
+          <span role="status">{status || tr(guides[page])}</span>
+        </div>
       </footer>
     </main>
   );

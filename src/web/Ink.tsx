@@ -1,214 +1,194 @@
 import { tr } from "../language";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import {
-  SchemePicker,
-  SchemeSummary,
-  CustomSchemeEditor,
-} from "../components/lofisounds/react/ui/scheme";
-import { Button } from "../components/lofisounds/react/ui/keys";
+  Accents,
+  Check,
+  Dialog,
+  Key,
+  PaletteCards,
+  PaletteEditor,
+  Paper,
+} from "../components/silk/react";
+import { mended, PALETTES, tinted } from "../components/silk/core/palettes";
 import {
-  SCHEME_KEY,
-  type SchemeChoice,
-  type Paint,
-  readChoice,
-  loadChoice,
-  paint,
-  paintOf,
-  customReads,
-  withMode,
-  withCustom,
-} from "../components/lofisounds/core/schemes";
+  fromScheme,
+  keep,
+  palettes,
+  plain,
+  readColours,
+  stored,
+  worn,
+  type Colours,
+} from "../palettes";
+import { worldKey } from "../Prints";
 
-const personal = "mg-ink";
-function readPersonal(): SchemeChoice | undefined {
-  try {
-    const chosen = localStorage.getItem(personal);
-    if (chosen) return readChoice(JSON.parse(chosen));
-    const mode = localStorage.getItem("mg-theme");
-    if (
-      !localStorage.getItem(SCHEME_KEY) &&
-      (mode === "dark" || mode === "light")
-    )
-      return readChoice({ scheme: "lofisons", mode });
-  } catch {
-    /* A portable HTML can have no origin storage. */
-  }
+/* The colours of the instrument on the web: any palette of Silk, one's own,
+   and the accent over it. They are kept with their paints, so that the first
+   script of index.html dresses the page before any module loads. */
+
+const site = "lofisons-scheme";
+const BANDS = Math.max(...PALETTES.map((p) => p.bands.length));
+
+/** The tokens of Silk, by their names on the page. */
+export function paints(colours: Colours) {
+  const { palette, accent } = worn(colours);
+  const a =
+    palette.accents.find((x) => x.id === accent) ?? palette.accents[0];
+  const out: Record<string, string> = {
+    ...palette.tokens,
+    tone: a.tone,
+    live: a.live,
+    drift: a.drift,
+  };
+  palette.channels.forEach((c, i) => (out["channel-" + i] = c));
+  // A palette with fewer bands goes round them: none of another's stays behind.
+  for (let i = 0; i < BANDS; i++)
+    out["band-" + i] = palette.bands[i % palette.bands.length];
+  return {
+    dark: palette.dark,
+    vars: Object.fromEntries(
+      Object.entries(out).map(([name, value]) => ["--" + name, value]),
+    ),
+  };
 }
-
-function videoColors({ tokens }: Paint) {
-  if (!tokens) return;
-  return [
-    tokens.background,
-    tokens.foreground,
-    tokens["band-orange"],
-    tokens["band-sky"],
-    tokens["band-lilac"],
-    tokens["band-green"],
-    tokens.peach,
-  ];
+type Kept = { colours: Colours; mine: boolean };
+/** One's own choice, the one made before Silk, the site's, or Plata. */
+function readKept(dark: boolean): Kept {
+  const kept = stored(worldKey) as { mine?: boolean } | null;
+  if (kept && kept.mine !== false)
+    return { colours: readColours(kept), mine: true };
+  const before = fromScheme(stored("mg-ink"), dark);
+  if (before) return { colours: before, mine: true };
+  return { colours: fromScheme(stored(site), dark) ?? plain, mine: false };
 }
-
-// The site's setting is the starting point. A garden-specific change stays
-// local to this instrument, including on the same origin as other apps.
 export function useInk() {
-  const [chosen, override] = useState(readPersonal);
-  const [shared, site] = useState(() => loadChoice());
   const [media] = useState(() => matchMedia("(prefers-color-scheme: dark)"));
-  const [system, setSystem] = useState(media.matches);
-  const current = chosen ?? shared;
-  const appearance = useMemo(() => paintOf(current, system), [current, system]);
-  const colors = useMemo(() => videoColors(appearance), [appearance]);
+  const [kept, set] = useState(() => readKept(media.matches));
+  const { colours, mine } = kept;
+  const look = useMemo(() => paints(colours), [colours]);
   useEffect(() => {
-    const changed = () => setSystem(media.matches);
+    // The site's setting is followed until the instrument has its own.
+    const again = () => set(readKept(media.matches));
     const storage = (e: StorageEvent) => {
-      if (!e.key || e.key === SCHEME_KEY) site(loadChoice());
-      if (!e.key || e.key === personal) override(readPersonal());
+      if (!e.key || e.key === site || e.key === worldKey) again();
     };
-    media.addEventListener("change", changed);
+    media.addEventListener("change", again);
     window.addEventListener("storage", storage);
     return () => {
-      media.removeEventListener("change", changed);
+      media.removeEventListener("change", again);
       window.removeEventListener("storage", storage);
     };
   }, [media]);
   useLayoutEffect(() => {
     const root = document.documentElement;
-    paint(root, appearance);
-    root.toggleAttribute("data-palette", !!appearance.tokens);
+    for (const [name, value] of Object.entries(look.vars))
+      root.style.setProperty(name, value);
+    root.style.setProperty("color-scheme", look.dark ? "dark" : "light");
+    root.dataset.palette = colours.palette;
+    root.classList.toggle("dark", look.dark);
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute(
-        "content",
-        getComputedStyle(document.body).backgroundColor,
-      );
+      ?.setAttribute("content", look.vars["--ground"]);
+    keep(worldKey, { ...colours, mine, ...look });
     window.dispatchEvent(new Event("garden:paint"));
-  }, [appearance]);
-  function set(choice?: SchemeChoice) {
-    override(choice);
-    try {
-      if (choice) localStorage.setItem(personal, JSON.stringify(choice));
-      else {
-        localStorage.removeItem("mg-theme");
-        localStorage.removeItem(personal);
-      }
-    } catch {
-      /* A preference can also last just this visit. */
-    }
-  }
+  }, [look, colours, mine]);
   return {
-    current,
-    set,
-    colors,
-    dark: appearance.dark,
-    flip: () => set(withMode(current, appearance.dark ? "light" : "dark")),
+    colours,
+    mine,
+    dark: look.dark,
+    choose: (change: Partial<Colours>) =>
+      set({ colours: { ...colours, ...change }, mine: true }),
+    follow() {
+      keep("mg-ink", undefined);
+      keep(worldKey, undefined);
+      set({
+        colours: fromScheme(stored(site), media.matches) ?? plain,
+        mine: false,
+      });
+    },
   };
 }
+export type Ink = ReturnType<typeof useInk>;
 
-export function Inks({ ink }: { ink: ReturnType<typeof useInk> }) {
-  const [open, show] = useState(false);
+/** What is chosen, wherever it is chosen: the instrument and its films. */
+export function Colouring({
+  colours,
+  choose,
+}: {
+  colours: Colours;
+  choose: (change: Partial<Colours>) => void;
+}) {
+  const { palette } = worn(colours);
+  const own = {
+    ...tinted(mended(colours.custom)),
+    id: "propia",
+    name: tr("Tu mezcla"),
+  };
   return (
-    <div className="inkChoice">
-      <SchemeSummary value={ink.current} onOpen={() => show(true)} />
-      {open && (
-        <Picker
-          current={ink.current}
-          close={() => show(false)}
-          save={ink.set}
+    <div className="stack colouring">
+      <div className="entry">
+        <span className="legend">{tr("Acento")}</span>
+        <Accents
+          label={tr("Acento")}
+          palette={palette}
+          value={colours.accent}
+          own
+          onValueChange={(accent) => choose({ accent })}
+        />
+      </div>
+      <Check
+        label={tr("Papel")}
+        checked={colours.paper}
+        onCheckedChange={(paper) => choose({ paper })}
+      />
+      {colours.palette === "propia" && (
+        <PaletteEditor
+          label={tr("Tu mezcla")}
+          value={colours.custom}
+          onValueChange={(custom) => choose({ custom, accent: "propio" })}
         />
       )}
+      <PaletteCards
+        label={tr("Paleta")}
+        palettes={[...palettes, own]}
+        value={colours.palette}
+        onValueChange={(id) => choose({ palette: id })}
+      />
     </div>
   );
 }
-function Picker({
-  current,
-  close,
-  save,
-}: {
-  current: SchemeChoice;
-  close: () => void;
-  save: (choice?: SchemeChoice) => void;
-}) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [value, choose] = useState(current);
-  const [custom, edit] = useState(false);
-  const ok =
-    value.scheme !== "custom" ||
-    !value.custom ||
-    customReads(value.custom).reads;
-  useLayoutEffect(() => {
-    const el = dialog.current!;
-    el.showModal();
-    return () => el.close();
-  }, []);
+
+export function Inks({ ink }: { ink: Ink }) {
+  const [open, show] = useState(false);
   return (
-    <dialog
-      ref={dialog}
-      aria-label={tr("Tinta del jardín")}
-      className="inkPicker"
-      onCancel={(e) => {
-        e.preventDefault();
-        if (custom) edit(false);
-        else close();
-      }}
-      onKeyDown={(e) => e.stopPropagation()}
-    >
-      <div className="caption">
-        <b>{custom ? tr("Tinta propia") : tr("Tinta del jardín")}</b>
-        <Button onClick={() => (custom ? edit(false) : close())}>
-          {custom ? tr("← Volver") : tr("Cerrar")}
-        </Button>
-      </div>
-      <p>
-        {custom ? (
+    <>
+      <Key
+        voice="quiet"
+        icon="drop"
+        aria-label={tr("Colores")}
+        title={tr("Colores")}
+        onClick={() => show(true)}
+      />
+      <Paper on={ink.colours.paper} />
+      <Dialog
+        title={tr("Colores del jardín")}
+        note={tr("Invernadero empieza con los mismos, hasta que elijas otros allí.")}
+        size="wide"
+        open={open}
+        onOpenChange={show}
+        foot={
           <>
-            {tr("Elige")} <strong>paper</strong> {tr("para el fondo,")} <strong>ink</strong>{" "}
-            {tr("para las líneas y")} <strong>accent</strong> {tr("para lo que suena.")}
+            <Key voice="quiet" disabled={!ink.mine} onClick={ink.follow}>
+              {tr("Seguir a lofisons")}
+            </Key>
+            <Key voice="primary" onClick={() => show(false)}>
+              {tr("Listo")}
+            </Key>
           </>
-        ) : (
-          <>
-            {tr("Usa")}{" "}
-            <strong>{value.custom ? "edit your own" : "make your own"}</strong>{" "}
-            {tr("para mezclar tus tintas.")} <strong>{tr("Invernadero")}</strong> {tr("usa la misma hasta que elijas otra allí.")}
-          </>
-        )}
-      </p>
-      {custom ? (
-        <CustomSchemeEditor value={value} onValueChange={choose} />
-      ) : (
-        <SchemePicker
-          value={value}
-          onValueChange={choose}
-          onEditCustom={() => {
-            choose(withCustom(value, {}));
-            edit(true);
-          }}
-        />
-      )}
-      {!ok && (
-        <p role="alert">
-          {tr("Separa más los tonos del papel y la tinta para que se lea el texto.")}
-        </p>
-      )}
-      <div className="line">
-        <Button
-          onClick={() => {
-            save();
-            close();
-          }}
-        >
-          {tr("Seguir a lofisons")}
-        </Button>
-        <Button
-          variant="primary"
-          disabled={!ok}
-          onClick={() => {
-            save(value);
-            close();
-          }}
-        >
-          {tr("Usar en el jardín")}
-        </Button>
-      </div>
-    </dialog>
+        }
+      >
+        <Colouring colours={ink.colours} choose={ink.choose} />
+      </Dialog>
+    </>
   );
 }

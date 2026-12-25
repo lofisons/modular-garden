@@ -10,7 +10,11 @@ import { writeNotices } from "./notices.mjs";
 const target = "web-dist/";
 writeNotices(target);
 const template = readFileSync("tools/worker.js", "utf8");
-const home = readFileSync(target + "index.html", "utf8").replace(
+// The site only runs scripts of its own files, so the first one becomes a file.
+const page = readFileSync(target + "index.html", "utf8");
+const [, first] = page.match(/<script data-first>([\s\S]*?)<\/script>/);
+writeFileSync(target + "first.js", first);
+const home = page.replace(/<script data-first>[\s\S]*?<\/script>/, '<script src="./first.js"></script>').replace(
   "</head>",
   '<link rel="manifest" href="./manifest.webmanifest"/>\n    <link rel="apple-touch-icon" href="./garden-192.png"/>\n  </head>',
 );
@@ -19,6 +23,7 @@ const files = readdirSync("tools/web");
 for (const file of files) copyFileSync("tools/web/" + file, target + file);
 const shell = [
   "./",
+  "first.js",
   ...files,
   ...readdirSync(target + "assets").map((name) => "assets/" + name),
 ];

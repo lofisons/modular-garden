@@ -11,6 +11,8 @@ import {
   type Chord,
 } from "../roots";
 import { modesFor } from "../harmony";
+import { Segment } from "../components/silk/react";
+import { tone, Turn } from "./parts";
 
 type Props = {
   garden: Garden;
@@ -50,91 +52,80 @@ export function HarmonyPanel({ garden: g, player, tick, chord, save }: Props) {
       tracks: g.tracks.map((t, i) => (i === id ? { ...t, ...partial } : t)),
     });
   }
+  const arp = g.arp ?? "↑";
+  if (!enabled)
+    return (
+      <p className="says">
+        {tr("Conecta el ensamble y las demás pistas acompañan lo que tocas.")}
+      </p>
+    );
   return (
-    <section className="shared">
-      <div className="caption">
-        <b>{tr("05 / ARMONÍA COMPARTIDA")}</b>
-        <button
-          aria-pressed={enabled}
-          onClick={() => save({ ...g, ensemble: !enabled })}
-        >
-          {enabled ? tr("● Ensamble") : tr("Conectar ensamble")}
-        </button>
+    <div className="shared">
+      <div className="busName says">
+        {chord ? "BLOOM" : tick >= 0 ? tr("JARDÍN") : "BLOOM"} ·{" "}
+        {source?.name ?? (tick >= 0 ? tr("SEMILLA") : tr("TOCA UNA TECLA"))}
       </div>
-      {enabled && (
-        <>
-          <div className="busName">
-            {chord ? "BLOOM" : tick >= 0 ? tr("JARDÍN") : "BLOOM"} ·{" "}
-            {source?.name ?? (tick >= 0 ? tr("SEMILLA") : tr("TOCA UNA TECLA"))}
-          </div>
-          <div className="routesLive">
-            {[1, 2, 0, 4].map((id) => {
-              const t = g.tracks[id],
-                muted = !gainFor(g, id);
-              const linked = t.mode !== "Manual" && t.mode !== "Loop";
-              return (
-                <div
-                  key={id}
-                  data-linked={linked}
-                  data-playing={!!voices[id] && !muted}
-                >
-                  <div className="routeLabel">
-                    <b>{tr(names[id])}</b>
-                    <select
-                      aria-label={tr("Modo ") + tr(names[id])}
-                      value={t.mode}
-                      onChange={(e) =>
-                        edit(id, { mode: e.target.value as Track["mode"] })
-                      }
-                    >
-                      {modesFor(id).map((mode) => (
-                        <option key={mode}>{mode}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <output>
-                    {muted
-                      ? tr("Silenciado")
-                      : !linked
-                        ? t.mode === "Loop"
-                          ? tr("Patrón propio")
-                          : tr("Desconectado")
-                        : voices[id] || "—"}
-                  </output>
-                </div>
-              );
-            })}
-          </div>
-          {g.tracks[0].mode === "Arp" ? (
-            <div className="arpBar">
-              <b>ARP</b>
-              {(["↑", "↓", "↕"] as const).map((d, i) => (
-                <button
-                  key={d}
-                  aria-label={[tr("Ascendente"), tr("Descendente"), tr("Ida y vuelta")][i]}
-                  aria-pressed={(g.arp ?? "↑") === d}
-                  onClick={() => save({ ...g, arp: d })}
-                >
-                  {d}
-                </button>
-              ))}
-              {[4, 2, 1].map((d) => (
-                <button
-                  key={d}
-                  aria-pressed={g.tracks[0].division === d}
-                  onClick={() => edit(0, { division: d })}
-                >
-                  1/{16 / d}
-                </button>
-              ))}
+      <div className="routesLive">
+        {[1, 2, 0, 4].map((id) => {
+          const t = g.tracks[id],
+            muted = !gainFor(g, id);
+          const linked = t.mode !== "Manual" && t.mode !== "Loop";
+          return (
+            <div
+              key={id}
+              data-linked={linked}
+              data-playing={!!voices[id] && !muted}
+              style={tone(id)}
+            >
+              <Turn
+                label={tr("Modo ") + tr(names[id])}
+                options={modesFor(id)}
+                value={t.mode}
+                width={88}
+                set={(mode) => edit(id, { mode })}
+              />
+              <b>{tr(names[id])}</b>
+              <output>
+                {muted
+                  ? tr("Silenciado")
+                  : !linked
+                    ? t.mode === "Loop"
+                      ? tr("Patrón propio")
+                      : tr("Desconectado")
+                    : voices[id] || "—"}
+              </output>
             </div>
-          ) : (
-            <p>
-              {tr("Follow sigue el acorde · Grow varía sus notas · Elige Arp en Lead para arpegiar")}
-            </p>
-          )}
-        </>
+          );
+        })}
+      </div>
+      {g.tracks[0].mode === "Arp" ? (
+        <div className="keys-row">
+          <b className="legend">ARP</b>
+          <Segment
+            label={tr("Dirección del arpegio")}
+            options={[
+              { value: "↑", label: "↑" },
+              { value: "↓", label: "↓" },
+              { value: "↕", label: "↕" },
+            ]}
+            value={arp}
+            onValueChange={(arp) => save({ ...g, arp })}
+          />
+          <Segment
+            label={tr("Velocidad del arpegio")}
+            options={["4", "2", "1"].map((d) => ({
+              value: d,
+              label: "1/" + 16 / +d,
+            }))}
+            value={String(g.tracks[0].division)}
+            onValueChange={(d) => edit(0, { division: +d })}
+          />
+        </div>
+      ) : (
+        <p className="says">
+          {tr("Follow sigue el acorde · Grow varía sus notas · Elige Arp en Lead para arpegiar")}
+        </p>
       )}
-    </section>
+    </div>
   );
 }
