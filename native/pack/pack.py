@@ -50,6 +50,8 @@ def notices(system: str, to: Path) -> None:
     shutil.copy(NATIVE / "app/LICENSE", to / "GPL-3.0.txt")
     shutil.copy(REPO / "LICENSE", to / "Modular Garden MIT.txt")
     shutil.copy(REPO / "vendor/LICENSE-kinu.txt", to / "Kinu.txt")
+    shutil.copy(NATIVE / "app/silk-film/LICENSE", to / "Silk.txt")
+    shutil.copy(NATIVE / "app/silk/LICENSE-opencode.txt", to / "Silk palettes.txt")
     for f in sorted((NATIVE / "app/assets").glob("*-LICENSE.txt")):
         shutil.copy(f, to / f.name)
     meta = json.loads(run("cargo", "metadata", "--locked", "--format-version", "1", "--filter-platform", TRIPLE[system]))
@@ -148,7 +150,7 @@ Terminal=false
 """)
     # Goes up with every package of the same version. Plain 0.10.0 was Electron.
     (root / "DEBIAN/control").write_text(f"""Package: modular-garden
-Version: {VERSION}-5
+Version: {VERSION}-6
 Architecture: amd64
 Maintainer: lofisons <noreply@lofisons.com>
 Section: sound

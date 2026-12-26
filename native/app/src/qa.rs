@@ -9,6 +9,7 @@ use crate::{
     stage::{LAYOUTS, Look, Scene},
 };
 use garden_core::examples::examples;
+use serde_json::json;
 use rune::{Env, Key, KeyEvent, Runtime, render::cpu_boot};
 use std::{
     path::PathBuf,
@@ -343,7 +344,25 @@ fn times_a_film() {
     }
     println!("{:.1} s · {}", began.elapsed().as_secs_f64(), lock(&shared).status)
 }
-/// The film of an example, for the page of the garden: `GARDEN_PICTURES` keeps it.
+/// Whoever has the decks signs the picture, and what they do is written on it.
+#[test]
+fn says_who_is_playing() {
+    let mut h = Hand::new("who", 1920, 1080);
+    h.rt.update(|s, _| s.sight.scene = Scene::Turns);
+    h.click("air");
+    let ask = crate::session::ask(h.rt.state.shared.clone());
+    ask("take_decks", &json!({"dj": "Uno"})).unwrap();
+    ask("start_music", &json!({"dj": "Uno"})).unwrap();
+    let actions = json!([{"op": "tempo.set", "bpm": 96}, {"op": "palette.set", "name": "kanagawa"}]);
+    ask("plan", &json!({"dj": "Uno", "atBar": 2, "actions": actions})).unwrap();
+    h.spin(4300);
+    assert!(h.rt.state.g.desk.who.as_deref() == Some("Uno") && h.rt.state.g.running);
+    h.picture("who");
+    h.rt.update(|s, _| s.sight.scene = Scene::Analog);
+    h.spin(2500);
+    h.picture("who-analog")
+}
+/// The film of an example, for the page of the garden: `GARDEN_PICTURES` keeps it, `GARDEN_FULL` in 1920 × 1080.
 #[test]
 #[ignore]
 fn films_the_demo() {
@@ -351,7 +370,7 @@ fn films_the_demo() {
     let shared = h.rt.state.shared.clone();
     let library = lock(&shared).library.clone();
     let path = std::env::var_os("GARDEN_PICTURES").map_or_else(std::env::temp_dir, PathBuf::from).join("cafe.mp4");
-    crate::film::song(&shared, library, examples()[0].clone(), None, look("plata", 0, true), path);
+    crate::film::song(&shared, library, examples()[0].clone(), None, look("plata", 0, std::env::var_os("GARDEN_FULL").is_none()), path);
     while !lock(&shared).filming.is_empty() {
         std::thread::sleep(Duration::from_millis(20))
     }
