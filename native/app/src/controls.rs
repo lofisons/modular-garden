@@ -125,6 +125,7 @@ pub const FADER: f32 = 23.;
 pub enum Travel {
     Turn,
     Up,
+    Along,
 }
 pub fn gestures(s: &Studio, k: Kit, b: El, id: &str, title: &str, a: Range, travel: Travel) -> El {
     let linear = travel != Travel::Turn;
@@ -189,12 +190,11 @@ pub fn gestures(s: &Studio, k: Kit, b: El, id: &str, title: &str, a: Range, trav
                     let (at, from, moved, room, grip) = if travel == Travel::Up {
                         (d.h - d.y, d.h - d.start_y, -d.dy, d.h - 2. * FADER, 21.)
                     } else {
-                        (d.x, d.start_x, d.dx, d.w - 16., 10.)
+                        (d.x, d.start_x, d.dx, d.w - 2. * FADER, 21.)
                     };
-                    let edge = if travel == Travel::Up { FADER } else { 8. };
-                    let was = edge + room * a.place(d.data);
+                    let was = FADER + room * a.place(d.data);
                     let at = if (from - was).abs() <= grip { was + moved * slow } else { at };
-                    (at - edge) / room.max(1.)
+                    (at - FADER) / room.max(1.)
                 } else {
                     let turned = ((d.x - d.start_x) * 0.25 - (d.y - d.start_y)) / 145.;
                     a.place(d.data) + turned * slow

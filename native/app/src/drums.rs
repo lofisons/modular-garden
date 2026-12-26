@@ -7,8 +7,10 @@ use crate::{
     kit::*,
     parts::*,
     pieces::*,
+    sleeves::{KINDS, decode, resample},
 };
 use garden_core::{
+    bank::{self, BANK},
     rhythm::{Clip, Kit as Beat, MAX_SAMPLE, Row, SAMPLE_RATE, Strike, digest, euclid, pack, unpack},
     roots::Mode,
     score::cell_at,
@@ -117,71 +119,15 @@ impl Studio {
 }
 /// Any sound the computer knows how to open, in one voice and four seconds.
 pub fn read_clip(path: &Path) -> Result<Clip, String> {
-    use symphonia::core::{audio::SampleBuffer, io::MediaSourceStream, probe::Hint};
-    let bad = || "No pude abrir el audio. Prueba con un WAV corto de hasta 12 MB.".to_owned();
-    let size = std::fs::metadata(path).map_err(|_| bad())?.len();
-    if size == 0 || size > 12 * 1024 * 1024 {
-        return Err("Elige un sonido de hasta 12 MB.".into());
-    }
-    let file = std::fs::File::open(path).map_err(|_| bad())?;
-    let mut hint = Hint::new();
-    if let Some(e) = path.extension().and_then(|e| e.to_str()) {
-        hint.with_extension(e);
-    }
-    let stream = MediaSourceStream::new(Box::new(file), Default::default());
-    let mut format = symphonia::default::get_probe()
-        .format(&hint, stream, &Default::default(), &Default::default())
-        .map_err(|_| bad())?
-        .format;
-    let track = format.default_track().ok_or_else(bad)?;
-    let (id, mut rate) = (track.id, track.codec_params.sample_rate.unwrap_or(44100) as f64);
-    let mut decoder = symphonia::default::get_codecs().make(&track.codec_params, &Default::default()).map_err(|_| bad())?;
-    let mut mono: Vec<f32> = vec![];
-    while let Ok(packet) = format.next_packet() {
-        if packet.track_id() != id {
-            continue;
-        }
-        let Ok(audio) = decoder.decode(&packet) else { continue };
-        let spec = *audio.spec();
-        rate = spec.rate as f64;
-        let channels = spec.channels.count().max(1);
-        let mut buffer = SampleBuffer::<f32>::new(audio.capacity() as u64, spec);
-        buffer.copy_interleaved_ref(audio);
-        mono.extend(buffer.samples().chunks(channels).map(|f| f.iter().sum::<f32>() / channels as f32));
-        if mono.len() as f64 > rate * (MAX_SAMPLE + 0.1) {
-            break;
-        }
-    }
+    let (sides, rate) = decode(path, MAX_SAMPLE, 12).ok_or("No pude abrir el audio. Prueba con un WAV corto de hasta 12 MB.")?;
+    let mono: Vec<f32> = sides[0].iter().zip(&sides[1]).map(|(a, b)| (a + b) / 2.).collect();
     let count = ((mono.len() as f64 / rate).min(MAX_SAMPLE) * SAMPLE_RATE) as usize;
     if (count as f64) < SAMPLE_RATE * 0.025 {
-        return Err(if mono.is_empty() { bad() } else { "El sonido debe durar al menos 25 ms.".into() });
+        return Err("El sonido debe durar al menos 25 ms.".into());
     }
-    let samples = resample(&mono, rate, count);
-    let pcm = pack(&samples);
+    let pcm = pack(&resample(&mono, rate, SAMPLE_RATE, count));
     let name: String = path.file_name().unwrap_or_default().to_string_lossy().chars().take(80).collect();
     Ok(Clip { name, hash: digest(&pcm), pcm: pcm.into(), from: 0., to: count as f64 / SAMPLE_RATE })
-}
-/// A windowed sinc, so nothing over the new band folds back.
-fn resample(from: &[f32], rate: f64, count: usize) -> Vec<f32> {
-    let step = rate / SAMPLE_RATE;
-    let cut = (1. / step).min(1.) * 0.95;
-    let wide = (12. / cut).ceil();
-    (0..count)
-        .map(|i| {
-            let at = i as f64 * step;
-            let (a, b) = ((at - wide).ceil().max(0.) as usize, ((at + wide) as usize).min(from.len().saturating_sub(1)));
-            let (mut sum, mut all) = (0., 0.);
-            for (j, x) in from.iter().enumerate().take(b + 1).skip(a) {
-                let d = at - j as f64;
-                let t = std::f64::consts::PI * d * cut;
-                let sinc = if t.abs() < 1e-9 { 1. } else { t.sin() / t };
-                let w = sinc * (0.5 + 0.5 * (std::f64::consts::PI * d / (wide + 1.)).cos());
-                sum += w * *x as f64;
-                all += w
-            }
-            if all.abs() > 1e-9 { (sum / all) as f32 } else { 0. }
-        })
-        .collect()
 }
 pub fn key(s: &mut Studio, name: &str, down: bool) -> bool {
     let Some(i) = LETTERS.chars().position(|c| name.starts_with(c)) else { return false };
@@ -192,6 +138,22 @@ pub fn key(s: &mut Studio, name: &str, down: bool) -> bool {
         s.drums.down = None
     }
     true
+}
+const SYNTH: &str = "Síntesis";
+fn kits() -> Vec<String> {
+    [SYNTH.to_owned()].into_iter().chain(BANK.kits.iter().map(|k| k.name.clone())).collect()
+}
+/// The kit the eight rows belong to, or nothing when they are mixed.
+fn kit_name(kit: &Beat) -> &str {
+    if kit.rows.iter().all(|r| r.clip.is_none()) {
+        return SYNTH;
+    }
+    let of = |r: &Row| r.clip.as_ref().and_then(|c| BANK.kits.iter().find(|k| c.name.strip_prefix(&k.name).is_some_and(|n| n.starts_with(" · "))));
+    let first = kit.rows.first().and_then(of);
+    match first {
+        Some(k) if kit.rows.iter().all(|r| of(r).is_some_and(|o| o.name == k.name)) => &k.name,
+        _ => "Mezcla",
+    }
 }
 /// Where each step is: groups of four stand a little apart.
 fn ruler(room: f32, size: i32) -> (f32, impl Fn(i32) -> f32 + Copy + 'static) {
@@ -223,6 +185,10 @@ pub fn view(s: &Studio, k: Kit, w: f32) -> (El, f32) {
         }))
         .child(pick_in(k, "beat-swing", "Swing", "Swing", &format!("{:.0}%", kit.swing), 74., SWING.map(|n| format!("{n}%")).to_vec(), false, |s, i| {
             s.change(|p| p.kit_mut().swing = SWING[i] as f64)
+        }))
+        .child(pick_in(k, "beat-kit", "Kit", "Kit de batería", kit_name(&kit), 104., kits(), false, |s, i| {
+            let mut clips = i.checked_sub(1).and_then(|i| bank::kit(&BANK.kits[i].name)).into_iter().flatten();
+            s.change(|p| p.kit_mut().rows.iter_mut().for_each(|r| r.clip = clips.next()))
         }))
         .child(k.push("beat-rec", "", if d.rec { "■ Fin de pads" } else { "● Grabar pads" }, if d.rec { Look::Lit } else { Look::Plain }, false, |s, _| {
             if !s.drums.rec && !s.g.running {
@@ -414,8 +380,7 @@ fn bench(s: &Studio, k: Kit, w: f32, h: f32, kit: &Beat) -> El {
     }
     let y = h - bottom + 6.;
     let mut line = row().size(w - 28., 34.).gap(10.).items_center().child(k.push("sample", "", "Cargar audio", Look::Plain, false, |_, tx| {
-        let kinds = ["wav", "mp3", "flac", "ogg", "m4a", "aac", "aif", "aiff"];
-        let options = rune::FileDialogOptions::default().filter("Audio", &kinds);
+        let options = rune::FileDialogOptions::default().filter("Audio", &KINDS);
         tx.open_file(options, |s: &mut Studio, answer, tx| {
             tx.instant();
             match answer {

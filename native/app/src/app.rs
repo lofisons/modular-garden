@@ -10,6 +10,7 @@ use crate::{
     hands::Hands,
     kinu, live, manual,
     parts::Menu,
+    plates,
     prints::{self, Colours},
     seeds,
     session::{Session, Shared, file_name, lock, save_music},
@@ -32,20 +33,22 @@ pub enum Page {
     Bloom,
     Garden,
     Drums,
+    Plates,
     Sound,
     Grow,
     Seeds,
 }
 impl Page {
-    pub const ALL: [Page; 6] = [Page::Bloom, Page::Garden, Page::Drums, Page::Sound, Page::Grow, Page::Seeds];
+    pub const ALL: [Page; 7] = [Page::Bloom, Page::Garden, Page::Drums, Page::Plates, Page::Sound, Page::Grow, Page::Seeds];
     pub fn name(self) -> &'static str {
-        ["Bloom en vivo", "Jardín", "Ritmo", "Panel de sonido", "Cultivo", "Sesión"][self as usize]
+        ["Bloom en vivo", "Jardín", "Ritmo", "Platos", "Panel de sonido", "Cultivo", "Sesión"][self as usize]
     }
     pub fn guide(self) -> &'static str {
         [
             "Mantén E y 1. Añade F para una novena y S para una séptima mayor. Conecta Ensamble para sumar instrumentos.",
             "Pulsa Capturar → 6 · 4 · 1 · 5 → Terminar → Tocar. Elige una pista en el mezclador para tocar encima.",
             "Pulsa un paso, ajusta su acento o repártelo con Giro. Z X C V y A S D F tocan los pads.",
+            "Gira el disco con la mano para scratchear. A y B lanzan o frenan cada plato. Suelta aquí tus audios.",
             "Conecta dos jacks o arrastra desde una fuente. Clic sube la nota del círculo, Mayús la baja.",
             "Escucha cuatro compases, fija lo que te gusta y pulsa Variar motivo.",
             "Guarda copias independientes. Las escenas se reproducen en orden, de arriba hacia abajo.",
@@ -95,6 +98,8 @@ pub struct Shown {
     /// The cutoff and the echo as they sound, modulation included.
     pub sound: Option<(f64, f64)>,
     pub wheels: [f64; 2],
+    /// Where each disc is, while it turns.
+    pub turning: [Option<f64>; 2],
 }
 impl Shown {
     pub fn of(g: &Session) -> Self {
@@ -127,6 +132,7 @@ impl Shown {
             chord: g.rack.as_ref().and_then(|r| r.active.as_ref()).map(|c| c.name.clone()),
             sound: g.rack.as_ref().map(|r| r.colour()),
             wheels: g.wheels,
+            turning: [0, 1].map(|i| g.rack.as_ref().and_then(|r| r.turning(i, now))),
         }
     }
 }
@@ -148,6 +154,7 @@ pub struct Studio {
     pub live: live::Live,
     pub garden: garden::Bloom,
     pub drums: drums::Drums,
+    pub plates: plates::Plates,
     pub sound: sound::Sound,
     pub grow: grow::Grow,
     pub seeds: seeds::Seeds,
@@ -179,7 +186,7 @@ impl Studio {
             now.colours = Colours::read(lines);
             Shown { colours: now.colours.clone(), ..g }
         };
-        Self {
+        let mut s = Self {
             seeds: seeds::Seeds::new(&g.book, &library),
             hands: Hands::new(&library),
             shared,
@@ -197,6 +204,7 @@ impl Studio {
             live: Default::default(),
             garden: Default::default(),
             drums: Default::default(),
+            plates: Default::default(),
             sound: Default::default(),
             grow: Default::default(),
             air: None,
@@ -206,7 +214,9 @@ impl Studio {
             exercise: None,
             keys: HashSet::new(),
             drawn: 0.,
-        }
+        };
+        s.look();
+        s
     }
     pub fn keep(&self) {
         let path = lock(&self.shared).library.file("ventana.txt");
@@ -242,11 +252,17 @@ impl Studio {
             return;
         }
         self.quiet();
+        if self.page == Page::Plates {
+            self.leave_plates()
+        }
         self.with(|g| {
             g.seal();
             g.end()
         });
         self.page = page;
+        if page == Page::Plates {
+            self.look()
+        }
         self.keep()
     }
     /// Every key and pad goes up.
@@ -374,6 +390,7 @@ impl Studio {
         self.live.ran = self.g.running;
         self.sing();
         self.agree();
+        self.turn_plates();
         air::agree(self);
         self.trace()
     }
@@ -433,6 +450,7 @@ fn press(s: &mut Studio, name: &str, down: bool) -> bool {
         Page::Bloom => live::key(s, name, down),
         Page::Garden => garden::key(s, name, down),
         Page::Drums => drums::key(s, name, down),
+        Page::Plates => plates::key(s, name, down),
         Page::Sound => sound::key(s, name, down),
         _ => false,
     }

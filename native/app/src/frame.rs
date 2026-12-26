@@ -7,6 +7,7 @@ use crate::{
     kit::*,
     live, manual,
     parts::{Item, menu, words},
+    plates,
     seeds, shelf, sound,
 };
 use garden_agents::looks::looks;
@@ -53,6 +54,7 @@ pub fn view(s: &Studio, cx: &mut Cx<Studio>) -> El {
         Page::Bloom => live::view(s, k, wide),
         Page::Garden => garden::view(s, k, wide),
         Page::Drums => drums::view(s, k, wide),
+        Page::Plates => plates::view(s, k, wide),
         Page::Sound => sound::view(s, k, wide),
         Page::Grow => grow::view(s, k, wide),
         Page::Seeds => seeds::view(s, k, wide),

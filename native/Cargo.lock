@@ -327,6 +327,7 @@ dependencies = [
  "rune-image",
  "rusty_h264-common",
  "rusty_h264-encoder",
+ "serde",
  "serde_json",
  "silk",
  "silk-film",

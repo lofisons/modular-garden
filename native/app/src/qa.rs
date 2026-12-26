@@ -520,6 +520,82 @@ fn writes_notes_and_hits() {
     std::fs::write(&wav, b"no es audio").unwrap();
     assert!(crate::drums::read_clip(&wav).is_err())
 }
+/// A disc from the crate, one of one's own, the hand on them and the editor.
+#[test]
+fn turns_discs() {
+    use crate::sleeves;
+    let mut h = Hand::new("plates", 1440, 1240);
+    h.go(Page::Plates);
+    h.picture("plates-empty");
+    let side = |h: &Hand, i: usize| h.rt.state.p().decks.as_ref().map(|d| d.sides[i].clone()).unwrap_or_default();
+    let house = h.rt.state.plates.sleeves.len();
+    assert_eq!(house, garden_core::bank::BANK.loops.len());
+    h.click("lay-0-0");
+    h.spin(400);
+    assert!(side(&h, 0).clip.is_some(), "{}", h.rt.state.g.status);
+    // Two seconds and a bit at 120, on both sides of a file at another rate.
+    let wav = h.root.join("Mi toque 120bpm.wav");
+    let tone: Vec<[f32; 2]> = (0..44100 * 2).map(|i| [(i as f32 * 0.06).sin() * 0.5, (i as f32 * 0.03).sin() * 0.4]).collect();
+    std::fs::write(&wav, garden_engine::wav::wave(&tone, 44100, false)).unwrap();
+    h.rt.update(|s, tx| {
+        s.bring(&wav, None);
+        tx.instant()
+    });
+    h.spin(900);
+    let mine = side(&h, 1).clip.expect("the second side was free");
+    assert_eq!((mine.name.as_str(), mine.beats, mine.n), ("Mi toque 120bpm", 4, 64000));
+    let sound = garden_core::decks::listen(&mine).unwrap();
+    let peak = |i: usize| sound.sides[i].iter().fold(0f32, |m, v| m.max(v.abs()));
+    assert!((0.45..0.55).contains(&peak(0)) && (0.35..0.45).contains(&peak(1)));
+    assert_eq!(h.rt.state.plates.sleeves.len(), house + 1, "it stays in the crate");
+    let library = lock(&h.rt.state.shared).library.clone();
+    assert_eq!(sleeves::names(&library), ["Mi toque 120bpm"]);
+    assert_eq!(sleeves::named(&library, "mi TOQUE 120bpm", 80.).unwrap(), mine);
+    assert!(sleeves::take(&library, "../sesion.garden", 80.).is_err());
+
+    h.click("spin-0");
+    h.click("spin-1");
+    h.spin(1500);
+    assert!(h.rt.state.g.running && h.rt.state.g.turning.iter().all(|t| t.is_some()));
+    h.drag("cross", [0.5, 0.5], [0.2, 0.5]);
+    assert!(h.rt.state.p().decks.as_ref().unwrap().cross < -40.);
+    h.picture("plates");
+    // The hand takes the disc a quarter of a turn on.
+    h.drag("disc-1", [0.5, 0.12], [0.88, 0.5]);
+    h.spin(300);
+    assert!(h.rt.state.g.turning[1].is_some(), "it goes on by itself");
+    h.press("a");
+    h.spin(900);
+    assert!(h.rt.state.g.turning[0].is_none() && !side(&h, 0).on, "it brakes");
+    h.press("esc");
+
+    h.click("edit-side-1");
+    h.drag("disc-marks", [0.99, 0.5], [0.5, 0.5]);
+    let to = side(&h, 1).clip.unwrap().to;
+    assert!((0.95..1.05).contains(&to), "{to}");
+    h.click("beats-half");
+    h.click("tool-trim");
+    let cut = side(&h, 1).clip.unwrap();
+    assert!((cut.n as f64 / 32000. - to).abs() < 0.01 && cut.beats == 2);
+    h.click("tool-reverse");
+    h.click("pads-slice");
+    assert!(h.rt.state.p().kit.as_ref().unwrap().rows.iter().all(|r| r.clip.is_some()));
+    h.click("crate-keep");
+    assert_eq!(h.rt.state.plates.sleeves.len(), house + 2);
+    h.picture("plates-edit");
+    h.click("hear-0");
+    h.spin(200);
+    h.click("sleeve-0");
+    h.click("crate-out");
+    assert_eq!(h.rt.state.plates.sleeves.len(), house + 1);
+    // What the session keeps, it reads again.
+    let book = h.rt.state.g.book.clone();
+    lock(&h.rt.state.shared).library.later(book.clone());
+    library.settle().unwrap();
+    assert_eq!(library.restore().0.patch.decks, book.patch.decks);
+    std::fs::write(&wav, b"no es audio").unwrap();
+    assert!(sleeves::read(&wav, 80.).is_err())
+}
 #[test]
 fn patches_and_grows() {
     let mut h = Hand::new("patch", 1440, 1640);

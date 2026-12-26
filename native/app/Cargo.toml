@@ -15,6 +15,7 @@ garden-engine = { path = "../engine" }
 garden-agents = { path = "../agents" }
 silk = { path = "silk" }
 silk-film = { path = "silk-film" }
+serde = { workspace = true }
 serde_json = { workspace = true }
 cpal = "0.16"
 midir = "0.10"

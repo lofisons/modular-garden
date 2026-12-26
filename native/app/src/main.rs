@@ -17,6 +17,7 @@ mod garden;
 mod grow;
 mod hands;
 mod icons;
+mod kana;
 mod kinu;
 mod kit;
 mod library;
@@ -28,6 +29,7 @@ mod mp4;
 mod parts;
 mod pen;
 mod pieces;
+mod plates;
 mod prints;
 #[cfg(test)]
 mod qa;
@@ -36,6 +38,7 @@ mod screen;
 mod seeds;
 mod session;
 mod shelf;
+mod sleeves;
 mod sound;
 mod stage;
 mod take;
@@ -45,7 +48,7 @@ mod tests;
 
 use app::Studio;
 use rune::{AppSpec, WindowEvent};
-use session::{Session, Shared};
+use session::{Session, Shared, lock};
 use std::{
     sync::{Arc, Mutex},
     time::Duration,
@@ -108,7 +111,10 @@ fn keep(s: &mut Studio, _: &mut rune::Tx) {
     s.with(|g| {
         g.seal();
         if let Some(book) = g.due(true) {
-            let _ = g.library.autosave(&book);
+            g.library.later(book)
         }
-    })
+    });
+    // Whoever was writing ends first, and what is on the disk is the last.
+    let library = lock(&s.shared).library.clone();
+    let _ = library.settle();
 }

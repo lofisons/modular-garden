@@ -4,6 +4,7 @@ use garden_core::project::{Book, PROJECT_LIMIT, decode, encode};
 use std::{
     fs,
     path::{Path, PathBuf},
+    sync::{Arc, Mutex},
     time::{SystemTime, UNIX_EPOCH},
 };
 
@@ -19,6 +20,9 @@ pub struct Entry {
 #[derive(Clone)]
 pub struct Library {
     root: PathBuf,
+    /// The last session, waiting for the disk, and who writes it.
+    waiting: Arc<Mutex<Option<Arc<Book>>>>,
+    writing: Arc<Mutex<()>>,
 }
 type Done<T> = Result<T, String>;
 pub fn millis() -> u64 {
@@ -65,7 +69,7 @@ impl Library {
     }
     pub fn at(root: PathBuf) -> Self {
         let _ = fs::create_dir_all(root.join("gardens"));
-        Self { root }
+        Self { root, waiting: Default::default(), writing: Default::default() }
     }
     pub fn file(&self, name: &str) -> PathBuf {
         self.root.join(name)
@@ -116,6 +120,16 @@ impl Library {
                 (Book::default(), Some("No se pudo leer la última sesión. Quedó aparte, en la carpeta de datos."))
             }
         }
+    }
+    /// A session with long discs takes a while to write: the clock leaves it here.
+    pub fn later(&self, book: Arc<Book>) {
+        *self.waiting.lock().unwrap_or_else(|e| e.into_inner()) = Some(book)
+    }
+    /// Writes what waits, one at a time and in order.
+    pub fn settle(&self) -> Done<()> {
+        let _one = self.writing.lock().unwrap_or_else(|e| e.into_inner());
+        let book = self.waiting.lock().unwrap_or_else(|e| e.into_inner()).take();
+        book.map_or(Ok(()), |b| self.autosave(&b))
     }
     pub fn autosave(&self, book: &Book) -> Done<()> {
         write(&self.file("sesion.garden"), encode(book)?.as_bytes())

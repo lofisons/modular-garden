@@ -7,6 +7,7 @@ use crate::{
     library::{AGENTS, Library, PREVIOUS, millis},
     memory::Memory,
     prints::Colours,
+    sleeves,
     take::Recorder,
 };
 use garden_agents::{
@@ -15,6 +16,7 @@ use garden_agents::{
     door::Ask,
 };
 use garden_core::{
+    decks::Disc,
     examples::{self, SEEDS},
     music::Patch,
     project::{Book, Scene, length_of, title_of},
@@ -763,6 +765,12 @@ impl Host for Session {
             }
         }
     }
+    fn crate_names(&self) -> Vec<String> {
+        sleeves::names(&self.library)
+    }
+    fn disc(&self, name: &str) -> Result<Disc, String> {
+        sleeves::named(&self.library, name, self.book.patch.bpm)
+    }
     fn save(&mut self, book: &Book) -> Result<(), String> {
         self.version += 1;
         self.library.put(book, None)
@@ -774,22 +782,32 @@ impl Host for Session {
 
 /// Keeps the music going and the disk up to date, apart from the window.
 pub fn clock(shared: Shared, wake: impl Fn() + Send + 'static) {
+    let (bell, rings) = std::sync::mpsc::channel::<()>();
+    let (desk, library) = (shared.clone(), lock(&shared).library.clone());
+    let write = move || {
+        let mut warned = false;
+        while rings.recv().is_ok() {
+            let bad = library.settle().is_err();
+            if bad && !warned {
+                lock(&desk).say("Guarda una copia .garden. No se pudo escribir el autoguardado.")
+            }
+            warned = bad
+        }
+    };
+    let _ = thread::Builder::new().name("disk".into()).spawn(write);
     let run = move || {
-        let (mut seen, mut warned) = (0, false);
+        let mut seen = 0;
         loop {
             thread::sleep(Duration::from_millis(8));
-            let (version, due, library) = {
+            let version = {
                 let mut s = lock(&shared);
                 s.pulse();
-                (s.version, s.due(false), s.library.clone())
-            };
-            if let Some(book) = due {
-                let bad = library.autosave(&book).is_err();
-                if bad && !warned {
-                    lock(&shared).say("Guarda una copia .garden. No se pudo escribir el autoguardado.")
+                if let Some(book) = s.due(false) {
+                    s.library.later(book);
+                    let _ = bell.send(());
                 }
-                warned = bad
-            }
+                s.version
+            };
             if version != seen {
                 seen = version;
                 wake()
@@ -797,6 +815,20 @@ pub fn clock(shared: Shared, wake: impl Fn() + Send + 'static) {
         }
     };
     let _ = thread::Builder::new().name("clock".into()).spawn(run);
+}
+/// The audios that a plan asks for are read before the garden is taken: the
+/// music that is sounding must not wait for a long file.
+fn warm(shared: &Shared, args: &Value) {
+    let Some(actions) = args["actions"].as_array() else { return };
+    let (library, bpm) = {
+        let s = lock(shared);
+        (s.library.clone(), s.book.patch.bpm)
+    };
+    for a in actions.iter().filter(|a| a["op"] == "disc.load").take(4) {
+        if let Some(d) = a["name"].as_str().and_then(|n| sleeves::named(&library, n, bpm).ok()) {
+            sleeves::ready(&d);
+        }
+    }
 }
 /// What the door calls. Waits happen here, with the garden free.
 pub fn ask(shared: Shared) -> Arc<Ask> {
@@ -809,6 +841,7 @@ pub fn ask(shared: Shared) -> Arc<Ask> {
             s.version += 1;
             out
         };
+        warm(&shared, args);
         match deck_call(&mut |d, h| d.call(h, name, args))? {
             Answer::Done(v) => Ok(v),
             Answer::Settle(dj) => {
