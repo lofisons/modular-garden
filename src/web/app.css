@@ -925,9 +925,12 @@ dialog.greenhouse[open] {
   display: block;
   margin: 0;
   padding-left: 24px;
+  list-style: decimal;
 }
 .guidePage .lesson li {
   display: list-item;
+  height: auto;
+  background: none;
   position: static;
   opacity: 1;
   transform: none;

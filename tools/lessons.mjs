@@ -28,6 +28,12 @@ try {
       const text = await p.locator(".guidePage").textContent();
       assert.ok(!text.includes("**"));
       assert.ok(text.includes(lesson.title));
+      assert.ok(
+        await p
+          .locator(".guidePage .try li")
+          .evaluateAll((all) => all.every((e) => e.scrollHeight <= e.clientHeight + 1)),
+        "the steps of " + lesson.title + " overlap",
+      );
       await click("Ir a " + lesson.panel);
       if (lesson.panel === "Invernadero") {
         await click("← Volver");
