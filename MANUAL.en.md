@@ -2,7 +2,7 @@
 
 Start with **Session → Café al sol → Play song**. To play from scratch, open **Live Bloom** and hold **E + 1**. Press **?** to open the manual. **Go to** leaves the exercise beside the controls. Move on with the arrows at your own pace.
 
-[Illustrated guide in PDF](docs/Modular-Garden-Guide.pdf) · [Back to the project](README.en.md) · [Español](MANUAL.md)
+[Illustrated guide in PDF](docs/Modular-Garden-Guide.pdf) · [Back to the project](README.md) · [Español](MANUAL.md)
 
 ## Find an exercise
 

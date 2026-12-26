@@ -22,7 +22,7 @@ La música nunca se detiene mientras piensan. El jardín lleva el reloj y sigue 
 ## Empezar
 
 1. Abre la puerta, con la aplicación de escritorio o con Node.
-   - **Aplicación.** Para Linux, [descárgala aquí](https://lofisons.com/es/modular-garden/jams/#app). Para Windows, compílala desde [`native/`](../native/README.md). La puerta se abre con ella.
+   - **Aplicación.** Para Linux, [descárgala aquí](https://lofisons.com/es/modular-garden/jams/#app). Para Windows, compílala desde [`native/`](../native/README.es.md). La puerta se abre con ella.
    - **Sin instalar, en Windows, Mac o Linux.** Con Node 24 y pnpm, `pnpm install --frozen-lockfile` y `pnpm agents`. Abre `http://127.0.0.1:47822/` en tu navegador y haz un clic para dejar salir el sonido.
 2. Conecta tu agente a `http://127.0.0.1:47822/mcp`.
 3. Dale la skill de [`lab/skill/modular-garden`](../lab/skill/modular-garden/SKILL.md). Le enseña a llevar una sesión con calma, a usar silencios y a no estorbarte.
@@ -37,7 +37,7 @@ mkdir -p ~/.claude/skills && cp -r lab/skill/modular-garden ~/.claude/skills/
 
 ### Hermes
 
-En `~/.hermes/config.yaml`, o en el perfil de cada DJ. Copia la skill en su carpeta `skills` y pon su personalidad en `SOUL.md`. En [`lab/`](../lab/README.md#hermes) hay un perfil completo de ejemplo.
+En `~/.hermes/config.yaml`, o en el perfil de cada DJ. Copia la skill en su carpeta `skills` y pon su personalidad en `SOUL.md`. En [`lab/`](../lab/README.es.md#hermes) hay un perfil completo de ejemplo.
 
 ```yaml
 mcp_servers:
@@ -110,7 +110,7 @@ The music never stops while they think. The garden keeps the clock and goes on p
 ### Start
 
 1. Open the door, with the desktop app or with Node.
-   - **App.** For Linux, [download it here](https://lofisons.com/modular-garden/jams/#app). For Windows, build it from [`native/`](../native/README.en.md). The door opens with it.
+   - **App.** For Linux, [download it here](https://lofisons.com/modular-garden/jams/#app). For Windows, build it from [`native/`](../native/README.md). The door opens with it.
    - **Without installing, on Windows, Mac or Linux.** With Node 24 and pnpm, `pnpm install --frozen-lockfile` and `pnpm agents`. Open `http://127.0.0.1:47822/` in your browser and click once to let the sound out.
 2. Connect your agent to `http://127.0.0.1:47822/mcp`. The settings above for [Claude Code](#claude-code), [Hermes](#hermes) and [other clients](#cualquier-otro-cliente) are the same in English.
 3. Give it the skill in [`lab/skill/modular-garden`](../lab/skill/modular-garden/SKILL.md). It teaches it to run a calm session, to use silence and to stay out of your way.

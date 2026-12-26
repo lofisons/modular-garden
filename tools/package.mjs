@@ -114,8 +114,8 @@ function allow(path) {
 }
 mkdirSync(src + "/docs", { recursive: true });
 for (const f of [
+  "README.es.md",
   "README.md",
-  "README.en.md",
   "MANUAL.md",
   "MANUAL.en.md",
   "CHANGELOG.md",

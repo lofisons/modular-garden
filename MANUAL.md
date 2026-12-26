@@ -2,7 +2,7 @@
 
 Empieza con **Sesión → Café al sol → Tocar canción**. Si prefieres tocar desde cero, abre **Bloom en vivo** y mantén **E + 1**. Pulsa **?** para abrir el manual. **Ir a** deja el ejercicio junto a los controles. Avanza con las flechas a tu ritmo.
 
-[Manual ilustrado en PDF](docs/Manual-Modular-Garden.pdf) · [Volver al proyecto](README.md) · [English](MANUAL.en.md)
+[Manual ilustrado en PDF](docs/Manual-Modular-Garden.pdf) · [Volver al proyecto](README.es.md) · [English](MANUAL.en.md)
 
 ## Encuentra un ejercicio
 

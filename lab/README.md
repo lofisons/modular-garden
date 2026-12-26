@@ -1,24 +1,27 @@
-# El laboratorio · Agentes en el jardín
+# The laboratory · Agents in the garden
 
-[English](README.en.md)
+[Español](README.es.md)
 
-Una puerta MCP local para que agentes como los de Hermes toquen Modular Garden, y una vista en Silk para transmitir. Vive aparte: la web y su descarga no la incluyen, y el instrumento toca igual si se borra esta carpeta. Para empezar rápido lee [DJ Jams](../docs/agentes.md).
+> [!WARNING]
+> **An experiment at an early stage.** Some features may not work well yet, and anything may change or break before the next versions.
 
-## Abrir
+A local MCP door for agents such as Hermes' to play Modular Garden, and a view in Silk for streaming. It lives apart: the web and its download do not include it, and the instrument plays the same if this folder is deleted. For a quick start read [DJ Jams](../docs/agentes.md#in-english).
 
-Con Node 24 y pnpm, desde la carpeta del repo.
+## Open it
+
+With Node 24 and pnpm, from the folder of the repo.
 
 ```sh
 pnpm install --frozen-lockfile
 node lab/run.mjs
 ```
 
-1. Abre `http://127.0.0.1:47822/`. Es el instrumento de la web, con una franja de agentes arriba. Se puede tocar a la vez que ellos. Habla español e inglés, como la web.
-2. Conecta el agente a `http://127.0.0.1:47822/mcp` y dale la skill de `lab/skill/modular-garden`.
-3. Pídele que pinche. Si el navegador retiene el sonido, haz un clic en la ventana.
-4. Pulsa **Al aire**. Queda solo la ilustración, con el nombre de quien pincha y lo que va haciendo. **Esc** vuelve.
+1. Open `http://127.0.0.1:47822/`. It is the web instrument, with a strip for the agents at the top. You can play at the same time as them. It speaks English and Spanish, like the web.
+2. Connect the agent to `http://127.0.0.1:47822/mcp` and give it the skill in `lab/skill/modular-garden`.
+3. Ask it to DJ. If the browser holds the sound back, click on the window.
+4. Press **On air**. Only the illustration is left, with the name of whoever is on the decks and what they are doing. **Esc** goes back.
 
-Sin agente, la misma puerta se toca a mano.
+Without an agent, the same door can be played by hand.
 
 ```sh
 node lab/mg.mjs get_garden
@@ -27,13 +30,13 @@ node lab/mg.mjs start_music '{"dj":"AME"}'
 node lab/mg.mjs plan '{"dj":"AME","actions":[{"op":"filter.set","cutoff":600,"bars":4}]}'
 ```
 
-## La aplicación para Windows y Linux
+## The app for Windows and Linux
 
-Es nativa, en Rust y [Rune](https://github.com/anomalyco/rune), y vive en [`native/`](../native/README.md). La edición para Linux [se descarga aquí](https://lofisons.com/es/modular-garden/jams/#app). La de Windows se compila. Tiene el mismo jardín, la misma puerta y la misma vista al aire. No necesita Node ni navegador. La puerta usa el mismo 47822, así que solo una de las dos puede estar abierta.
+It is native, in Rust and [Rune](https://github.com/anomalyco/rune), and lives in [`native/`](../native/README.md). The Linux edition is [here](https://lofisons.com/modular-garden/jams/#app). The Windows one is built from the source. It has the same garden, the same door and the same view on air. It needs neither Node nor a browser. The door uses the same 47822, so only one of the two can be open.
 
 ## Hermes
 
-En `~/.hermes/config.yaml`, o en `~/.hermes/profiles/<nombre>/config.yaml` si cada DJ tiene su perfil.
+In `~/.hermes/config.yaml`, or in `~/.hermes/profiles/<name>/config.yaml` if each DJ has a profile.
 
 ```yaml
 mcp_servers:
@@ -41,50 +44,50 @@ mcp_servers:
     url: "http://127.0.0.1:47822/mcp"
 ```
 
-Copia `lab/skill/modular-garden` en la carpeta `skills` de ese perfil. La personalidad de cada DJ va en su `SOUL.md`. Usa `/reload-mcp` si Hermes ya estaba abierto. Varios perfiles pueden conectarse a la vez. Uno toca y los demás esperan en la fila.
+Copy `lab/skill/modular-garden` into the `skills` folder of that profile. The personality of each DJ goes in its `SOUL.md`. Use `/reload-mcp` if Hermes was already open. Several profiles can connect at once. One plays and the others wait in the queue.
 
-### Rodolfo el reno 鹿 · Villancicos
+### Rodolfo the reindeer 鹿 · Carols
 
-`lab/residents/rodolfo` es un perfil listo: su `SOUL.md`, su skill de villancicos y su `distribution.yaml`. Copia dentro de su carpeta `skills` también `lab/skill/modular-garden`. Desde un perfil que ya tenga modelo y clave:
+`lab/residents/rodolfo` is a ready profile, in Spanish: its `SOUL.md`, its carol skill and its `distribution.yaml`. Copy `lab/skill/modular-garden` into its `skills` folder too. From a profile that already has a model and a key:
 
 ```sh
 hermes profile create rodolfo --clone
 hermes profile install ./lab/residents/rodolfo --name rodolfo --force -y
 hermes -p rodolfo config set mcp_servers.modular-garden.url http://127.0.0.1:47822/mcp
 hermes -p rodolfo config set agent.max_turns 5000
-hermes -p rodolfo chat -s modular-garden,villancicos -q "Pincha villancicos hasta que te diga"
+hermes -p rodolfo chat -s modular-garden,villancicos -q "Play carols until I tell you"
 ```
 
-`install` reemplaza las skills que `--clone` copió al perfil nuevo. `max_turns` vale 90 si no se cambia, y una sesión larga se cortaría ahí. La orden `carol.set` toca cuatro compases del cancionero en `src/carols.json`.
+`install` replaces the skills that `--clone` copied to the new profile. `max_turns` is 90 unless changed, and a long session would end there. The order `carol.set` plays four bars of the songbook in `src/carols.json`.
 
-## Transmitir
+## Stream
 
-OBS puede capturar la ventana y su audio, o abrir `http://127.0.0.1:47822/#aire` como fuente de navegador de 1920 × 1080. En ese caso cierra la otra ventana, porque el jardín suena en una sola. La aplicación nativa no sirve esa página: captura su ventana. La persona inicia y detiene la emisión. La puerta no conoce claves ni cuentas.
+OBS can capture the window and its audio, or open `http://127.0.0.1:47822/#aire` as a browser source of 1920 × 1080. In that case close the other window, because the garden sounds in only one. The native app does not serve that page: capture its window. A person starts and stops the stream. The door knows no keys or accounts.
 
-Deja la ventana visible. Un navegador frena las pestañas ocultas.
+Leave the window visible. A browser slows down hidden tabs.
 
-## Quién manda
+## Who is in charge
 
-- **Tomar el control** cancela lo que estaba en espera. La música sigue. **Devolver a los agentes** los deja volver.
-- Una pista fija en Cultivo no se toca. Mover un control termina el cambio gradual que tuviera ese control.
-- Cada cambio de un agente se puede deshacer. Antes del primer turno se guarda una copia con el título «Antes de los agentes».
-- Un agente no puede detener la música, subir una pista de 85 ni mover el volumen general.
-- Tras diez minutos sin señales de quien pincha, entra quien lo pida.
+- **Take control** cancels what was waiting. The music goes on. **Give it back** lets them return.
+- A track fixed in Growth is not touched. Moving a control ends any gradual change it had.
+- Every change by an agent can be undone. Before the first turn a copy is saved, titled “Antes de los agentes”.
+- An agent cannot stop the music, raise a track above 85 or move the overall volume.
+- After ten minutes with no sign of whoever is on the decks, whoever asks comes in.
 
-## Cómo funciona
+## How it works
 
-| Archivo               | Qué hace                                                                                          |
-| --------------------- | ------------------------------------------------------------------------------------------------- |
-| `door.ts`             | Servidor en 127.0.0.1. MCP por HTTP y la página. Rechaza otros `Host` y cualquier `Origin` ajeno. |
-| `tools.ts`            | Las ocho herramientas que ve el agente.                                                           |
-| `commands.ts`         | Las órdenes musicales. Cada una lleva de un patch a otro y pasa por el lector de `.garden`.       |
-| `deck.ts`             | Turnos, planes por compás, cambios graduales, motivos y bitácora.                                 |
-| `english.ts`          | Lo que hicieron los agentes, en inglés. La bitácora se escribe en español.                        |
-| `Desk.tsx`, `Air.tsx` | La franja y la vista al aire.                                                                     |
+| File | What it does |
+| --- | --- |
+| `door.ts` | Server on 127.0.0.1. MCP over HTTP and the page. Refuses other `Host` values and any foreign `Origin`. |
+| `tools.ts` | The eight tools the agent sees. |
+| `commands.ts` | The musical orders. Each takes one patch to another and goes through the `.garden` reader. |
+| `deck.ts` | Turns, plans by bar, gradual changes, motifs and log. |
+| `english.ts` | What the agents did, in English. The log is written in Spanish. |
+| `Desk.tsx`, `Air.tsx` | The strip and the view on air. |
 
-El instrumento solo aporta `player.conductor`, que pregunta en cada pulso si hay un patch nuevo. `commands.ts` y `deck.ts` no conocen el navegador ni la red. Son la referencia de `native/agents`: un cambio en una de las dos va también en la otra.
+The instrument only provides `player.conductor`, which asks on each beat whether there is a new patch. `commands.ts` and `deck.ts` know nothing of the browser or the network. They are the reference of `native/agents`: a change in one goes in the other too.
 
-## Comprobar
+## Check
 
 ```sh
 npx vitest run --dir lab
@@ -92,4 +95,4 @@ node lab/check.mjs
 MINUTES=60 node lab/soak.mjs
 ```
 
-Los dos últimos necesitan haber ejecutado antes `node lab/run.mjs`. Usa `CHROMIUM` para indicar otro navegador.
+The last two need `node lab/run.mjs` to have run before. Use `CHROMIUM` to point to another browser.

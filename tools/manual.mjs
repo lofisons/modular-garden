@@ -17,7 +17,7 @@ const books = [
     start:
       "Empieza con **Sesión → Café al sol → Tocar canción**. Si prefieres tocar desde cero, abre **Bloom en vivo** y mantén **E + 1**. Pulsa **?** para abrir el manual. **Ir a** deja el ejercicio junto a los controles. Avanza con las flechas a tu ritmo.",
     links:
-      "[Manual ilustrado en PDF](docs/Manual-Modular-Garden.pdf) · [Volver al proyecto](README.md) · [English](MANUAL.en.md)",
+      "[Manual ilustrado en PDF](docs/Manual-Modular-Garden.pdf) · [Volver al proyecto](README.es.md) · [English](MANUAL.en.md)",
     find: "Encuentra un ejercicio",
     tryIt: "Pruébalo",
     silent: "Si no suena",
@@ -41,7 +41,7 @@ const books = [
     start:
       "Start with **Session → Café al sol → Play song**. To play from scratch, open **Live Bloom** and hold **E + 1**. Press **?** to open the manual. **Go to** leaves the exercise beside the controls. Move on with the arrows at your own pace.",
     links:
-      "[Illustrated guide in PDF](docs/Modular-Garden-Guide.pdf) · [Back to the project](README.en.md) · [Español](MANUAL.md)",
+      "[Illustrated guide in PDF](docs/Modular-Garden-Guide.pdf) · [Back to the project](README.md) · [Español](MANUAL.md)",
     find: "Find an exercise",
     tryIt: "Try it",
     silent: "If there is no sound",

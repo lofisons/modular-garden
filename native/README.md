@@ -1,78 +1,81 @@
-# Modular Garden nativo
+# Native Modular Garden
 
-[English](README.en.md)
+[Español](README.es.md)
 
-La aplicación para Windows y Linux, en Rust y [Rune](https://github.com/anomalyco/rune). Sin navegador ni Node. Abre además la puerta MCP con la que [tus agentes pinchan](../docs/agentes.md).
+> [!WARNING]
+> **An experiment at an early stage.** Some features may not work well yet, and anything may change or break before the next versions.
 
-| Carpeta | Qué hace | Referencia |
+The app for Windows and Linux, in Rust and [Rune](https://github.com/anomalyco/rune). No browser and no Node. It also opens the MCP door through which [your agents DJ](../docs/agentes.md#in-english).
+
+| Folder | What it does | Reference |
 | --- | --- | --- |
-| `core/` | Plan musical y formato `.garden`. | `src/score.ts`, `harmony.ts`, `rhythm.ts`, `roots.ts`, `motion.ts`, `project.ts` |
-| `engine/` | Voces, percusión, efectos y WAV. | `src/engine.ts`, `player.ts`, `exports.ts` |
-| `agents/` | Órdenes, turnos y puerta MCP en 127.0.0.1:47822. | `lab/` |
-| `app/` | La ventana, Invernadero y los vídeos en [Silk](../docs/silk.md), audio y MIDI del sistema. | `src/web/`, `lab/Air.tsx`, `src/Greenhouse.tsx` |
-| `pack/` | Los instaladores. | |
+| `core/` | Musical plan and `.garden` format. | `src/score.ts`, `harmony.ts`, `rhythm.ts`, `roots.ts`, `motion.ts`, `project.ts` |
+| `engine/` | Voices, percussion, effects and WAV. | `src/engine.ts`, `player.ts`, `exports.ts` |
+| `agents/` | Orders, turns and the MCP door on 127.0.0.1:47822. | `lab/` |
+| `app/` | The window, Greenhouse and the videos in [Silk](../docs/silk.md#in-english), system audio and MIDI. | `src/web/`, `lab/Air.tsx`, `src/Greenhouse.tsx` |
+| `pack/` | The installers. | |
 
-`core`, `engine` y `agents` son MIT. `app` es GPL-3.0.
+`core`, `engine` and `agents` are MIT. `app` is GPL-3.0.
 
-## Instalar en Linux
+## Install on Linux
 
-Descarga [el paquete](https://lofisons.com/es/modular-garden/jams/#app). En Debian, Ubuntu o Mint usa el `.deb`. En otra distribución, el `.tar.xz` se instala solo para tu usuario.
+Download [the package](https://lofisons.com/modular-garden/jams/#app). On Debian, Ubuntu or Mint use the `.deb`. On another distribution, the `.tar.xz` installs for your user only.
 
 ```sh
 sudo apt install ./Modular-Garden-0.11.0-amd64.deb
-# o
+# or
 tar xf Modular-Garden-0.11.0-linux-x64.tar.xz && ./modular-garden/install.sh
 ```
 
-## Desde el código
+## From the source
 
 ```sh
 cd native
 cargo run --release -p garden-app
 ```
 
-`GARDEN_PORT` cambia la puerta y `GARDEN_DATA` la carpeta de los jardines. Por defecto están en `%APPDATA%\Modular Garden` o `~/.local/share/modular-garden`. Necesita Rust, con la versión de `rust-toolchain.toml`, y en Linux `libasound2-dev`.
+`GARDEN_PORT` changes the door and `GARDEN_DATA` the folder of the gardens. By default they are in `%APPDATA%\Modular Garden` or `~/.local/share/modular-garden`. It needs Rust, in the version of `rust-toolchain.toml`, and on Linux `libasound2-dev`.
 
-Al pie eliges la paleta de la ventana, su acento, el grano de papel y el idioma. Se recuerdan.
+At the foot you choose the palette of the window, its accent, the paper grain and the language. They are remembered.
 
-## Idioma
+## Language
 
-La ventana se escribe en español, que es la clave de cada texto, como en la web. El inglés está en `src/english.json`, que comparte con la web, y en `native/english.json`, con lo que solo dicen la ventana y los agentes. `app/src/tongue.rs` traduce al dibujar. Una prueba recorre todas las páginas en inglés y falla si algo queda en español.
+The window is written in Spanish, and Spanish is the key of each text, as on the web. The English is in `src/english.json`, shared with the web, and in `native/english.json`, for what only the window and the agents say. `app/src/tongue.rs` translates while drawing. A test walks through every page in English and fails if anything is left in Spanish.
 
-## Platos y caja
+## Decks and crate
 
-**Platos** gira dos discos a tiempo. La caja junta los loops de la casa y tus audios, en `caja/`, dentro de la carpeta de los jardines. Suelta archivos en la ventana o cópialos ahí. Los agentes ven los mismos nombres. Un disco viaja dentro del `.garden`.
+**Decks** turns two records in time. The crate holds the house loops and your audio, in `caja/`, inside the folder of the gardens. Drop files on the window or copy them there. Agents see the same names. A record travels inside the `.garden`.
 
-## Invernadero
+## Greenhouse
 
-**Invernadero** abre la ilustración de Silk con sus controles. **Al aire** la abre limpia, para una emisión. **F11** alterna la pantalla completa y **Esc** vuelve.
+**Greenhouse** opens the Silk illustration with its controls. **On air** opens it clean, for a stream. **F11** toggles full screen and **Esc** goes back.
 
-- **Vista y color** elige el instrumento (**Jardín MG–02**, **Modular MG–01** o los dos **Por turnos**, cada dieciséis compases), la cámara, el papel, el acento y una de las cuarenta paletas. También mezcla la tuya. Los colores se guardan con la ventana.
-- La ilustración es `silk-film`, la misma que usan los vídeos de Lowkey. Pinta aparte, a 30 cuadros, así que una ventana ocupada no detiene la emisión. Las notas escritas se ven venir y las que toca una mano llegan al sonar.
-- **PNG** guarda el cuadro. **Grabar vídeo** captura lo que se toca, con una cámara propia que no depende de la ventana.
-- **Vídeo de la canción** la calcula aparte con otra sesión y otro motor. No toca lo que suena.
-- Los vídeos son MP4 con H.264 y AAC a 30 cuadros, en 16:9, 1:1 y 9:16. Una toma sin destino queda en `videos/`, dentro de la carpeta de los jardines.
+- **View and color** chooses the instrument (**MG–02**, **MG–01** or both taking turns, every sixteen bars), the camera, the paper, the accent and one of the forty palettes. It also mixes your own. The colors are kept with the window.
+- The illustration is `silk-film`. It paints on its own, at 30 frames, so a busy window does not hold up the stream. Written notes are seen coming, and those played by hand arrive as they sound.
+- **PNG** saves the frame. **Record video** captures what is played, with a camera of its own that does not depend on the window.
+- **Video of the song** is computed apart, with another session and another engine. It does not touch what is playing.
+- Videos are MP4 with H.264 and AAC at 30 frames, in 16:9, 1:1 and 9:16. A take with no destination stays in `videos/`, inside the folder of the gardens.
 
-## Ruedas y teclas
+## Wheels and keys
 
-Bloom tiene dos ruedas junto a las teclas. **Pitch** dobla dos semitonos y vuelve sola. **Mod** añade vibrato y se queda. También las mueven Z, X y las de un controlador MIDI, sin configurarlas. Alcanzan lo que toca la mano y las pistas que siguen su acorde. Los patrones no se mueven. Suenan en Cosecha y en los vídeos de una interpretación, pero no se guardan en la toma de acordes, el `.garden` ni el MIDI. Las teclas llenan el ancho, de una a cuatro octavas.
+Bloom has two wheels beside the keys. **Pitch** bends two semitones and returns on its own. **Mod** adds vibrato and stays. Z, X and the wheels of a MIDI controller move them too, with nothing to set up. They reach what the hand plays and the tracks that follow its chord. Patterns do not move. They are heard in Harvest and in the videos of a performance, but are not kept in the chord take, the `.garden` or the MIDI. The keys fill the width, from one to four octaves.
 
-## Navidad
+## Christmas
 
-Las paletas **Navidad** y **Nochebuena** visten la ilustración: nieve, luces que se encienden con las notas, esferas, y una flor de nochebuena en el disco. Sale igual al aire, en PNG y en los vídeos, en los tres formatos. El dibujo está en `app/src/feast.rs` y depende solo del compás.
+The two Christmas palettes dress the illustration: snow, lights that come on with the notes, baubles, and a poinsettia on the record. It looks the same on air, in PNG and in the videos, in the three formats. The drawing is in `app/src/feast.rs` and depends only on the bar.
 
-- **Caja de música**, en la franja de agentes, toca villancicos sin parar y sin modelo. Usa las órdenes de cualquier DJ. Si alguien se forma en la fila, termina su villancico y le deja los platos.
-- **Sesión → Villancicos** abre uno como canción con escenas, para editarla, filmarla o exportarla.
-- El cancionero es `src/carols.json`. Son diecisiete melodías de dominio público, por frases de cuatro compases. La frase 0 es la entrada. La web y `lab/commands.ts` leen el mismo archivo.
-- **Patch → Sonidos cálidos** viste lo que ya suena: Chimenea, Cajita de música, Chocolate caliente, Posada, Nevada y Cobija. Cambia timbres, contorno, filtro, espacio y niveles, y pone un cascabel en Shaker si esa fila no tiene muestra. No toca notas, tempo ni armonía. Están en `src/looks.json` y un agente se los pone con `sound.dress`. El cascabel va dentro del jardín y pesa unos 20 kB, demasiado para copiarlo como enlace.
+- **Music box**, in the agents' strip, plays carols without stopping and without a model. It uses the orders of any DJ. If someone joins the queue, it finishes its carol and leaves them the decks.
+- **Session → Carols** opens one as a song with scenes, to edit, film or export it.
+- The songbook is `src/carols.json`: seventeen public-domain melodies, in phrases of four bars. Phrase 0 is the entrance. The web and `lab/commands.ts` read the same file.
+- **Patch → Warm sounds** dresses what is already playing. It changes sounds, contour, filter, space and levels, and puts a sleigh bell on Shaker if that row has no sample. It does not touch notes, tempo or harmony. They are in `src/looks.json`, and an agent puts them on with `sound.dress`.
 
-`MINUTES=60 cargo test -p garden-app the_music_box_lasts -- --ignored --nocapture` toca una hora en un par de minutos.
+`MINUTES=60 cargo test -p garden-app the_music_box_lasts -- --ignored --nocapture` plays an hour in a couple of minutes.
 
-Los enlaces son los de la web. Se abren allí y aquí. El manual sale de `src/lessons.json` y `src/lessons.en.json`. Lo que solo pasa en un navegador se cambia en `app/src/manual.rs` y `app/src/here.en.json`, y una prueba avisa si la lección cambió.
+Links are those of the web and open in both. The manual comes from `src/lessons.json` and `src/lessons.en.json`. What only happens in a browser is changed in `app/src/manual.rs` and `app/src/here.en.json`, and a test warns if the lesson changed.
 
 ## Silk
 
-`app/silk/` y `app/silk-film/` son copias de Silk. No se editan aquí. Quien mantiene Silk las vuelve a copiar:
+`app/silk/` and `app/silk-film/` are copies of Silk and are not edited here. Whoever maintains Silk copies them again:
 
 ```sh
 node ../lofisounds/silk/rune/copy.mjs native/app/silk
@@ -80,9 +83,9 @@ node ../lofisounds/silk/film-rs/copy.mjs native/app/silk-film
 node native/app/palettes.mjs
 ```
 
-La última orden escribe `app/src/born.rs` con las cuatro paletas que nacieron en el jardín, desde `src/palettes.ts`.
+The last command writes `app/src/born.rs` with the four palettes that were born in the garden, from `src/palettes.ts`.
 
-## Comprobar
+## Check
 
 ```sh
 cd native
@@ -91,16 +94,16 @@ node compare.mjs
 node parity.mjs
 ```
 
-`compare.mjs` mide cada timbre contra Web Audio en Chromium. `parity.mjs` compara eventos con la versión TypeScript. Las pruebas de `app/src/qa.rs` tocan la ventana sin pantalla. Con `GARDEN_PICTURES=carpeta` guardan una imagen de cada página y los vídeos.
+`compare.mjs` measures each sound against Web Audio in Chromium. `parity.mjs` compares events with the TypeScript version. The tests in `app/src/qa.rs` play the window without a screen. With `GARDEN_PICTURES=folder` they save a picture of each page and the videos.
 
-## Empaquetar
+## Package
 
 ```sh
 python3 pack/pack.py
 ```
 
-En Linux, con `mingw-w64`, `nsis`, `libasound2-dev` y `dpkg-deb`. `windows` o `linux` arma uno solo. Los archivos quedan en `native/dist`. Los ejecutables van sin firma.
+On Linux, with `mingw-w64`, `nsis`, `libasound2-dev` and `dpkg-deb`. `windows` or `linux` builds just one. The files are left in `native/dist`. The executables are not signed.
 
-## Falta
+## Still missing
 
-El plugin CLAP y VST3, con el mismo motor y la misma ventana. Usarla en equipos reales con Windows, tarjeta gráfica y controlador MIDI.
+The CLAP and VST3 plugin, with the same engine and the same window. Using it on real computers with Windows, a graphics card and a MIDI controller.

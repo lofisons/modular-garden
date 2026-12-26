@@ -26,7 +26,7 @@ Solo el escritorio y el laboratorio graban vídeo (`src/film.ts`, `lab/face.tsx`
 | La web | web/, components/silk/ (copia, no se edita aquí) | Tocar con dedo, teclado y ratón en claro, oscuro y a 320 px. Un gesto deja un solo paso en Deshacer. |
 | Discos y caja | decks.ts, platters.ts, crate.ts, bank.ts, web/Turntables.tsx | `node tools/check.mjs plates`. Cargar un audio propio, cortarlo en pads, guardar y volver a abrir la semilla. |
 | Aplicación nativa | native/ (core, engine, agents, app) | `cargo test` y `node native/compare.mjs`. Un cambio en score, harmony, rhythm, roots, motion, project, engine o lessons.json va también en native/. Con `GARDEN_PICTURES` las pruebas guardan una imagen de cada página. |
-| Agentes | lab/ (fuera de src/), native/agents, player.conductor | Pasar las pruebas de [lab/README.md](lab/README.md). Una orden nueva va en lab/commands.ts y en native/agents, y en [la guía](docs/agentes.md). Borrar lab/ no cambia el instrumento ni las descargas. |
+| Agentes | lab/ (fuera de src/), native/agents, player.conductor | Pasar las pruebas de [lab/README.es.md](lab/README.es.md). Una orden nueva va en lab/commands.ts y en native/agents, y en [la guía](docs/agentes.md). Borrar lab/ no cambia el instrumento ni las descargas. |
 | Semillas y documentación | project.ts, files.ts, examples.ts, lessons.json | Abrir un .garden anterior, exportarlo y volverlo a abrir. Conservar enlaces existentes y regenerar la guía si cambian los pasos. |
 | MIDI e imagen | midi.ts, Hands.tsx, Greenhouse.tsx, Prints.tsx, stage.ts, webm.ts | Desconectar el controlador durante una nota. Comprobar la sincronía de imagen y audio al final de la toma. |
 
@@ -42,7 +42,7 @@ Los archivos de la tabla están en src/. Los paneles (Drums, RollEditor, Session
 
 ## Entregar y comprobar
 
-Usa Node 24 actualizado y la versión de pnpm indicada en cada repo. Requisitos de navegador y empaquetado en README.md.
+Usa Node 24 actualizado y la versión de pnpm indicada en cada repo. Requisitos de navegador y empaquetado en README.es.md.
 
 ```sh
 pnpm install --frozen-lockfile

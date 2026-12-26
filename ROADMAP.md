@@ -16,7 +16,7 @@ Antes de añadir una función, probémosla tocando. Si no mejora ninguna de las 
 
 ## Estado de la edición 0.11.0
 
-[El instrumento](README.md) y el [manual](MANUAL.md) reúnen Roots, Bloom en vivo, armonía compartida, Ritmo, Platos, Cultivo, escenas, Cosecha, MIDI Learn e Invernadero. Las entregas y la compatibilidad están en el [historial](CHANGELOG.md). Los hitos que siguen conservan la visión original y sus pruebas musicales. La aplicación nativa se descarga aparte.
+[El instrumento](README.es.md) y el [manual](MANUAL.md) reúnen Roots, Bloom en vivo, armonía compartida, Ritmo, Platos, Cultivo, escenas, Cosecha, MIDI Learn e Invernadero. Las entregas y la compatibilidad están en el [historial](CHANGELOG.md). Los hitos que siguen conservan la visión original y sus pruebas musicales. La aplicación nativa se descarga aparte.
 
 La prueba de entrada sigue siendo tocar antes de configurar. Abrir Café al sol, escuchar la entrada de Mesas, cambiar el bajo y recuperar la última vuelta. Probar también [un acorde con una mano](MANUAL.md#bloom).
 
@@ -46,7 +46,7 @@ Durante varios días, anotar cada interrupción del proceso creativo. Guardar la
 
 Primero explorar una aplicación independiente y los formatos VST3 y CLAP. En el DAW, probar entrada MIDI, sincronización de tempo y transporte, salidas de audio separadas y exportación MIDI. Con MIDI Out, usar la armonía del jardín para tocar un sintetizador de Arturia o un bajo externo.
 
-La aplicación independiente ya existe en [`native/`](native/README.md), con plan musical y motor en Rust y ventana en [Rune](https://github.com/anomalyco/rune) con Silk. Falta lo siguiente, en orden.
+La aplicación independiente ya existe en [`native/`](native/README.es.md), con plan musical y motor en Rust y ventana en [Rune](https://github.com/anomalyco/rune) con Silk. Falta lo siguiente, en orden.
 
 1. **Usarla en equipos reales.** Windows con WASAPI, Linux con PipeWire, un controlador MIDI, una emisión de una hora con OBS.
 2. **Oír las diferencias.** `native/compare.mjs` mide cada timbre contra Web Audio. Falta el oído.
@@ -153,7 +153,7 @@ Paquete propuesto `.lowkey` con session.json, garden.json, audio/master.wav, ste
 
 ## DJ Jams · Agentes en vivo
 
-El instrumento no necesita modelos ni agentes, y nunca los va a necesitar. Quien quiera puede invitar a los suyos. La [puerta MCP](docs/agentes.md) y sus treinta y dos órdenes ya funcionan en la aplicación de escritorio y en [`lab/`](lab/README.md). El motor mantiene el reloj y el agente trabaja por frases. Lo que sigue:
+El instrumento no necesita modelos ni agentes, y nunca los va a necesitar. Quien quiera puede invitar a los suyos. La [puerta MCP](docs/agentes.md) y sus treinta y dos órdenes ya funcionan en la aplicación de escritorio y en [`lab/`](lab/README.es.md). El motor mantiene el reloj y el agente trabaja por frases. Lo que sigue:
 
 1. **Sesiones de una hora en público.** Medir repetición, cambios rechazados y recuperación, y ajustar la skill con lo que se aprenda.
 2. **Más residentes.** Perfiles listos con estilo, curva de energía y criterio para cosechar, como el de Rodolfo.

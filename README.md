@@ -1,109 +1,112 @@
 # Modular Garden
 
-[English](README.en.md)
+[Español](README.es.md)
 
-**Un instrumento de música en vivo, modular e infinito · 0.11.0**
+**An instrument for live, modular, endless music · 0.11.0**
 
-Toca un acorde y escucha cómo lo siguen el bajo y el arpegio. Graba dos compases, cambia el ritmo o deja que una pista invente pequeñas variaciones. Si sonó algo que te gustó, puedes rescatarlo aunque se te haya olvidado pulsar Grabar.
+> [!WARNING]
+> **An experiment at an early stage.** Some features may not work well yet, and anything may change or break before the next versions. Keep a copy of the music you care about, and [tell us](https://github.com/lofisons/modular-garden/issues) when something fails.
 
-[Tocar en el navegador](https://lofisons.com/modular-garden/app/) · [Descargar el instrumento](Modular-Garden.zip) · [Aplicación de escritorio](https://lofisons.com/es/modular-garden/jams/#app) · [DJ Jams con agentes](docs/agentes.md)
+Play a chord and hear the bass and the arpeggio follow it. Record two bars, change the rhythm or let a track invent small variations. If you liked something you heard, you can rescue it even if you forgot to press Record.
 
-[Escuchar Café al sol](docs/cafe.mp3) · [Manual ilustrado](docs/Manual-Modular-Garden.pdf) · [Guía de texto](MANUAL.md)
+[Play in the browser](https://lofisons.com/modular-garden/app/?lang=en) · [Download the instrument](Modular-Garden.zip) · [Desktop app](https://lofisons.com/modular-garden/jams/#app) · [DJ Jams with agents](docs/agentes.md#in-english)
 
-![Invernadero con la tornamesa, el máster y el teclado de Café al sol](docs/invernadero.webp)
+[Listen to Café al sol](docs/cafe.mp3) · [Illustrated guide](docs/Modular-Garden-Guide.pdf) · [Text guide](MANUAL.en.md)
 
-## DJ Jams con agentes
+![Greenhouse with the turntable, the master and the keyboard of Café al sol](docs/invernadero.webp)
 
-Pon dos discos, carga tus propios audios y deja que tus agentes pinchen por ti. La aplicación de escritorio abre una puerta MCP local con la que pueden hacer todo lo que haces tú: poner discos, mover el crossfader, cortar un loop en pads, escribir ritmos y pasarse los platos. Cuando nadie toca con las manos, **Al aire** deja una ilustración lista para transmitir.
+## DJ Jams with agents
 
-![Un agente en los platos, listo para transmitir](docs/jam.webp)
+Put on two records, load your own audio and let your agents DJ for you. The desktop app opens a local MCP door through which they can do everything you do: put records on, move the crossfader, slice a loop into pads, write beats and hand each other the decks. When nobody is playing by hand, **On air** leaves an illustration ready to stream.
 
-[Cómo conectar tus agentes · How to connect your agents](docs/agentes.md)
+![An agent on the decks, ready to stream](docs/jam.en.webp)
 
-## Toca en un minuto
+[How to connect your agents](docs/agentes.md#in-english)
 
-1. Extrae el ZIP y abre `Modular-Garden.html` en un navegador actual. Puedes tocar sin conexión y sin cuenta.
-2. Abre **Sesión → Café al sol → Tocar canción**. A los dos compases se suman los demás instrumentos. Abre **Invernadero** para ver qué están tocando.
-3. Para tocar tú, vuelve al instrumento, detén la canción y abre **Bloom en vivo**. Mantén **E + 1**. Sin soltar, añade **F** y después **S**. Oirás do mayor, Cadd9 y Cmaj9. En pantalla puedes fijar **Maj**, tocar **C3** y sumar **9** y **M7**.
-4. Pulsa **?** o **Manual**. Elige un ejercicio y usa **Ir a** para seguir los pasos junto a los controles. **Esc** corta el sonido fuera de los diálogos.
-5. Para conservar tu música, usa **Sesión → ↓ .garden**. **Abrir archivo** recupera el proyecto en otro equipo.
+## Play in a minute
 
-Los tres ejemplos vienen dentro del instrumento y en la carpeta `ejemplos` del ZIP.
+1. Extract the ZIP and open `Modular-Garden.html` in an up-to-date browser. You can play with no connection and no account.
+2. Open **Session → Café al sol → Play song**. After two bars the other instruments join in. Open **Greenhouse** to see what they are playing.
+3. To play yourself, go back to the instrument, stop the song and open **Live Bloom**. Hold **E + 1**. Without letting go, add **F** and then **S**. You will hear C major, Cadd9 and Cmaj9. On screen you can latch **Maj**, play **C3** and add **9** and **M7**.
+4. Press **?** or **Manual**. Choose an exercise and use **Go to** to follow its steps beside the controls. **Esc** cuts the sound outside the dialogs.
+5. To keep your music, use **Session → ↓ .garden**. **Open file** brings the project back on another computer.
 
-| Semilla | Prueba |
+The three examples come inside the instrument and in the `ejemplos` folder of the ZIP.
+
+| Seed | Try |
 | --- | --- |
-| **Café al sol** · 76 BPM | Cambia las repeticiones de Mesas. Escucha la entrada y el cierre en **Tocar canción**. |
-| **Marea baja** · 62 BPM | Pulsa **Tocar**, baja **Densidad** en Cultivo y deja que vuelvan los silencios. |
-| **Andén 7** · 94 BPM | Cuenta siete pasos de bajo sobre la batería. Silencia Hat en Ritmo y contesta con un pad. |
+| **Café al sol** · 76 BPM | Change the repeats of Mesas. Listen to the entrance and the ending with **Play song**. |
+| **Marea baja** · 62 BPM | Press **Play**, lower **Density** in Growth and let the silences come back. |
+| **Andén 7** · 94 BPM | Count seven bass steps over the drums. Mute Hat in Rhythm and answer with a pad. |
 
-Todo habla español e inglés: la web, la aplicación de escritorio y el manual. Empieza en el idioma de tu sistema y **EN** o **ES** lo cambia mientras tocas. Un enlace puede pedir uno con `?lang=es`.
+Everything speaks English and Spanish: the web, the desktop app and the manual. It starts in the language of your system, and **EN** or **ES** changes it while you play. A link can ask for one with `?lang=en`.
 
-**En diciembre**, abre **Sesión → Modo Navidad**. Suenan diecisiete villancicos seguidos y nieva en Invernadero. En **Patch → Sonidos cálidos** hay seis maneras de abrigar lo que ya tocas.
+**In December**, open **Session → Christmas mode**. Seventeen carols play one after another and it snows in Greenhouse. In **Patch → Warm sounds** there are six ways to wrap up what you already play.
 
-## Dónde tocar
+## Where to play
 
-| Panel | Lo que puedes hacer |
+| Panel | What you can do |
 | --- | --- |
-| [Bloom en vivo](MANUAL.md#bloom) | Tocar con una mano, cambiar de inversión y grabar acordes con sus silencios. **Enfocar** reúne el teclado y la grabación. |
-| [Jardín](MANUAL.md#roll) | Pasar de Pad a Bajo, dibujar notas en el piano roll y mezclar Lead, Pad, Bajo, Drums y Aire. |
-| [Ritmo](MANUAL.md#drums) | Tocar ocho pads, elegir un kit, importar muestras propias, recortarlas y elegir acentos, repeticiones y condiciones por golpe. |
-| [Platos](MANUAL.md#plates) | Poner dos discos a tiempo, con loops de la casa o audios tuyos. Mezclarlos, scratchearlos, editarlos y cortarlos en los pads. |
-| [Panel de sonido](MANUAL.md#sound) | Elegir timbres, mover el contorno de volumen y conectar las fuentes al filtro, el eco, la sala o la salida directa. |
-| [Cultivo](MANUAL.md#growth) | Guardar la parte que te gusta y variar las demás. Conectar una modulación o grabar con el dedo un recorrido de filtro y eco. |
-| [Sesión](MANUAL.md#session) | Guardar semillas, combinar escenas, lanzar cambios a tiempo y recuperar el audio o las notas recientes. |
-| [Invernadero](MANUAL.md#watch) | Ver la interpretación en tres formatos, con todas las paletas de Silk o tu propia mezcla, y guardar una imagen. |
+| [Live Bloom](MANUAL.en.md#bloom) | Play with one hand, change inversions and record chords with their silences. **Focus** brings the keyboard and the recording together. |
+| [Garden](MANUAL.en.md#roll) | Go from Pad to Bass, draw notes on the piano roll and mix Lead, Pad, Bass, Drums and Air. |
+| [Rhythm](MANUAL.en.md#drums) | Play eight pads, choose a kit, bring in and trim your own samples and set accents, repeats and conditions for each hit. |
+| [Decks](MANUAL.en.md#plates) | Put on two records in time, with house loops or your own audio. Mix, scratch, edit and slice them into the pads. |
+| [Sound panel](MANUAL.en.md#sound) | Choose sounds, move the volume contour and connect the sources to the filter, the echo, the room or the direct output. |
+| [Growth](MANUAL.en.md#growth) | Keep the part you like and vary the rest. Connect a modulation or record a path of filter and echo with your finger. |
+| [Session](MANUAL.en.md#session) | Save seeds, combine scenes, launch changes in time and recover recent audio or notes. |
+| [Greenhouse](MANUAL.en.md#watch) | Watch the performance in three formats, with every Silk palette or your own mix, and save a picture. |
 
-**Manual** deja una pista en tus manos. **Loop** repite lo que grabaste. **Follow** escucha la armonía compartida. **Grow** varía la frase según la semilla y tus límites. **Arp** en Lead recorre las notas del acorde. Una pista con tu propio patrón mantiene las notas que escribiste.
+**Manual** leaves a track in your hands. **Loop** repeats what you recorded. **Follow** listens to the shared harmony. **Grow** varies the phrase within the seed and your limits. **Arp** on Lead runs through the notes of the chord. A track with a pattern of its own keeps the notes you wrote.
 
-## Guarda lo que tocaste
+## Keep what you played
 
-- El instrumento funciona en el navegador. No requiere servidor de audio, cuenta, micrófono ni servicios externos. **Guardar copia** escribe en la biblioteca de este navegador. Al cambiar de jardín puedes recuperar la sesión anterior. La biblioteca y el autoguardado dependen del espacio y de los permisos del sitio. Descarga un `.garden` antes de mover el HTML o borrar datos.
-- Una semilla guarda el arreglo y las muestras que usaste. Comprime en un enlace solo proyectos pequeños sin muestras y pide confirmación antes de abrirlos. Comparte únicamente material que puedas distribuir. Los archivos admiten hasta 12 MB. Cada muestra de un pad toma hasta los primeros cuatro segundos, en mono a 24 kHz. Un disco dura hasta noventa segundos.
-- **Cosecha** conserva hasta 160 segundos del máster en memoria. Para rescatar una vuelta aunque hayas parado tarde, elige **A compás**. Se toman hasta 32 compases completos del reloj. El WAV respeta los cambios de tempo y las notas se ajustan al tempo del jardín. **Libre** recorta hacia atrás desde el último instante y funciona sin reloj. Guarda el audio antes de volver a tocar después de detener. La copia editable recupera las notas con los sonidos actuales. El WAV en vivo conserva el audio capturado. Si el navegador pierde fragmentos bajo carga, Cosecha avisa cuántos milisegundos faltaron y conserva el pulso con silencio. Para una mezcla del patrón o la canción sin depender del tiempo real, elige **Mezcla WAV**.
-- **Mezcla WAV** vuelve a tocar el patrón o una selección de escenas. Admite ocho minutos, estéreo a 44.1 kHz y 16 bits, con 2.5 segundos extra para las colas. El ajuste de pico a −1 dB es opcional. **Pistas ZIP** da cinco WAV alineados hasta cuatro minutos. El compresor de la mezcla puede hacer que su suma difiera del máster. **Archivo MIDI** exporta notas, velocidades, tempos y marcas de escena.
-- **Web MIDI** requiere permiso y un navegador compatible. Prueba Chrome o Edge por HTTPS o localhost. Puedes tocar con pantalla, ratón o teclado sin controlador.
-- La gota de arriba abre los **Colores**. Elige una paleta y su acento, inventa la tuya o suma un grano de papel.
-- **Invernadero** empieza con esa misma tinta. En **Paletas** puedes darle otra. Esa elección se guarda aparte y es la que sale en las imágenes.
-- En **Invernadero**, **↓ PNG** guarda la imagen sin controles. **Ligero** reduce el dibujo y conserva el mismo audio. En horizontal puedes elegir 1920 × 1080 o 1280 × 720.
+- The instrument runs in the browser. It needs no audio server, account, microphone or outside service. **Save copy** writes to this browser's library, and when you change gardens you can recover the previous session. The library and the autosave depend on the space and permissions of the site. Download a `.garden` before you move the HTML or clear data.
+- A seed holds the arrangement and the samples you used. Only small projects without samples fit in a link, and it asks before opening one. Share only material you may distribute. Files go up to 12 MB. Each pad sample takes up to its first four seconds, in mono at 24 kHz. A record lasts up to ninety seconds.
+- **Harvest** keeps up to 160 seconds of the master in memory. To rescue a loop even if you stopped late, choose the cut by bars. It takes up to 32 whole bars of the clock. The WAV respects tempo changes and the notes adjust to the garden's tempo. The free cut trims back from the last instant and works without the clock. Save the audio before you play again after stopping. The editable copy recovers the notes with the current sounds. If the browser drops fragments under load, Harvest says how many milliseconds were missing and keeps the pulse with silence. For a mix of the pattern or the song that does not depend on real time, export the WAV mix.
+- **The WAV mix** plays the pattern or a selection of scenes again. It allows eight minutes, stereo at 44.1 kHz and 16 bits, plus 2.5 seconds for the tails. The peak gain to −1 dB is optional. **The track ZIP** gives five aligned WAVs of up to four minutes. The compressor of the mix can make their sum differ from the master. **The MIDI file** exports notes, velocities, tempos and scene markers.
+- **Web MIDI** needs permission and a browser that supports it. Try Chrome or Edge over HTTPS or localhost. You can play with the screen, the mouse or the keyboard without a controller.
+- The drop at the top opens the **Colors**. Choose a palette and its accent, make your own or add a paper grain.
+- **Greenhouse** starts with that same ink. In **Palettes** you can give it another one. That choice is kept apart and is the one your pictures use.
+- In **Greenhouse**, **↓ PNG** saves the picture without controls. **Light** makes the drawing smaller and keeps the same audio. In landscape you can choose 1920 × 1080 or 1280 × 720.
 
-## Desarrollo web
+## Web development
 
-Usamos Node 24 y pnpm. El sonido se sintetiza con Web Audio, junto a un banco de muestras propio. React presenta el instrumento. Un mismo plan musical alimenta la reproducción, el piano roll y las exportaciones.
+We use Node 24 and pnpm. The sound is synthesized with Web Audio, together with a sample bank of our own. React presents the instrument. One musical plan feeds the playback, the piano roll and the exports.
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-| Comando | Resultado |
+| Command | Result |
 | --- | --- |
-| `pnpm test` | Pruebas de música, proyectos, MIDI, reloj, mezcla y límites de reproducción. |
-| `pnpm test:ui` | Geometría, teclas y paletas heredadas de lofisounds. |
-| `pnpm build` | Compila TypeScript y crea `dist/Modular-Garden.html` con sus fuentes integradas. |
-| `pnpm build:web` | Genera `web-dist/` con rutas relativas, licencias, manifiesto y caché para volver sin conexión. Sirve esa carpeta completa por HTTPS, con barra final en la ruta. |
-| `pnpm test:browser` | Con ambos builds presentes, prueba el instrumento en Chromium. Instala Chromium con `pnpm exec playwright install chromium` o define `CHROMIUM`. Requiere `unzip`. `node tools/check.mjs live roll` corre solo esas pruebas. |
-| `pnpm guide` | Regenera los dos PDF y las guías de texto a partir de las lecciones y las ilustraciones del instrumento. Requiere Chromium. |
-| `pnpm package` | Construye las dos versiones web y dos archivos de distribución, instrumento y código fuente. Usa un shell POSIX, `zip` y `unzip`. |
-| `pnpm agents` | Abre el laboratorio, el instrumento con su [puerta para agentes](docs/agentes.md). `pnpm test:agents` prueba sus órdenes. |
+| `pnpm test` | Tests of music, projects, MIDI, clock, mix and playback limits. |
+| `pnpm test:ui` | Geometry, keys and palettes inherited from lofisounds. |
+| `pnpm build` | Compiles TypeScript and makes `dist/Modular-Garden.html` with its fonts inside. |
+| `pnpm build:web` | Makes `web-dist/` with relative paths, licenses, a manifest and a cache for coming back offline. Serve that whole folder over HTTPS, with a trailing slash in the path. |
+| `pnpm test:browser` | With both builds present, tests the instrument in Chromium. Install Chromium with `pnpm exec playwright install chromium` or set `CHROMIUM`. Needs `unzip`. `node tools/check.mjs live roll` runs only those tests. |
+| `pnpm guide` | Makes both PDFs and text guides again from the lessons and the drawings of the instrument. Needs Chromium. |
+| `pnpm package` | Builds the two web versions and two distribution files, instrument and source. Uses a POSIX shell, `zip` and `unzip`. |
+| `pnpm agents` | Opens the laboratory, the instrument with its [door for agents](docs/agentes.md#in-english). `pnpm test:agents` tests its orders. |
 
-La aplicación de escritorio está en Rust y vive en [`native/`](native/README.md). Antes de proponer un cambio, lee [cómo contribuir](CONTRIBUTING.md).
+The desktop app is in Rust and lives in [`native/`](native/README.md). Before proposing a change, read [how to contribute](CONTRIBUTING.md#in-english).
 
-`SOAK=900 ON_BAR=1 node tools/soak.mjs` reproduce 15 minutos y comprueba la memoria de audio. Para probar otros motores instala el navegador correspondiente de Playwright y ejecuta `BROWSER=firefox node tools/hosted.mjs` o `BROWSER=webkit node tools/hosted.mjs`.
+`SOAK=900 ON_BAR=1 node tools/soak.mjs` plays 15 minutes and checks the audio memory. To try other engines, install that Playwright browser and run `BROWSER=firefox node tools/hosted.mjs` or `BROWSER=webkit node tools/hosted.mjs`.
 
-La versión alojada admite `#manual`, `#seed=cafe`, `#seed=marea` y `#seed=anden`. El servidor solo entrega archivos estáticos. Las semillas de enlace viajan en el fragmento de la URL. La caché de la aplicación se limita a su propia carpeta.
+The hosted version accepts `#manual`, `#seed=cafe`, `#seed=marea` and `#seed=anden`. The server only delivers static files. Seeds in links travel in the fragment of the URL. The app's cache keeps to its own folder.
 
-## Nuestra brújula
+## Our compass
 
-1. ¿Hace más placentero tocar?
-2. ¿Hace más interesante escuchar?
-3. ¿Hace más hermoso observar?
+1. Does it make playing more of a pleasure?
+2. Does it make listening more interesting?
+3. Does it make watching more beautiful?
 
-Antes de añadir una función, probémosla tocando. Si no mejora ninguna de las tres experiencias, probablemente sobra.
+Before adding a feature, let's try it by playing. If it improves none of the three, it probably isn't needed.
 
-> Como quien tiene un jardín. Lo tocas, lo cuidas, lo dejas crecer y vuelves para descubrir qué cambió.
+> Like someone who has a garden. You touch it, you tend it, you let it grow and you come back to find out what changed.
 
-[Historial](CHANGELOG.md) · [Hoja de ruta](ROADMAP.md) · [Licencia MIT](LICENSE) · lofisons
+[Changelog](CHANGELOG.en.md) · [Roadmap](ROADMAP.en.md) · [MIT license](LICENSE) · lofisons
 
-Todo el instrumento usa [Silk](docs/silk.md), el sistema de diseño de lofisons. Sus controles incluyen primitivas de Audio UI bajo su [licencia MIT](src/components/lofisounds/primitives/LICENSE-audio-ui.txt). Las fuentes y demás dependencias mantienen sus propias licencias, incluidas en `NOTICES.txt`.
+The whole instrument uses [Silk](docs/silk.md#in-english), lofisons' design system. Its controls include Audio UI primitives under their [MIT license](src/components/lofisounds/primitives/LICENSE-audio-ui.txt). Fonts and other dependencies keep their own licenses, included in `NOTICES.txt`.
 
-El código es MIT. La ventana de la aplicación de escritorio, `native/app`, es GPL-3.0, porque Rune lo pide. Los [sonidos, kits y loops](src/bank/README.md) que vienen con el jardín se pueden usar en tus canciones, vídeos y emisiones.
+The code is MIT. The window of the desktop app, `native/app`, is GPL-3.0, because Rune requires it. The [sounds, kits and loops](src/bank/README.md) that come with the garden may be used in your songs, videos and streams.

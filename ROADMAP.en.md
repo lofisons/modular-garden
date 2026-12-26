@@ -16,7 +16,7 @@ Before adding a feature, let's try it by playing. If it improves none of the thr
 
 ## Where 0.11.0 stands
 
-[The instrument](README.en.md) and the [manual](MANUAL.en.md) bring together Roots, Live Bloom, shared harmony, Rhythm, Decks, Growth, scenes, Harvest, MIDI Learn and Greenhouse. What was delivered, and its compatibility, is in the [changelog](CHANGELOG.en.md). The milestones that follow keep the original vision and its musical tests. The native app is downloaded apart.
+[The instrument](README.md) and the [manual](MANUAL.en.md) bring together Roots, Live Bloom, shared harmony, Rhythm, Decks, Growth, scenes, Harvest, MIDI Learn and Greenhouse. What was delivered, and its compatibility, is in the [changelog](CHANGELOG.en.md). The milestones that follow keep the original vision and its musical tests. The native app is downloaded apart.
 
 The entrance test is still to play before setting up. Open Café al sol, hear Mesas come in, change the bass and recover the last loop. Try also [a chord with one hand](MANUAL.en.md#bloom).
 
@@ -46,7 +46,7 @@ For several days, write down each interruption of the creative process. Save the
 
 First explore a standalone app and the VST3 and CLAP formats. In the DAW, try MIDI input, tempo and transport sync, separate audio outputs and MIDI export. With MIDI Out, use the garden's harmony to play an outside synthesizer or bass.
 
-The standalone app already exists in [`native/`](native/README.en.md), with the musical plan and engine in Rust and a window in [Rune](https://github.com/anomalyco/rune) with Silk. This is what is missing, in order.
+The standalone app already exists in [`native/`](native/README.md), with the musical plan and engine in Rust and a window in [Rune](https://github.com/anomalyco/rune) with Silk. This is what is missing, in order.
 
 1. **Using it on real computers.** Windows with WASAPI, Linux with PipeWire, a MIDI controller, an hour-long stream with OBS.
 2. **Hearing the differences.** `native/compare.mjs` measures each sound against Web Audio. Ears are still needed.
@@ -151,7 +151,7 @@ Share with the films a musical clock and sample positions, a tempo map, notes, v
 
 ## DJ Jams · Live agents
 
-The instrument needs no models or agents, and never will. Whoever wants to can invite their own. The [MCP door](docs/agentes.md#in-english) and its thirty-two orders already work in the desktop app and in [`lab/`](lab/README.en.md). The engine keeps the clock and the agent works in phrases. What comes next:
+The instrument needs no models or agents, and never will. Whoever wants to can invite their own. The [MCP door](docs/agentes.md#in-english) and its thirty-two orders already work in the desktop app and in [`lab/`](lab/README.md). The engine keeps the clock and the agent works in phrases. What comes next:
 
 1. **Hour-long sessions in public.** Measure repetition, refused changes and recovery, and adjust the skill with what is learned.
 2. **More residents.** Ready profiles with a style, an energy curve and a sense of when to harvest, like Rodolfo's.
