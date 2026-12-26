@@ -343,6 +343,20 @@ fn times_a_film() {
     }
     println!("{:.1} s · {}", began.elapsed().as_secs_f64(), lock(&shared).status)
 }
+/// The film of an example, for the page of the garden: `GARDEN_PICTURES` keeps it.
+#[test]
+#[ignore]
+fn films_the_demo() {
+    let h = Hand::new("demo", 400, 300);
+    let shared = h.rt.state.shared.clone();
+    let library = lock(&shared).library.clone();
+    let path = std::env::var_os("GARDEN_PICTURES").map_or_else(std::env::temp_dir, PathBuf::from).join("cafe.mp4");
+    crate::film::song(&shared, library, examples()[0].clone(), None, look("plata", 0, true), path);
+    while !lock(&shared).filming.is_empty() {
+        std::thread::sleep(Duration::from_millis(20))
+    }
+    assert!(lock(&shared).status.starts_with("Vídeo guardado"), "{}", lock(&shared).status)
+}
 fn midi(h: &mut Hand, bytes: [u8; 3]) {
     let m = crate::hands::Message { device: "Prueba".into(), bytes };
     h.rt.update(|s, tx| {
