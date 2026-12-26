@@ -1,5 +1,7 @@
 //! The same garden plays the same events here and in the browser.
 use garden_core::{
+    bank,
+    decks::{Decks, Disc, Tool, to_pads, work},
     examples::examples,
     harmony::sustained,
     music::{Patch, random},
@@ -81,4 +83,44 @@ fn files() {
     }
     assert!(decode("{}").is_err());
     assert!(decode(&encode(&examples()[0]).unwrap().replace("76.0", "760.0")).is_err());
+}
+#[test]
+fn turntables() {
+    let data = &data()["tables"];
+    let words = |v: &Value| -> Vec<String> { serde_json::from_value(v.clone()).unwrap() };
+    for k in data["kits"].as_array().unwrap() {
+        let kit = bank::kit(k["name"].as_str().unwrap()).unwrap();
+        assert_eq!(kit.iter().map(|c| c.hash.clone()).collect::<Vec<_>>(), words(&k["hashes"]));
+    }
+    for d in data["discs"].as_array().unwrap() {
+        let own = bank::disc(d["name"].as_str().unwrap()).unwrap();
+        assert!(own.hash == d["hash"] && near(own.bpm(), &d["bpm"]));
+        let part = Disc { from: 0.5, to: 1.75, beats: 3, ..own };
+        for (tick, want) in [0, 5, 17, 40].into_iter().zip(d["places"].as_array().unwrap()) {
+            assert!(near(part.place(tick), want))
+        }
+        let tools = [Tool::Trim, Tool::Loud, Tool::Reverse, Tool::Soft].map(|t| work(&part, t).unwrap().hash);
+        assert_eq!(tools.to_vec(), words(&d["tools"]), "{}", part.name);
+        let pads: Vec<_> = to_pads(&part, 8).unwrap().into_iter().map(|c| c.hash).collect();
+        assert_eq!(pads, words(&d["pads"]), "{}", part.name);
+    }
+    for s in data["sides"].as_array().unwrap() {
+        let d: Decks = serde_json::from_value(s["decks"].clone()).unwrap();
+        let ([a, b], (high, low)) = (d.gains(), d.sides[0].filters());
+        for (x, want) in [d.sides[0].pace(s["bpm"].as_f64().unwrap()), a, b, high, low].iter().zip(s["want"].as_array().unwrap()) {
+            assert!((x - want.as_f64().unwrap()).abs() < 1e-9 * x.abs().max(1.), "{x} != {want}")
+        }
+    }
+    // A disc in every scene is written once, and a broken one stays out.
+    let [mut book, ..] = examples();
+    let mut decks = Decks::default();
+    decks.sides[1].clip = bank::disc("Neon");
+    let pcm = decks.sides[1].clip.as_ref().unwrap().pcm.clone();
+    book.patch.decks = Some(decks.clone());
+    book.scenes.iter_mut().for_each(|s| s.patch.decks = Some(decks.clone()));
+    let text = encode(&book).unwrap();
+    assert_eq!(text.matches(&*pcm).count(), 1);
+    assert_eq!(decode(&text).unwrap(), book);
+    let bad = pcm.replacen(&pcm[..9], "AAAAAAAAA", 1);
+    assert!(decode(&text.replace(&*pcm, &bad)).is_err());
 }

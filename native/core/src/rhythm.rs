@@ -84,11 +84,7 @@ pub fn digest(text: &str) -> String {
     format!("{h:08x}")
 }
 const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-pub fn pack(samples: &[f32]) -> String {
-    let bytes: Vec<u8> = samples
-        .iter()
-        .flat_map(|s| ((32767. * s.clamp(-1., 1.)).round() as i16).to_le_bytes())
-        .collect();
+pub fn encode64(bytes: &[u8]) -> String {
     let mut out = String::with_capacity(bytes.len() * 4 / 3 + 4);
     for c in bytes.chunks(3) {
         let n = (c[0] as u32) << 16
@@ -100,18 +96,27 @@ pub fn pack(samples: &[f32]) -> String {
     }
     out
 }
-pub fn unpack(encoded: &str) -> Option<Vec<f32>> {
-    let text = encoded.as_bytes();
-    if text.len() % 4 != 0 {
-        return None;
-    }
+pub fn decode64(encoded: &str) -> Option<Vec<u8>> {
+    const VALUES: [u8; 256] = {
+        let mut v = [255; 256];
+        let mut i = 0;
+        while i < 64 {
+            v[ALPHABET[i] as usize] = i as u8;
+            i += 1
+        }
+        v
+    };
     let body = encoded.trim_end_matches('=').as_bytes();
-    if text.len() - body.len() > 2 {
+    if encoded.len() % 4 != 0 || encoded.len() - body.len() > 2 {
         return None;
     }
     let (mut bytes, mut acc, mut bits) = (Vec::with_capacity(body.len() * 3 / 4), 0u32, 0);
     for b in body {
-        acc = acc << 6 | ALPHABET.iter().position(|a| a == b)? as u32;
+        let v = VALUES[*b as usize];
+        if v == 255 {
+            return None;
+        }
+        acc = acc << 6 | v as u32;
         bits += 6;
         if bits >= 8 {
             bits -= 8;
@@ -119,5 +124,16 @@ pub fn unpack(encoded: &str) -> Option<Vec<f32>> {
             acc &= (1 << bits) - 1;
         }
     }
+    Some(bytes)
+}
+pub fn pack(samples: &[f32]) -> String {
+    let bytes: Vec<u8> = samples
+        .iter()
+        .flat_map(|s| ((32767. * s.clamp(-1., 1.) as f64 + 0.5).floor() as i16).to_le_bytes())
+        .collect();
+    encode64(&bytes)
+}
+pub fn unpack(encoded: &str) -> Option<Vec<f32>> {
+    let bytes = decode64(encoded)?;
     Some(bytes.chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]]) as f32 / 32767.).collect())
 }

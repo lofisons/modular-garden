@@ -1,4 +1,5 @@
 use crate::{
+    decks::Decks,
     motion::Motion,
     rhythm::Kit,
     roots::Garden,
@@ -53,9 +54,39 @@ pub enum Timbre {
     Cajita,
     Lana,
     Fuelle,
+    // From here on, recorded: bank.rs.
+    Hondo,
+    Riel,
+    Latido,
+    Turbina,
+    Farol,
+    Muro,
+    Filamento,
+    Acero,
+    Ocaso,
+    Casete,
+    Velo,
+    Herrumbre,
+    Gamuza,
+    Alba,
+    Brasa,
+    Carrete,
+    Vibra,
+    Panal,
+    Alambre,
+    Resina,
+    Capilla,
+    Fosa,
+    Neblina,
+    Escarcha,
+    Astro,
+    Trole,
+    Linterna,
+    Espina,
+    Rizoma,
 }
 impl Timbre {
-    pub const ALL: [Timbre; 10] = [
+    pub const ALL: [Timbre; 39] = [
         Timbre::Vco,
         Timbre::Junco,
         Timbre::Cristal,
@@ -66,9 +97,99 @@ impl Timbre {
         Timbre::Cajita,
         Timbre::Lana,
         Timbre::Fuelle,
+        Timbre::Hondo,
+        Timbre::Riel,
+        Timbre::Latido,
+        Timbre::Turbina,
+        Timbre::Farol,
+        Timbre::Muro,
+        Timbre::Filamento,
+        Timbre::Acero,
+        Timbre::Ocaso,
+        Timbre::Casete,
+        Timbre::Velo,
+        Timbre::Herrumbre,
+        Timbre::Gamuza,
+        Timbre::Alba,
+        Timbre::Brasa,
+        Timbre::Carrete,
+        Timbre::Vibra,
+        Timbre::Panal,
+        Timbre::Alambre,
+        Timbre::Resina,
+        Timbre::Capilla,
+        Timbre::Fosa,
+        Timbre::Neblina,
+        Timbre::Escarcha,
+        Timbre::Astro,
+        Timbre::Trole,
+        Timbre::Linterna,
+        Timbre::Espina,
+        Timbre::Rizoma,
     ];
     pub fn name(self) -> &'static str {
-        ["VCO", "Junco", "Cristal", "Bruma", "Madera", "Cinta", "Fieltro", "Cajita", "Lana", "Fuelle"][self as usize]
+        const NAMES: [&str; 39] = [
+            "VCO",
+            "Junco",
+            "Cristal",
+            "Bruma",
+            "Madera",
+            "Cinta",
+            "Fieltro",
+            "Cajita",
+            "Lana",
+            "Fuelle",
+            "Hondo",
+            "Riel",
+            "Latido",
+            "Turbina",
+            "Farol",
+            "Muro",
+            "Filamento",
+            "Acero",
+            "Ocaso",
+            "Casete",
+            "Velo",
+            "Herrumbre",
+            "Gamuza",
+            "Alba",
+            "Brasa",
+            "Carrete",
+            "Vibra",
+            "Panal",
+            "Alambre",
+            "Resina",
+            "Capilla",
+            "Fosa",
+            "Neblina",
+            "Escarcha",
+            "Astro",
+            "Trole",
+            "Linterna",
+            "Espina",
+            "Rizoma",
+        ];
+        NAMES[self as usize]
+    }
+    /// A recording, not an oscillator.
+    pub fn recorded(self) -> bool {
+        self as usize >= Timbre::Hondo as usize
+    }
+    /// How much of the attack it takes: what is struck speaks sooner than a
+    /// tape or a pad.
+    pub fn haste(self) -> f64 {
+        static STRUCK: OnceLock<Vec<bool>> = OnceLock::new();
+        match self {
+            Timbre::Madera | Timbre::Cajita => 0.16,
+            Timbre::Junco | Timbre::Cristal | Timbre::Fieltro => 0.32,
+            t if t.recorded() => {
+                let struck = STRUCK.get_or_init(|| {
+                    Timbre::ALL.iter().map(|t| crate::bank::zones(t.name()).iter().all(|z| z.turn.is_none())).collect()
+                });
+                if struck[t as usize] { 0.16 } else { 0.95 }
+            }
+            _ => 0.95,
+        }
     }
     pub fn about(self) -> &'static str {
         [
@@ -82,6 +203,35 @@ impl Timbre {
             "Caja de música. Una lámina pequeña que brilla al golpe y se queda sonando.",
             "Cuerdas suaves. Dos arcos que se separan y se juntan despacio.",
             "Armonio de fuelle, con una segunda lámina una octava arriba.",
+            "Bajo profundo y redondo. Casi todo es fundamental.",
+            "Bajo metálico que muerde al principio y se queda firme.",
+            "Sintetizador pulsante, claro y con filo.",
+            "Bajo ancho y rugoso, para dejarlo sostenido.",
+            "Sintetizador nocturno, brillante y con aire.",
+            "Pared de sierras. Llena todo el espacio.",
+            "Voz eléctrica delgada que se enciende poco a poco.",
+            "Golpe brillante de metal pulido.",
+            "Colchón cálido que se abre despacio.",
+            "Teclas con el vaivén y el polvo de una cinta vieja.",
+            "Colchón muy suave, casi sin ataque.",
+            "Teclas gastadas, con grano y poco brillo.",
+            "Piano apagado y cercano, de martillo blando.",
+            "Colchón luminoso, abierto en los agudos.",
+            "Piano eléctrico tibio, que se apaga lento.",
+            "Cuerdas de cinta, con una afinación que respira.",
+            "Láminas de vibráfono con un trémolo leve.",
+            "Pluck dulce y corto, con un eco de madera.",
+            "Cuerda fina pulsada, brillante al inicio.",
+            "Pad espeso, de color ámbar.",
+            "Órgano de una sala pequeña.",
+            "Fondo oscuro y ancho, para notas largas.",
+            "Aire con tono. Más textura que nota.",
+            "Pad frío, con cristales en los agudos.",
+            "Campanas lejanas que se quedan flotando.",
+            "Acorde eléctrico de ciudad, con vibración lenta.",
+            "Tono claro que gira alrededor de la nota.",
+            "Bajo corto y seco, con punta.",
+            "Bajo grave que se extiende por debajo de todo.",
         ][self as usize]
     }
 }
@@ -194,6 +344,8 @@ pub struct Patch {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kit: Option<Kit>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub decks: Option<Decks>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub print: Option<Print>,
 }
 impl Default for Patch {
@@ -222,6 +374,7 @@ impl Default for Patch {
             growth: None,
             links: None,
             kit: None,
+            decks: None,
             print: None,
         }
     }

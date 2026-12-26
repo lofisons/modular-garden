@@ -1,9 +1,10 @@
 //! `.garden` files, the same ones the web writes. A malformed file never reaches the sound.
 use crate::{
+    decks::{Disc, MAX_DISC},
     harmony::modes_for,
     motion::SAMPLES_PER_STEP,
     music::{Patch, presets},
-    rhythm::{Clip, MAX_SAMPLE, SAMPLE_RATE, digest, unpack},
+    rhythm::{Clip, MAX_SAMPLE, SAMPLE_RATE, decode64, digest, unpack},
     roots::Chord,
 };
 use serde::{Deserialize, Serialize};
@@ -61,6 +62,39 @@ fn chord(c: &Chord) -> Checked {
             && within(c.strum, 0., 0.12)
             && c.velocity.is_none_or(|v| within(v, 0., 1.)),
         "acorde",
+    )
+}
+thread_local! {
+    /// Audio that was read and found whole. A patch is checked on every order,
+    /// and a disc is too long to be added up each time.
+    static WHOLE: std::cell::RefCell<Vec<(std::sync::Weak<str>, String)>> = const { std::cell::RefCell::new(vec![]) };
+}
+fn whole(pcm: &Arc<str>, hash: &str, read: impl Fn() -> bool) -> bool {
+    WHOLE.with_borrow_mut(|known| {
+        known.retain(|(w, _)| w.strong_count() > 0);
+        if known.iter().any(|(w, h)| std::ptr::addr_eq(w.as_ptr(), Arc::as_ptr(pcm)) && h == hash) {
+            return true;
+        }
+        let ok = digest(pcm) == hash && read();
+        if ok {
+            known.push((Arc::downgrade(pcm), hash.into()))
+        }
+        ok
+    })
+}
+fn disc(d: &Disc) -> Checked {
+    let (rate, bytes) = (d.rate as f64, 2 * d.n.div_ceil(2));
+    let end = d.n as f64 / rate;
+    need(
+        (8000..=48000).contains(&d.rate)
+            && within(d.n as f64, 1., MAX_DISC * rate)
+            && d.name.chars().count() <= 80
+            && d.pcm.len() == bytes.div_ceil(3) * 4
+            && within(d.from, 0., end)
+            && within(d.to, d.from + 0.02, end)
+            && (1..=512).contains(&d.beats)
+            && whole(&d.pcm, &d.hash, || decode64(&d.pcm).is_some_and(|b| b.len() == bytes)),
+        "disco dañado",
     )
 }
 fn sample(c: &Clip) -> Checked {
@@ -162,6 +196,15 @@ pub fn check(p: &Patch) -> Checked {
             }
         }
     }
+    if let Some(d) = &p.decks {
+        need(within(d.cross, -100., 100.), "crossfader")?;
+        for s in &d.sides {
+            need(pct(s.level) && pct(s.echo) && within(s.speed, 25., 200.) && within(s.tone, -100., 100.), "plato")?;
+            if let Some(c) = &s.clip {
+                disc(c)?
+            }
+        }
+    }
     if let Some(g) = &p.growth {
         need(
             [g.density, g.mutation, g.memory, g.drift, g.tension, g.human].into_iter().all(pct)
@@ -206,16 +249,22 @@ pub fn check(p: &Patch) -> Checked {
     }
     Ok(())
 }
-fn clips(p: &mut Patch) -> impl Iterator<Item = &mut Clip> {
-    p.kit.iter_mut().flat_map(|k| k.rows.iter_mut().filter_map(|r| r.clip.as_mut()))
+/// Every recording a patch carries: its mark and its audio.
+fn clips(p: &mut Patch) -> impl Iterator<Item = (&String, &mut Arc<str>)> {
+    let kit = p.kit.iter_mut().flat_map(|k| k.rows.iter_mut().filter_map(|r| r.clip.as_mut()));
+    let discs = p.decks.iter_mut().flat_map(|d| d.sides.iter_mut().filter_map(|s| s.clip.as_mut()));
+    kit.map(|c| (&c.hash, &mut c.pcm)).chain(discs.map(|d| (&d.hash, &mut d.pcm)))
 }
 pub fn encode(book: &Book) -> Result<String, String> {
     // The same snare used in ten scenes still occupies a single sample slot.
     let mut bank = Map::new();
     let mut book = book.clone();
     for p in std::iter::once(&mut book.patch).chain(book.scenes.iter_mut().map(|s| &mut s.patch)) {
-        for c in clips(p) {
-            bank.insert(c.hash.clone(), json!(&*std::mem::replace(&mut c.pcm, "".into())));
+        for (hash, pcm) in clips(p) {
+            let pcm = std::mem::replace(pcm, "".into());
+            if !bank.contains_key(hash) {
+                bank.insert(hash.clone(), json!(&*pcm));
+            }
         }
     }
     let mut doc = json!({"format": "modular-garden", "version": 1, "engine": RELEASE});
@@ -234,7 +283,11 @@ pub fn decode(text: &str) -> Result<Book, String> {
     need(text.len() <= PROJECT_LIMIT, "archivo mayor de 12 MB")?;
     let mut doc: Value = serde_json::from_str(text).map_err(|_| "Semilla inválida · no es un jardín")?;
     need(doc["format"] == "modular-garden" && doc["version"] == 1, "formato o versión")?;
-    let bank = doc["samples"].take();
+    // One copy of each recording, whoever uses it.
+    let mut bank: std::collections::HashMap<String, Arc<str>> = Default::default();
+    if let Value::Object(all) = doc["samples"].take() {
+        bank.extend(all.into_iter().filter_map(|(k, v)| Some((k, Arc::from(v.as_str()?)))))
+    }
     let mut book: Book =
         serde_json::from_value(doc).map_err(|e| format!("Semilla inválida · {e}"))?;
     need(book.title.chars().count() <= 64 && book.scenes.len() <= SCENE_LIMIT, "longitud")?;
@@ -245,9 +298,9 @@ pub fn decode(text: &str) -> Result<Book, String> {
         )?
     }
     for p in std::iter::once(&mut book.patch).chain(book.scenes.iter_mut().map(|s| &mut s.patch)) {
-        for c in clips(p) {
-            if let Some(pcm) = bank[&c.hash].as_str() {
-                c.pcm = Arc::from(pcm)
+        for (hash, pcm) in clips(p) {
+            if let Some(kept) = bank.get(hash) {
+                *pcm = kept.clone()
             }
         }
         if let Some(t) = &mut p.print {

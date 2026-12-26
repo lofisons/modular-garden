@@ -1,6 +1,6 @@
 // node native/parity.mjs · what the TypeScript plan plays, for the Rust one to match.
 import { createServer } from "vite";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 const at = (path) => fileURLToPath(new URL(path, import.meta.url));
 const server = await createServer({
@@ -115,11 +115,30 @@ const cases = patches.map((patch, i) => {
     vary: variation(patch, i, 991 + i).steps,
   };
 });
+// The recorded bank and the two turntables.
+const bank = await load("bank.ts"), D = await load("decks.ts");
+bank.fillBank(new Uint8Array(readFileSync(at("../src/bank/sounds.bin"))));
+const discs = bank.loops.map((l) => {
+  const d = D.factoryDisc(l.name), part = { ...d, from: 0.5, to: 1.75, beats: 3 };
+  return {
+    name: l.name, hash: d.hash, bpm: D.bpmOf(d),
+    places: [0, 5, 17, 40].map((t) => D.placeOf(part, t)),
+    tools: ["trim", "loud", "reverse", "soft"].map((t) => D.work(part, t).hash),
+    pads: D.toPads(part).map((c) => c.hash),
+  };
+});
+const sides = Array.from({ length: 12 }, () => {
+  const side = { ...D.side(), clip: D.factoryDisc(pick(bank.loops).name), sync: r() < 0.5, speed: int(25, 200), tone: int(-100, 100), level: int(0, 100) };
+  const bpm = int(48, 180), decks = { cross: int(-100, 100), sides: [side, D.side()] }, tone = D.toneOf(side.tone);
+  return { bpm, decks: { ...decks, sides: [{ ...side, clip: { ...side.clip, pcm: "" } }, decks.sides[1]] }, want: [D.paceOf(side, bpm), ...D.gainsOf(decks), tone.high, tone.low] };
+});
+const tables = { discs, sides, kits: bank.kits.map((k) => ({ name: k.name, hashes: bank.kitClips(k.name).map((c) => c.hash) })) };
 writeFileSync(
   at("core/tests/parity.json"),
   JSON.stringify({
     cases,
     chords,
+    tables,
     random: [0, 1, 36, -5, 2147483647, 4294967311].map((n) => [n, random(n)]),
     guides: [0, 1, 2, 3, 4, 5, 6].map((d) => guide([0, 2, 3, 5, 7, 9, 10], d)),
     seeds: examples.map(encode),
