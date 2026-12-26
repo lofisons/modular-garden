@@ -1,7 +1,8 @@
 //! Who plays, what comes next and what has just happened. The garden keeps
 //! the clock. An agent decides by phrases and the deck places it on a bar.
-use crate::orders::{Action, Dial, Motif, ROWS, TRACKS, clean, mode_id, perform, scale_id, turn};
+use crate::orders::{Action, Dial, Motif, ROWS, TRACKS, clean, factory, mode_id, perform, scale_id, side, turn};
 use garden_core::{
+    decks::Disc,
     music::{NOTES, Patch},
     project::{self, Book},
     roots,
@@ -37,6 +38,9 @@ pub trait Host {
     fn palettes(&self) -> Vec<String>;
     fn palette(&mut self, name: &str);
     fn seed(&self, name: &str) -> Result<Book, String>;
+    /// The names in the person's crate, and one of its discs.
+    fn crate_names(&self) -> Vec<String>;
+    fn disc(&self, name: &str) -> Result<Disc, String>;
     fn save(&mut self, book: &Book) -> Result<(), String>;
     /// Keep what the person was playing before the first set.
     fn back(&mut self, book: &Book) -> Result<(), String>;
@@ -56,6 +60,7 @@ pub struct Plan {
     pub bar: i64,
     pub actions: Vec<Action>,
     seeds: HashMap<String, Book>,
+    discs: HashMap<String, Disc>,
     revision: Option<i64>,
 }
 struct Ramp {
@@ -191,6 +196,10 @@ impl Deck {
             let now = perform(&book.patch, action, bar)?;
             if let Some(p) = now.patch {
                 book.patch = p
+            }
+            if let Some((i, name)) = now.disc {
+                let disc = plan.discs.get(&name).cloned().ok_or("that disc is gone")?;
+                side(&mut book.patch, i).clip = Some(disc)
             }
             if let Some(name) = now.seed {
                 book = plan.seeds.get(&name).cloned().ok_or("that seed is gone")?;
@@ -489,12 +498,19 @@ impl Deck {
             return Err(format!("id: {given} is already waiting"));
         }
         let book = h.book();
+        let mut discs = HashMap::new();
+        for a in list.iter().filter(|a| a.op == "disc.load" && factory(a.word("name")).is_none()) {
+            let name = a.word("name").to_owned();
+            discs.insert(name.clone(), h.disc(&name)?);
+        }
         // Say now what would fail later. A seed changes everything after it.
         let mut trial = book.patch.clone();
         for a in list.iter().take_while(|a| a.op != "seed.load") {
             free(&trial, a)?;
-            if let Some(p) = perform(&trial, a, bar)?.patch {
-                trial = p
+            let step = perform(&trial, a, bar)?;
+            trial = step.patch.unwrap_or(trial);
+            if let Some((i, name)) = step.disc {
+                side(&mut trial, i).clip = discs.get(&name).cloned()
             }
         }
         let mut seeds = HashMap::new();
@@ -524,7 +540,7 @@ impl Deck {
             "now": here + 1,
             "inSeconds": if running { tidy(json!(seconds_to(h, bar))) } else { "when the music starts".into() },
         });
-        self.plans.push(Plan { id, dj: dj.into(), bar, actions: list, seeds, revision });
+        self.plans.push(Plan { id, dj: dj.into(), bar, actions: list, seeds, discs, revision });
         self.plans.sort_by_key(|p| p.bar);
         Ok(answer)
     }
@@ -601,6 +617,25 @@ impl Deck {
             "filter": {"cutoff": roots::round(p.cutoff), "q": p.q},
             "space": {"echo": roots::round(p.echo), "room": roots::round(p.room)},
         });
+        let plates = p.decks.clone().unwrap_or_default();
+        let two = |x: f64| roots::round(x * 100.) / 100.;
+        garden["turntables"] = json!({"cross": roots::round(plates.cross)});
+        for (name, s) in ["a", "b"].into_iter().zip(&plates.sides) {
+            let mut v = json!({"disc": s.clip.as_ref().map(|d| &d.name)});
+            if let Some(d) = &s.clip {
+                v["bpm"] = json!(roots::round(d.bpm() * 10.) / 10.);
+                v["beats"] = json!(d.beats);
+                v["from"] = json!(two(d.from));
+                v["to"] = json!(two(d.to));
+                v["seconds"] = json!(two(d.n as f64 / d.rate as f64))
+            }
+            v["on"] = json!(s.on);
+            v["level"] = json!(roots::round(s.level));
+            v["tone"] = json!(roots::round(s.tone));
+            v["echo"] = json!(roots::round(s.echo));
+            v["speed"] = if s.sync { "in time".into() } else { json!(s.speed) };
+            garden["turntables"][name] = v
+        }
         if p.print.is_some() {
             garden["harvestedNotes"] = "playing instead of the pattern".into()
         }
@@ -640,6 +675,7 @@ impl Deck {
                 "orders": x.actions.iter().map(|a| &a.op).collect::<Vec<_>>(),
             })).collect::<Vec<_>>(),
             "motifs": self.motifs.iter().map(|m| &m.0).collect::<Vec<_>>(),
+            "crate": h.crate_names().into_iter().take(80).collect::<Vec<_>>(),
             "recent": self.log.iter().rev().take(10).rev().map(|e| {
                 format!("{} · {} · {}{}", e.bar + 1, e.dj, if e.failed { "NOT DONE " } else { "" }, e.say)
             }).collect::<Vec<_>>(),

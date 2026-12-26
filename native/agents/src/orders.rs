@@ -2,6 +2,8 @@
 //! to the next. Nothing here knows about the network, the window or the sound.
 use crate::looks::{look, looks};
 use garden_core::{
+    bank::{self, BANK},
+    decks::{Decks, Disc, Side, Tool, to_pad, to_pads, work},
     harmony::modes_for,
     music::{Env, Growth, NOTES, Patch, Scale, Timbre},
     project,
@@ -161,6 +163,31 @@ fn pitch_name(s: &str) -> Option<i32> {
     let octave: i32 = s[cut..].parse().ok()?;
     Some(pitch_class(&s[..cut])? + 12 * (octave + 1))
 }
+fn round2(x: f64) -> f64 {
+    roots::round(x * 100.) / 100.
+}
+const SIDES: [&str; 2] = ["a", "b"];
+const JOBS: [(&str, Tool, &str); 3] = [
+    ("loud", Tool::Loud, "más fuerte"),
+    ("reverse", Tool::Reverse, "al revés"),
+    ("soft", Tool::Soft, "bordes suaves"),
+];
+/// Longer than this, the work would be heard.
+const LONGEST_WORK: f64 = 30.;
+/// A factory loop, whatever its capitals.
+pub fn factory(name: &str) -> Option<&'static str> {
+    let low = name.to_lowercase();
+    BANK.loops.iter().map(|l| l.name.as_str()).find(|l| l.to_lowercase() == low)
+}
+pub fn side(p: &mut Patch, i: usize) -> &mut Side {
+    &mut p.decks.get_or_insert_with(Decks::default).sides[i]
+}
+fn disc_on(p: &Patch, i: usize, at: &str) -> Read<Disc> {
+    match p.decks.as_ref().and_then(|d| d.sides[i].clip.clone()) {
+        Some(d) => Ok(d),
+        None => no(at, "a disc on that side, use disc.load first"),
+    }
+}
 impl Field {
     fn text(&self) -> String {
         match self {
@@ -247,6 +274,13 @@ impl Field {
         }
     }
 }
+static KITS: LazyLock<Vec<&'static str>> =
+    LazyLock::new(|| std::iter::once("Synth").chain(BANK.kits.iter().map(|k| k.name.as_str())).collect());
+static DISC_ABOUT: LazyLock<String> = LazyLock::new(|| {
+    let one = |l: &bank::Loop| format!("{} {} BPM{}", l.name, l.bpm, l.key.as_ref().map(|k| format!(" {k}")).unwrap_or_default());
+    let all = BANK.loops.iter().map(one).collect::<Vec<_>>().join(", ");
+    format!("Put a disc on turntable a or b. It comes in on the beat, in time with the garden. name is a factory loop ({all}) or one of the person's audios listed in crate. play no leaves it ready and still.")
+});
 static CAROL_ABOUT: LazyLock<String> = LazyLock::new(|| {
     let last = CAROLS.iter().map(|c| format!("{} {}", c.name, c.parts.len() - 1)).collect::<Vec<_>>().join(", ");
     format!("Four bars of a carol from the songbook: its title, key and chords, and its melody written on the lead. Part 0 is the entrance with the upbeat. Then one part every four bars, up to the last: {last}.")
@@ -257,6 +291,8 @@ fn shape(op: &str) -> Option<(Shape, &'static str)> {
     let pitched = || ("track", One(PITCHED.to_vec()));
     let row = || ("row", One(ROWS.to_vec()));
     let pct = || maybe(Num(0., 100.));
+    let side = || ("side", One(SIDES.to_vec()));
+    let yes = || One(vec!["yes", "no"]);
     Some(match op {
         "tempo.set" => (vec![("bpm", Num(48., 180.)), bars()], "Change the tempo, at once or gliding."),
         "key.set" => (
@@ -331,7 +367,7 @@ fn shape(op: &str) -> Option<(Shape, &'static str)> {
         ),
         "track.sound" => (
             vec![pitched(), ("sound", One(Timbre::ALL.iter().map(|t| t.name()).collect()))],
-            "Junco electric piano, Cristal bell, Bruma pad, Cinta tape, Madera plucked, VCO raw oscillator. The warm ones: Fieltro felt piano, Cajita music box, Lana soft strings, Fuelle harmonium.",
+            "Junco electric piano, Cristal bell, Bruma pad, Cinta tape, Madera plucked, VCO raw oscillator. The warm ones: Fieltro felt piano, Cajita music box, Lana soft strings, Fuelle harmonium. Recorded ones. Basses: Hondo, Riel, Turbina, Espina, Rizoma. Keys: Casete, Herrumbre, Gamuza, Brasa, Vibra. Plucks and bells: Acero, Panal, Alambre, Astro. Pads: Ocaso, Velo, Alba, Resina, Capilla, Fosa, Neblina, Escarcha. Synths and strings: Latido, Farol, Muro, Filamento, Carrete, Trole, Linterna.",
         ),
         "sound.dress" => (
             vec![("name", One(looks().iter().map(|l| l.name.as_str()).collect())), bars()],
@@ -358,6 +394,47 @@ fn shape(op: &str) -> Option<(Shape, &'static str)> {
             GROWTH.iter().map(|g| (g.0, if g.0 == "pace" { maybe(Whole(1., 16.)) } else { pct() })).collect(),
             "How tracks in grow evolve. density: how many notes. mutation: chance of a change. memory: return to the motif at the end of a phrase. drift: slow filter. tension: high last notes. human: loose timing. pace: bars per harmonic step.",
         ),
+        "kit.set" => (
+            vec![("name", One(KITS.clone()))],
+            "Dress the eight rows with a recorded kit. The rhythm stays. Synth goes back to the synthesized drums.",
+        ),
+        "disc.load" => (vec![side(), ("name", Word(80)), ("play", maybe(yes()))], DISC_ABOUT.as_str()),
+        "disc.play" => (
+            vec![side(), ("on", yes())],
+            "Start a loaded disc on the beat, or let it brake like a turntable that is switched off.",
+        ),
+        "disc.cross" => (
+            vec![("to", Num(-100., 100.)), bars()],
+            "Move the crossfader, at once or gliding: -100 only a, 0 both, 100 only b. This is how one disc gives way to the other.",
+        ),
+        "disc.set" => (
+            vec![
+                side(),
+                ("level", maybe(Num(0., TOP_LEVEL))),
+                ("tone", maybe(Num(-100., 100.))),
+                ("echo", maybe(Num(0., 85.))),
+                bars(),
+            ],
+            "Level, tone and echo of a turntable, at once or gliding. tone below 0 takes the highs away, above 0 the lows: take the lows from one disc while the other keeps them.",
+        ),
+        "disc.speed" => (
+            vec![side(), ("sync", maybe(yes())), ("speed", maybe(Num(25., 200.)))],
+            "sync yes follows the tempo of the garden and stays on its bars. A speed in percent, 100 as recorded, leaves the disc free and changes its pitch.",
+        ),
+        "disc.edit" => (
+            vec![
+                side(),
+                ("from", maybe(Num(0., 90.))),
+                ("to", maybe(Num(0., 90.))),
+                ("beats", maybe(Whole(1., 512.))),
+                ("do", maybe(list(One(JOBS.iter().map(|j| j.0).collect()), 1, 3))),
+            ],
+            "Edit the disc on a side. from and to mark in seconds the part that turns; beats says how many beats that part lasts, and that sets its tempo. do works on the marked part, up to 30 seconds, and keeps only it: loud raises it to full level, reverse turns it around, soft fades its edges.",
+        ),
+        "disc.slice" => (
+            vec![side(), ("row", maybe(One(ROWS.to_vec())))],
+            "Sample the disc on a side into the drums: its marked part in eight equal pieces on the eight rows, or whole on one row. The rhythm stays, so write one with drums.set. Mark a bar or two first.",
+        ),
         "seed.load" => (
             vec![("name", Word(64))],
             "Start from a whole garden: cafe, marea, anden or the title of a saved one.",
@@ -378,7 +455,7 @@ fn shape(op: &str) -> Option<(Shape, &'static str)> {
         _ => return None,
     })
 }
-pub const ORDERS: [&str; 24] = [
+pub const ORDERS: [&str; 32] = [
     "tempo.set",
     "key.set",
     "chords.set",
@@ -398,6 +475,14 @@ pub const ORDERS: [&str; 24] = [
     "space.set",
     "envelope.set",
     "growth.set",
+    "kit.set",
+    "disc.load",
+    "disc.play",
+    "disc.cross",
+    "disc.set",
+    "disc.speed",
+    "disc.edit",
+    "disc.slice",
     "seed.load",
     "motif.keep",
     "motif.recall",
@@ -444,6 +529,9 @@ impl Action {
     fn row(&self) -> usize {
         ROWS.iter().position(|t| *t == self.word("row")).unwrap_or(0)
     }
+    fn side(&self) -> usize {
+        SIDES.iter().position(|t| *t == self.word("side")).unwrap_or(0)
+    }
     fn parts(&self) -> Vec<String> {
         match self.args["parts"].as_array() {
             Some(l) => l.iter().filter_map(|x| x.as_str().map(Into::into)).collect(),
@@ -456,7 +544,7 @@ impl Action {
             "key.set" | "carol.set" => vec![0, 1],
             "chords.set" => vec![1],
             "melody.set" => vec![0],
-            "drums.set" | "drums.euclid" | "drums.row" => vec![3],
+            "drums.set" | "drums.euclid" | "drums.row" | "kit.set" | "disc.slice" => vec![3],
             "pattern.vary" | "track.notes" | "track.mode" | "track.sound" | "mix.set" | "mix.pan" => {
                 vec![self.track()]
             }
@@ -492,6 +580,10 @@ pub enum Dial {
     Echo,
     Room,
     Level(usize),
+    Cross,
+    DiscLevel(usize),
+    DiscTone(usize),
+    DiscEcho(usize),
 }
 impl Dial {
     pub fn name(self) -> &'static str {
@@ -501,6 +593,10 @@ impl Dial {
             Dial::Echo => "echo",
             Dial::Room => "room",
             Dial::Level(i) => TRACKS[i],
+            Dial::Cross => "cross",
+            Dial::DiscLevel(i) => ["disc a.level", "disc b.level"][i],
+            Dial::DiscTone(i) => ["disc a.tone", "disc b.tone"][i],
+            Dial::DiscEcho(i) => ["disc a.echo", "disc b.echo"][i],
         }
     }
     pub fn read(self, p: &Patch) -> f64 {
@@ -510,6 +606,10 @@ impl Dial {
             Dial::Echo => p.echo,
             Dial::Room => p.room,
             Dial::Level(i) => p.level(i),
+            Dial::Cross => p.decks.as_ref().map_or(0., |d| d.cross),
+            Dial::DiscLevel(i) => p.decks.as_ref().map_or(80., |d| d.sides[i].level),
+            Dial::DiscTone(i) => p.decks.as_ref().map_or(0., |d| d.sides[i].tone),
+            Dial::DiscEcho(i) => p.decks.as_ref().map_or(0., |d| d.sides[i].echo),
         }
     }
     pub fn write(self, p: &mut Patch, v: f64) {
@@ -522,6 +622,10 @@ impl Dial {
                 p.levels.resize(5, 46.);
                 p.levels[i] = v
             }
+            Dial::Cross => p.decks.get_or_insert_with(Decks::default).cross = v,
+            Dial::DiscLevel(i) => side(p, i).level = v,
+            Dial::DiscTone(i) => side(p, i).tone = v,
+            Dial::DiscEcho(i) => side(p, i).echo = v,
         }
     }
 }
@@ -541,6 +645,8 @@ pub struct Step {
     pub keep: Option<String>,
     pub recall: Option<(String, Vec<String>)>,
     pub seed: Option<String>,
+    /// A disc of the person's crate, by its name, for this side.
+    pub disc: Option<(usize, String)>,
     pub say: String,
 }
 /// The progression repeats over the absolute count of bars. Place its first
@@ -560,6 +666,9 @@ fn free_kit(p: &mut Patch) {
 }
 fn over(bars: f64) -> String {
     if bars == 0. { String::new() } else { format!(" en {bars} compases") }
+}
+fn plate(i: usize) -> &'static str {
+    ["plato A", "plato B"][i]
 }
 fn strength(c: u8) -> Option<f64> {
     Some(match c {
@@ -859,6 +968,115 @@ fn run(from: &Patch, a: &Action, bar: i64) -> Read<Step> {
                 return no("growth.set", "at least one value");
             }
             s.say = said.join(" · ")
+        }
+        "kit.set" => {
+            free_kit(&mut p);
+            let clips = bank::kit(a.word("name"));
+            s.say = clips.as_ref().map_or("batería de síntesis".into(), |_| format!("batería {}", a.word("name")));
+            let mut clips = clips.into_iter().flatten();
+            for row in &mut p.kit_mut().rows {
+                row.clip = clips.next()
+            }
+        }
+        "disc.load" => {
+            let (i, own) = (a.side(), factory(a.word("name")));
+            let name = own.unwrap_or(a.word("name"));
+            let on = side(&mut p, i);
+            on.clip = own.and_then(bank::disc);
+            on.on = a.word("play") != "no";
+            on.sync = true;
+            on.speed = 100.;
+            if own.is_none() {
+                s.disc = Some((i, name.into()))
+            }
+            s.say = format!("{} con {name}", plate(i))
+        }
+        "disc.play" => {
+            let (i, on) = (a.side(), a.word("on") == "yes");
+            disc_on(&p, i, "disc.play")?;
+            side(&mut p, i).on = on;
+            s.say = format!("{} {}", plate(i), if on { "gira" } else { "frena" })
+        }
+        "disc.cross" => {
+            let to = a.num("to");
+            side(&mut p, 0);
+            s.glides.push(Glide { dial: Dial::Cross, to, bars });
+            let way = if to == 0. { "al centro" } else if to < 0. { "hacia A" } else { "hacia B" };
+            s.say = format!("crossfader {way}{}", over(bars))
+        }
+        "disc.set" => {
+            let i = a.side();
+            side(&mut p, i);
+            let mut said = vec![];
+            for (dial, key, name) in [
+                (Dial::DiscLevel(i), "level", "nivel"),
+                (Dial::DiscTone(i), "tone", "tono"),
+                (Dial::DiscEcho(i), "echo", "eco"),
+            ] {
+                if let Some(to) = a.some(key) {
+                    s.glides.push(Glide { dial, to, bars });
+                    said.push(format!("{name} {to}"))
+                }
+            }
+            if said.is_empty() {
+                return no("disc.set", "level, tone or echo");
+            }
+            s.say = format!("{} {}{}", plate(i), said.join(" · "), over(bars))
+        }
+        "disc.speed" => {
+            let (i, speed, sync) = (a.side(), a.some("speed"), a.args["sync"].as_str());
+            if speed.is_none() && sync.is_none() {
+                return no("disc.speed", "sync or speed");
+            }
+            let on = side(&mut p, i);
+            on.speed = speed.unwrap_or(on.speed);
+            on.sync = sync == Some("yes");
+            s.say = if on.sync { format!("{} a tiempo", plate(i)) } else { format!("{} libre al {}%", plate(i), on.speed) }
+        }
+        "disc.edit" => {
+            let i = a.side();
+            let mut d = disc_on(&p, i, "disc.edit")?;
+            let end = d.n as f64 / d.rate as f64;
+            let from = a.some("from").unwrap_or(d.from);
+            let to = a.some("to").unwrap_or(d.to).min(end);
+            if to < from + 0.05 {
+                return no("disc.edit.to", &format!("more than from, up to {}", (end * 100.).floor() / 100.));
+            }
+            let long = to - from;
+            let jobs: Vec<_> = a.args["do"].as_array().into_iter().flatten().filter_map(Value::as_str).map(|j| JOBS.iter().find(|x| x.0 == j).expect("read before")).collect();
+            if !jobs.is_empty() && long > LONGEST_WORK {
+                return no("disc.edit", &format!("a mark of {LONGEST_WORK} seconds at most to work on it"));
+            }
+            d.beats = a.some("beats").unwrap_or_else(|| roots::round(d.beats as f64 * long / (d.to - d.from)).clamp(1., 512.)) as u32;
+            (d.from, d.to) = (from, to);
+            s.say = format!("{} de {} a {} s en {} pulsos", plate(i), round2(from), round2(to), d.beats);
+            if !jobs.is_empty() {
+                d = work(&d, Tool::Trim).ok_or("that disc cannot be read")?
+            }
+            for (_, tool, said) in jobs {
+                d = work(&d, *tool).ok_or("that disc cannot be read")?;
+                s.say += " · ";
+                s.say += said
+            }
+            side(&mut p, i).clip = Some(d)
+        }
+        "disc.slice" => {
+            let i = a.side();
+            let d = disc_on(&p, i, "disc.slice")?;
+            free_kit(&mut p);
+            let rows = &mut p.kit_mut().rows;
+            if a.args["row"].is_null() {
+                for (row, clip) in rows.iter_mut().zip(to_pads(&d, 8).ok_or("that disc cannot be read")?) {
+                    row.mute = false;
+                    row.clip = Some(clip)
+                }
+                s.say = format!("{} en los ocho pads", plate(i))
+            } else {
+                let row = &mut rows[a.row()];
+                row.mute = false;
+                row.clip = Some(to_pad(&d).ok_or("that disc cannot be read")?);
+                s.say = format!("{} en {}", plate(i), a.word("row"))
+            }
         }
         "seed.load" => {
             s.seed = Some(a.word("name").into());

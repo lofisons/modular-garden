@@ -16,6 +16,17 @@ const { Deck } = await load("/lab/deck.ts");
 const { tools, instructions } = await load("/lab/tools.ts");
 const { examples } = await load("/src/examples.ts");
 const { presets, random } = await load("/src/music.ts");
+const bank = await load("/src/bank.ts");
+const { factoryDisc, press } = await load("/src/decks.ts");
+const { sounds } = await load("/src/instruments.ts");
+bank.fillBank(new Uint8Array(readFileSync(at("../../src/bank/sounds.bin"))));
+// The sound of a disc is long: what comes from the factory goes by its name,
+// and what comes out is compared by its mark.
+const own = new Map(bank.loops.map((l) => [factoryDisc(l.name).hash, "@" + l.name]));
+const mine = press({ rate: 8000, sides: [0, 1].map((c) => Float32Array.from({ length: 24000 }, (_, i) => Math.sin(i * (c + 1) / 9) * 0.4)) }, { name: "Mi voz", beats: 4 });
+own.set(mine.hash, "@mine");
+const short = (v) => JSON.parse(JSON.stringify(v, (k, x) => (x && typeof x === "object" && x.rate && x.pcm ? { ...x, pcm: own.get(x.hash) ?? "" } : x)));
+const mute = (v) => JSON.parse(JSON.stringify(v, (k, x) => (k === "pcm" ? "" : x)));
 const { encode, decode, initial } = await load("/src/project.ts");
 
 let serial = 3;
@@ -40,7 +51,7 @@ const samples = {
   "track.notes": () => ({ track: pick(pitched), steps: int(4, 64), notes: Array.from({ length: int(1, 9) }, () => ({ at: int(0, 30), pitch: pick([38, "D2", "Bb3", "C-1", "G#4"]), len: int(1, 40) / 4, vel: some(() => int(5, 100) / 100) })) }),
   "carol.set": () => ({ name: pick(carols).name, part: int(0, 8) }),
   "track.mode": () => ({ track: pick(tracks), mode: pick(["manual", "loop", "follow", "grow", "arp"]) }),
-  "track.sound": () => ({ track: pick(pitched), sound: pick(["VCO", "Junco", "Cristal", "Bruma", "Madera", "Cinta", "Fieltro", "Cajita", "Lana", "Fuelle"]) }),
+  "track.sound": () => ({ track: pick(pitched), sound: pick(sounds) }),
   "sound.dress": () => ({ name: pick(["chimenea", "cajita", "chocolate", "posada", "nevada", "cobija"]), bars: some(() => int(0, 9)) }),
   "mix.set": () => ({ track: pick(tracks), level: int(0, 95), bars: some(() => int(0, 9)) }),
   "mix.pan": () => ({ track: pick(tracks), pan: int(-100, 100) }),
@@ -48,6 +59,14 @@ const samples = {
   "space.set": () => ({ echo: some(() => int(0, 85)), room: some(() => int(0, 95)), bars: some(() => int(0, 9)) }),
   "envelope.set": () => ({ attack: r(), decay: r(), sustain: r(), release: r() }),
   "growth.set": () => ({ density: some(() => int(0, 100)), mutation: some(() => int(0, 100)), tension: some(() => int(0, 100)), human: some(() => int(0, 100)), pace: some(() => int(1, 16)) }),
+  "kit.set": () => ({ name: pick(["Synth", ...bank.kits.map((k) => k.name)]) }),
+  "disc.load": () => ({ side: pick(["a", "b"]), name: pick(["neon", "Tunel", "Cafetera", "Mi  voz"]), play: some(() => pick(["yes", "no"])) }),
+  "disc.play": () => ({ side: pick(["a", "a", "b"]), on: pick(["yes", "no"]) }),
+  "disc.cross": () => ({ to: int(-100, 100), bars: some(() => int(0, 9)) }),
+  "disc.set": () => ({ side: pick(["a", "b"]), level: some(() => int(0, 85)), tone: some(() => int(-100, 100)), echo: some(() => int(0, 85)), bars: some(() => int(0, 9)) }),
+  "disc.speed": () => ({ side: "a", sync: some(() => pick(["yes", "no"])), speed: some(() => int(25, 200)) }),
+  "disc.edit": () => ({ side: "a", from: some(() => int(0, 250) / 100), to: some(() => int(100, 700) / 100), beats: some(() => int(1, 16)), do: some(() => ["reverse", "loud", "soft"].slice(int(0, 2))) }),
+  "disc.slice": () => ({ side: pick(["a", "a", "a", "b"]), row: some(() => pick(rows)) }),
   "seed.load": () => ({ name: "marea" }),
   "motif.keep": () => ({ name: "a\u202eb  c" }),
   "motif.recall": () => ({ name: "a", parts: some(() => ["bass", "drums"]) }),
@@ -71,16 +90,20 @@ function put(patch, action, bar) {
   let out;
   try {
     const a = readAction(action);
-    const { patch: next, glides = [], say, palette, title, keep, recall } = perform(patch, a, bar);
-    out = { patch: plain(next), glides, say, palette, title, keep, recall, touches: touches(a) };
+    const { patch: next, glides = [], say, palette, title, keep, recall, disc } = perform(patch, a, bar);
+    out = { patch: mute(plain(next)), glides, disc, say, palette, title, keep, recall, touches: touches(a) };
   } catch (e) {
     out = { error: e.message };
   }
-  cases.push({ patch: plain(patch), action, bar, out });
+  cases.push({ patch: short(plain(patch)), action, bar, out });
 }
 for (const w of wrong) put(gardens[0], w, 0);
 for (const [op, make] of Object.entries(samples))
-  for (let i = 0; i < 9; i++) put(pick(gardens), { op, ...make() }, int(0, 40));
+  for (let i = 0; i < 9; i++) {
+    let from = pick(gardens);
+    if (/^disc\.(?!load)/.test(op)) from = perform(from, readAction({ op: "disc.load", side: "a", name: pick(["Neon", "Lamina", "Sotano"]) }), 0).patch;
+    put(from, { op, ...make() }, int(0, 40));
+  }
 
 // A set of forty bars, two DJs and a person. Only the clock is ours.
 const book0 = initial(presets[1].patch);
@@ -90,6 +113,7 @@ const deck = new Deck({
   book: () => book, adopt: (b) => void (book = b), playing: () => playing, song: () => song, position: () => position,
   start: () => void (playing = true), audio: () => "running", level: () => -20, palettes: () => ["nord", "ume"], palette: (n) => void kept.push(n),
   seed: async (n) => { if (n !== "marea") throw Error("No garden called " + n); return examples[1]; },
+  crate: () => ["Mi voz"], disc: async (n) => { if (n !== "Mi voz") throw Error("No disc called " + n); return mine; },
   save: async (b) => void kept.push(b.title), back: async (b) => void kept.push(b.title), changed: () => {},
 });
 const show = [];
@@ -100,7 +124,7 @@ async function call(name, args) {
 }
 async function play(from, to) {
   for (let step = from * 16; step < to * 16; step += 4) { position = step; deck.beat(step); }
-  show.push({ play: [from, to], patch: plain(book.patch), state: JSON.parse(JSON.stringify(deck.state("AME"))) });
+  show.push({ play: [from, to], patch: mute(plain(book.patch)), state: JSON.parse(JSON.stringify(deck.state("AME"))) });
 }
 function person(edit) {
   book = { ...book, patch: { ...book.patch, ...edit } };
@@ -133,10 +157,14 @@ await call("harvest", { dj: "AME", title: "Lluvia" });
 await call("hand_over", { dj: "AME", to: "KIRI" });
 await call("hand_over", { dj: "AME" });
 await play(18, 24);
+await call("plan", { dj: "YORU", actions: [{ op: "disc.load", side: "b", name: "Nada" }] });
+await call("plan", { dj: "YORU", actions: [{ op: "disc.slice", side: "b" }] });
+await call("plan", { dj: "YORU", atBar: 27, actions: [{ op: "disc.load", side: "a", name: "neon" }, { op: "disc.load", side: "b", name: "Mi voz", play: "no" }, { op: "disc.edit", side: "b", from: 0.5, to: 1.7, do: ["reverse"] }, { op: "disc.cross", to: 60, bars: 3 }, { op: "disc.set", side: "a", tone: -40, bars: 8 }, { op: "disc.slice", side: "b" }] });
+await play(24, 29);
 await call("cancel_plan", { dj: "YORU" });
 await call("plan", { dj: "YORU", atBar: 30, actions: [order("track.notes", { track: "bass", steps: 32 })] });
 await call("cancel_plan", { dj: "YORU" });
-await play(24, 27);
-writeFileSync(at("tests/parity.json"), JSON.stringify({ cases, show, start: plain(book0.patch), title: book0.title, seed: encode(examples[1]), kept, tools, instructions, orders: Object.keys(orders) }));
+await play(29, 32);
+writeFileSync(at("tests/parity.json"), JSON.stringify({ cases, show, mine, start: plain(book0.patch), title: book0.title, seed: encode(examples[1]), kept, tools, instructions, orders: Object.keys(orders) }));
 await server.close();
 console.log(cases.length, "orders,", show.length, "moments");

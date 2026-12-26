@@ -10,15 +10,21 @@ use std::sync::{Arc, Mutex};
 /// A disc ready to turn. The last ones used stay ready.
 pub fn pressed(d: &Disc) -> Option<Arc<Sound>> {
     static SHELF: Mutex<Vec<(String, Arc<Sound>)>> = Mutex::new(vec![]);
-    let mut shelf = SHELF.lock().unwrap_or_else(|e| e.into_inner());
-    let kept = match shelf.iter().position(|s| s.0 == d.hash) {
-        Some(i) => shelf.remove(i),
-        None => (d.hash.clone(), Arc::new(listen(d)?)),
+    let shelf = || SHELF.lock().unwrap_or_else(|e| e.into_inner());
+    let mut kept = {
+        let mut s = shelf();
+        s.iter().position(|s| s.0 == d.hash).map(|i| s.remove(i))
     };
+    // Reading a long one takes a moment. Nobody waits for it at the shelf.
+    if kept.is_none() {
+        kept = Some((d.hash.clone(), Arc::new(listen(d)?)))
+    }
+    let kept = kept?;
     let sound = kept.1.clone();
-    shelf.push(kept);
-    if shelf.len() > 8 {
-        shelf.remove(0);
+    let mut s = shelf();
+    s.push(kept);
+    if s.len() > 8 {
+        s.remove(0);
     }
     Some(sound)
 }

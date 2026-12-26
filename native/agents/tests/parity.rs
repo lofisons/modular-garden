@@ -5,6 +5,8 @@ use garden_agents::{
     tools,
 };
 use garden_core::{
+    bank,
+    decks::Disc,
     music::Patch,
     project::{Book, check, decode},
 };
@@ -36,14 +38,37 @@ fn same(a: &Value, b: &Value, at: &str) {
         panic!("{e}")
     }
 }
+fn mine() -> Disc {
+    serde_json::from_value(data()["mine"].clone()).unwrap()
+}
+/// Discs come by their name.
 fn patch(v: &Value) -> Patch {
-    serde_json::from_value(v.clone()).unwrap()
+    let mut p: Patch = serde_json::from_value(v.clone()).unwrap();
+    for d in p.decks.iter_mut().flat_map(|d| &mut d.sides).filter_map(|s| s.clip.as_mut()) {
+        d.pcm = match d.pcm.strip_prefix('@') {
+            Some("mine") => mine().pcm,
+            Some(name) => bank::disc(name).unwrap().pcm,
+            None => continue,
+        }
+    }
+    p
+}
+/// The sound of the recordings is told by their marks.
+fn mute(v: &mut Value) {
+    match v {
+        Value::Object(o) => o.iter_mut().for_each(|(k, v)| if k == "pcm" { *v = "".into() } else { mute(v) }),
+        Value::Array(l) => l.iter_mut().for_each(mute),
+        _ => (),
+    }
 }
 /// As a file would bring it back: what is a default leaves no trace.
 fn patches(a: &Patch, b: &Value, at: &str) {
+    // A disc of the crate is not there yet.
     check(a).unwrap();
     let there = serde_json::to_value(patch(b)).unwrap();
-    same(&serde_json::to_value(a).unwrap(), &there, at)
+    let mut here = serde_json::to_value(a).unwrap();
+    mute(&mut here);
+    same(&here, &there, at)
 }
 #[test]
 fn orders() {
@@ -60,6 +85,8 @@ fn orders() {
                 assert_eq!(json!(s.say), want["say"], "{at}");
                 assert_eq!(json!(a.touches()), want["touches"], "{at}");
                 assert_eq!((json!(s.palette), json!(s.title), json!(s.keep)), (want["palette"].clone(), want["title"].clone(), want["keep"].clone()));
+                let disc = s.disc.as_ref().map(|(i, name)| json!({"side": i, "name": name}));
+                assert_eq!(json!(disc), want["disc"], "{at}");
                 let glides: Vec<_> = s.glides.iter().map(|g| json!([g.to, g.bars])).collect();
                 let there: Vec<_> = want["glides"].as_array().unwrap().iter().map(|g| json!([g["to"], g["bars"]])).collect();
                 same(&json!(glides), &json!(there), &at);
@@ -118,6 +145,12 @@ impl Host for Stage {
     }
     fn seed(&self, name: &str) -> Result<Book, String> {
         if name == "marea" { Ok(self.seed.clone()) } else { Err(format!("No garden called {name}")) }
+    }
+    fn crate_names(&self) -> Vec<String> {
+        vec!["Mi voz".into()]
+    }
+    fn disc(&self, name: &str) -> Result<Disc, String> {
+        if name == "Mi voz" { Ok(mine()) } else { Err(format!("No disc called {name}")) }
     }
     fn save(&mut self, b: &Book) -> Result<(), String> {
         self.kept.push(b.title.clone());

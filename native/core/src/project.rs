@@ -64,23 +64,22 @@ fn chord(c: &Chord) -> Checked {
         "acorde",
     )
 }
-thread_local! {
-    /// Audio that was read and found whole. A patch is checked on every order,
-    /// and a disc is too long to be added up each time.
-    static WHOLE: std::cell::RefCell<Vec<(std::sync::Weak<str>, String)>> = const { std::cell::RefCell::new(vec![]) };
-}
+/// Audio that was read and found whole. A patch is checked on every order, and
+/// a disc is too long to be added up each time.
 fn whole(pcm: &Arc<str>, hash: &str, read: impl Fn() -> bool) -> bool {
-    WHOLE.with_borrow_mut(|known| {
+    type Known = Vec<(std::sync::Weak<str>, String)>;
+    static KNOWN: std::sync::Mutex<Known> = std::sync::Mutex::new(vec![]);
+    let known = || KNOWN.lock().unwrap_or_else(|e| e.into_inner());
+    if known().iter().any(|(w, h)| std::ptr::addr_eq(w.as_ptr(), Arc::as_ptr(pcm)) && h == hash) {
+        return true;
+    }
+    let ok = digest(pcm) == hash && read();
+    if ok {
+        let mut known = known();
         known.retain(|(w, _)| w.strong_count() > 0);
-        if known.iter().any(|(w, h)| std::ptr::addr_eq(w.as_ptr(), Arc::as_ptr(pcm)) && h == hash) {
-            return true;
-        }
-        let ok = digest(pcm) == hash && read();
-        if ok {
-            known.push((Arc::downgrade(pcm), hash.into()))
-        }
-        ok
-    })
+        known.push((Arc::downgrade(pcm), hash.into()))
+    }
+    ok
 }
 fn disc(d: &Disc) -> Checked {
     let (rate, bytes) = (d.rate as f64, 2 * d.n.div_ceil(2));
