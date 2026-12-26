@@ -2,6 +2,16 @@
    the next. Nothing here knows about the network, React or Web Audio. */
 import wardrobe from "../src/looks.json";
 import carols from "../src/carols.json";
+import { kitClips, kits, loops } from "../src/bank";
+import {
+  decks,
+  factoryDisc,
+  toPad,
+  toPads,
+  work,
+  type Disc,
+  type Side,
+} from "../src/decks";
 import { sounds, type Timbre } from "../src/instruments";
 import { modesFor } from "../src/harmony";
 import {
@@ -185,6 +195,8 @@ type Step = {
   keep?: string;
   recall?: { name: string; parts: Part[] };
   seed?: string;
+  /** A disc of the person's crate, by its name, for this side. */
+  disc?: { side: number; name: string };
   say: string;
 };
 type Part = "melody" | "harmony" | "drums" | "bass";
@@ -215,6 +227,25 @@ function withTrack(
     },
   };
 }
+const sides = ["a", "b"] as const;
+const side = one(sides);
+const sideOf = (a: { side: string }) => sides.indexOf(a.side as "a" | "b");
+const plate = (i: number) => "plato " + "AB"[i];
+export function withSide(p: Patch, i: number, fields: Partial<Side>): Patch {
+  const d = p.decks ?? decks();
+  return {
+    ...p,
+    decks: {
+      ...d,
+      sides: d.sides.map((s, j) => (j === i ? { ...s, ...fields } : s)),
+    },
+  };
+}
+const discOn = (p: Patch, i: number, at: string): Disc =>
+  p.decks?.sides[i].clip ?? no(at, "a disc on that side, use disc.load first");
+/** Longer than this, the work would be heard. */
+const longestWork = 30;
+const jobs = { loud: "más fuerte", reverse: "al revés", soft: "bordes suaves" };
 /** Drums only sound from the kit outside Manual and Loop. */
 function withKit(p: Patch, kit: Kit): Patch {
   const mode = gardenOf(p).tracks[3].mode;
@@ -513,7 +544,7 @@ export const orders: Record<string, Order> = {
   }),
   "track.sound": order({
     about:
-      "Junco electric piano, Cristal bell, Bruma pad, Cinta tape, Madera plucked, VCO raw oscillator. The warm ones: Fieltro felt piano, Cajita music box, Lana soft strings, Fuelle harmonium.",
+      "Junco electric piano, Cristal bell, Bruma pad, Cinta tape, Madera plucked, VCO raw oscillator. The warm ones: Fieltro felt piano, Cajita music box, Lana soft strings, Fuelle harmonium. Recorded ones. Basses: Hondo, Riel, Turbina, Espina, Rizoma. Keys: Casete, Herrumbre, Gamuza, Brasa, Vibra. Plucks and bells: Acero, Panal, Alambre, Astro. Pads: Ocaso, Velo, Alba, Resina, Capilla, Fosa, Neblina, Escarcha. Synths and strings: Latido, Farol, Muro, Filamento, Carrete, Trole, Linterna.",
     shape: { track: one(["lead", "pad", "bass", "air"]), sound: one(sounds) },
     touches: (a) => [id(a.track)],
     run: (p, a) => {
@@ -672,6 +703,178 @@ export const orders: Record<string, Order> = {
       };
     },
   }),
+  "kit.set": order({
+    about:
+      "Dress the eight rows with a recorded kit. The rhythm stays. Synth goes back to the synthesized drums.",
+    shape: { name: one(["Synth", ...kits.map((k) => k.name)]) },
+    touches: () => [3],
+    run: (p, a) => {
+      const clips = kitClips(a.name),
+        kit = kitOf(p);
+      return {
+        patch: withKit(p, {
+          ...kit,
+          rows: kit.rows.map(({ clip: _, ...r }, i) =>
+            clips[i] ? { ...r, clip: clips[i] } : r,
+          ),
+        }),
+        say: clips.length ? `batería ${a.name}` : "batería de síntesis",
+      };
+    },
+  }),
+  "disc.load": order({
+    about: `Put a disc on turntable a or b. It comes in on the beat, in time with the garden. name is a factory loop (${loops.map((l) => `${l.name} ${l.bpm} BPM${l.key ? " " + l.key : ""}`).join(", ")}) or one of the person's audios listed in crate. play no leaves it ready and still.`,
+    shape: { side, name: word(80), play: maybe(one(["yes", "no"])) },
+    touches: () => [],
+    run: (p, a) => {
+      const i = sideOf(a),
+        low = a.name.toLowerCase(),
+        own = loops.find((l) => l.name.toLowerCase() === low);
+      return {
+        patch: withSide(p, i, {
+          clip: own && factoryDisc(own.name),
+          on: a.play !== "no",
+          sync: true,
+          speed: 100,
+        }),
+        disc: own ? undefined : { side: i, name: a.name },
+        say: `${plate(i)} con ${own?.name ?? a.name}`,
+      };
+    },
+  }),
+  "disc.play": order({
+    about:
+      "Start a loaded disc on the beat, or let it brake like a turntable that is switched off.",
+    shape: { side, on: one(["yes", "no"]) },
+    touches: () => [],
+    run: (p, a) => {
+      const i = sideOf(a);
+      discOn(p, i, "disc.play");
+      return {
+        patch: withSide(p, i, { on: a.on === "yes" }),
+        say: `${plate(i)} ${a.on === "yes" ? "gira" : "frena"}`,
+      };
+    },
+  }),
+  "disc.cross": order({
+    about:
+      "Move the crossfader, at once or gliding: -100 only a, 0 both, 100 only b. This is how one disc gives way to the other.",
+    shape: { to: num(-100, 100), bars },
+    touches: () => [],
+    run: (p, a) => ({
+      patch: withSide(p, 0, {}),
+      glides: [{ key: "cross", to: a.to, bars: a.bars ?? 0 }],
+      say: `crossfader ${a.to === 0 ? "al centro" : a.to < 0 ? "hacia A" : "hacia B"}${over(a.bars)}`,
+    }),
+  }),
+  "disc.set": order({
+    about:
+      "Level, tone and echo of a turntable, at once or gliding. tone below 0 takes the highs away, above 0 the lows: take the lows from one disc while the other keeps them.",
+    shape: {
+      side,
+      level: maybe(num(0, topLevel)),
+      tone: maybe(num(-100, 100)),
+      echo: maybe(num(0, 85)),
+      bars,
+    },
+    touches: () => [],
+    run: (p, a) => {
+      const i = sideOf(a),
+        es = { level: "nivel", tone: "tono", echo: "eco" },
+        glides = (["level", "tone", "echo"] as const).flatMap((k) =>
+          a[k] === undefined
+            ? []
+            : [{ key: `disc.${i}.${k}`, to: a[k], bars: a.bars ?? 0, es: es[k] }],
+        );
+      if (!glides.length) no("disc.set", "level, tone or echo");
+      return {
+        patch: withSide(p, i, {}),
+        glides: glides.map(({ key, to, bars }) => ({ key, to, bars })),
+        say: `${plate(i)} ${glides.map((g) => `${g.es} ${g.to}`).join(" · ")}${over(a.bars)}`,
+      };
+    },
+  }),
+  "disc.speed": order({
+    about:
+      "sync yes follows the tempo of the garden and stays on its bars. A speed in percent, 100 as recorded, leaves the disc free and changes its pitch.",
+    shape: {
+      side,
+      sync: maybe(one(["yes", "no"])),
+      speed: maybe(num(25, 200)),
+    },
+    touches: () => [],
+    run: (p, a) => {
+      const i = sideOf(a);
+      if (!a.sync && a.speed === undefined) no("disc.speed", "sync or speed");
+      const speed = a.speed ?? p.decks?.sides[i].speed ?? 100,
+        sync = a.sync ? a.sync === "yes" : false;
+      return {
+        patch: withSide(p, i, { sync, speed }),
+        say: `${plate(i)} ${sync ? "a tiempo" : `libre al ${speed}%`}`,
+      };
+    },
+  }),
+  "disc.edit": order({
+    about: `Edit the disc on a side. from and to mark in seconds the part that turns; beats says how many beats that part lasts, and that sets its tempo. do works on the marked part, up to ${longestWork} seconds, and keeps only it: loud raises it to full level, reverse turns it around, soft fades its edges.`,
+    shape: {
+      side,
+      from: maybe(num(0, 90)),
+      to: maybe(num(0, 90)),
+      beats: maybe(num(1, 512, true)),
+      do: maybe(list(one(["loud", "reverse", "soft"]), 1, 3)),
+    },
+    touches: () => [],
+    run: (p, a) => {
+      const i = sideOf(a),
+        d = discOn(p, i, "disc.edit"),
+        end = d.n / d.rate,
+        from = a.from ?? d.from,
+        to = Math.min(a.to ?? d.to, end);
+      if (to < from + 0.05)
+        no("disc.edit.to", `more than from, up to ${Math.floor(end * 100) / 100}`);
+      const long = to - from;
+      if (a.do && long > longestWork)
+        no("disc.edit", `a mark of ${longestWork} seconds at most to work on it`);
+      const beats =
+        a.beats ??
+        Math.max(1, Math.min(512, Math.round((d.beats * long) / (d.to - d.from))));
+      let clip: Disc = { ...d, from, to, beats };
+      if (a.do) clip = work(clip, "trim");
+      for (const job of a.do ?? []) clip = work(clip, job);
+      const said = (x: number) => Math.round(x * 100) / 100;
+      return {
+        patch: withSide(p, i, { clip }),
+        say: [
+          `${plate(i)} de ${said(from)} a ${said(to)} s en ${beats} pulsos`,
+          ...(a.do ?? []).map((job) => jobs[job]),
+        ].join(" · "),
+      };
+    },
+  }),
+  "disc.slice": order({
+    about:
+      "Sample the disc on a side into the drums: its marked part in eight equal pieces on the eight rows, or whole on one row. The rhythm stays, so write one with drums.set. Mark a bar or two first.",
+    shape: { side, row: maybe(one(rowIds)) },
+    touches: () => [3],
+    run: (p, a) => {
+      const i = sideOf(a),
+        d = discOn(p, i, "disc.slice"),
+        kit = kitOf(p),
+        row = a.row ? rowIds.indexOf(a.row) : -1,
+        clips = a.row ? [toPad(d)] : toPads(d);
+      return {
+        patch: withKit(p, {
+          ...kit,
+          rows: kit.rows.map((r, j) =>
+            row < 0 || j === row
+              ? { ...r, mute: false, clip: clips[row < 0 ? j : 0] }
+              : r,
+          ),
+        }),
+        say: `${plate(i)} ${a.row ? `en ${a.row}` : "en los ocho pads"}`,
+      };
+    },
+  }),
   "seed.load": order({
     about:
       "Start from a whole garden: cafe, marea, anden or the title of a saved one.",
@@ -746,6 +949,10 @@ export function check(p: Patch) {
     kit: p.kit && {
       ...p.kit,
       rows: p.kit.rows.map(({ clip: _, ...row }) => row),
+    },
+    decks: p.decks && {
+      ...p.decks,
+      sides: p.decks.sides.map(({ clip: _, ...side }) => side),
     },
   });
 }

@@ -1,12 +1,20 @@
+import { readFileSync } from "node:fs";
 import { beforeEach, expect, test, vi } from "vitest";
 import { Deck, type Host } from "./deck";
 import { orders, perform, readAction } from "./commands";
+import { fillBank } from "../src/bank";
+import { factoryDisc, listen, press } from "../src/decks";
 import { examples } from "../src/examples";
 import { growth, presets } from "../src/music";
 import { decode, encode, initial, type Book } from "../src/project";
 import { chordAt } from "../src/roots";
 import { plan as score } from "../src/score";
 
+fillBank(new Uint8Array(readFileSync("src/bank/sounds.bin")));
+const mine = press(
+  { rate: 8000, sides: [0, 1].map(() => new Float32Array(16000).fill(0.2)) },
+  { name: "Mi voz", beats: 4 },
+);
 const samples: Record<string, object> = {
   "tempo.set": { bpm: 70, bars: 4 },
   "key.set": { root: "F#", scale: "minor" },
@@ -40,6 +48,14 @@ const samples: Record<string, object> = {
   "space.set": { echo: 40, room: 60 },
   "envelope.set": { attack: 0.3, decay: 0.4, sustain: 0.6, release: 0.7 },
   "growth.set": { density: 60, memory: 80 },
+  "kit.set": { name: "Caoba" },
+  "disc.load": { side: "a", name: "neon" },
+  "disc.play": { side: "a", on: "no" },
+  "disc.cross": { to: 40, bars: 4 },
+  "disc.set": { side: "b", tone: -30, echo: 20, bars: 2 },
+  "disc.speed": { side: "a", speed: 80 },
+  "disc.edit": { side: "a", from: 0.5, to: 2.5, do: ["reverse", "loud"] },
+  "disc.slice": { side: "a" },
   "seed.load": { name: "marea" },
   "motif.keep": { name: "inicio" },
   "motif.recall": { name: "inicio" },
@@ -66,6 +82,11 @@ beforeEach(() => {
     palettes: () => ["nord"],
     palette: () => {},
     seed: async () => examples[1],
+    crate: () => ["Mi voz"],
+    disc: async (name) => {
+      if (name !== "Mi voz") throw Error("No disc called " + name);
+      return mine;
+    },
     save: async (b) => void saved.push(b),
     back: async (b) => void saved.push(b),
     changed: () => {},
@@ -91,7 +112,10 @@ test("every order lands on every seed and survives a .garden", () => {
   expect(Object.keys(samples).sort()).toEqual(Object.keys(orders).sort());
   for (const seed of [initial(presets[1].patch), ...examples])
     for (const [op, args] of Object.entries(samples)) {
-      const { patch } = perform(seed.patch, readAction({ op, ...args }), 5);
+      const from = op.startsWith("disc.")
+        ? perform(seed.patch, readAction({ op: "disc.load", side: "a", name: "Tunel" }), 0).patch!
+        : seed.patch;
+      const { patch } = perform(from, readAction({ op, ...args }), 5);
       const next = { ...seed, patch: patch! };
       expect(decode(encode(next)).patch.bpm).toBe(next.patch.bpm);
       for (let t = 0; t < 64; t++)
@@ -251,4 +275,37 @@ test("the person's garden is kept before the first set", async () => {
 test("text for the air has no control characters", () => {
   const a = readAction({ op: "title.set", title: "Llu\nvia\u202e hoy" });
   expect(a.args.title).toBe("Llu via hoy");
+});
+test("an agent mixes, edits and samples discs", async () => {
+  await start();
+  play(0, 1);
+  await expect(
+    plan([{ op: "disc.load", side: "a", name: "Nada" }]),
+  ).rejects.toThrow("No disc called Nada");
+  await expect(plan([{ op: "disc.slice", side: "b" }])).rejects.toThrow(
+    "disc.load first",
+  );
+  await plan(
+    [
+      { op: "disc.load", side: "a", name: "Neon" },
+      { op: "disc.load", side: "b", name: "Mi voz", play: "no" },
+      { op: "disc.edit", side: "b", from: 0.5, to: 1.5, do: ["reverse"] },
+      { op: "disc.cross", to: 100, bars: 2 },
+    ],
+    { atBar: 3 },
+  );
+  play(1, 3);
+  const { sides } = book.patch.decks!;
+  expect(sides[0]).toMatchObject({ on: true, clip: { hash: factoryDisc("Neon")!.hash } });
+  expect(sides[1]).toMatchObject({ on: false, clip: { beats: 2, n: 8000, to: 1 } });
+  expect(listen(sides[1].clip!).sides[0]).toHaveLength(8000);
+  play(3, 5);
+  expect(book.patch.decks!.cross).toBe(100);
+  expect(deck.state().garden.turntables).toMatchObject({
+    a: { disc: "Neon", bpm: 124, on: true },
+    b: { disc: "Mi voz", beats: 2, seconds: 1 },
+  });
+  await plan([{ op: "disc.slice", side: "a", row: "snare" }], { atBar: 6 });
+  play(5, 6);
+  expect(book.patch.kit!.rows[1].clip!.name).toBe("Neon");
 });

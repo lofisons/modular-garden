@@ -1,6 +1,8 @@
 import { useEffect, useReducer, useRef, useState } from "react";
 import { Button } from "#face";
 import { examples, seedByName } from "../src/examples";
+import { loadBank } from "../src/bank";
+import { browse, take, type Sleeve } from "../src/crate";
 import { listBooks, loadBook, putBook } from "../src/files";
 import { named, palettes } from "../src/palettes";
 import { usePrint } from "../src/Prints";
@@ -26,6 +28,18 @@ export function Desk({ garden }: { garden: GardenSession }) {
   const [air, broadcast] = useState(() => location.hash === "#aire");
   const [line, listen] = useState<Line>({ state: "connecting" });
   const [copied, copy] = useState(false);
+  const crate = useRef<Sleeve[]>([]);
+  useEffect(() => {
+    // Discs come and go in Platos while the desk stays here.
+    const look = () =>
+      void browse().then(
+        (all) => (crate.current = all.filter((s) => s.mine)),
+        () => {},
+      );
+    look();
+    const every = setInterval(look, 5000);
+    return () => clearInterval(every);
+  }, []);
   const [deck] = useState(() => {
     const host: Host = {
       book: () => g.current.latest.current,
@@ -73,6 +87,22 @@ export function Desk({ garden }: { garden: GardenSession }) {
           );
         return loadBook(entry.id);
       },
+      crate: () => crate.current.map((s) => s.name),
+      disc: async (name) => {
+        crate.current = (await browse()).filter((s) => s.mine);
+        const low = name.toLowerCase(),
+          sleeve = crate.current.find((s) => s.name.toLowerCase() === low);
+        if (!sleeve)
+          throw Error(
+            `No disc called ${name}. In the crate: ${
+              crate.current
+                .slice(0, 40)
+                .map((s) => s.name)
+                .join(", ") || "only the factory loops"
+            }`,
+          );
+        return take(sleeve.id);
+      },
       save: (book) => putBook(book),
       back: (book) =>
         putBook({ ...book, title: "Antes de los agentes" }, "before-agents"),
@@ -98,7 +128,10 @@ export function Desk({ garden }: { garden: GardenSession }) {
   }, [replaced]);
   const phone = useRef<ReturnType<typeof connect> | undefined>(undefined);
   useEffect(() => {
-    phone.current = connect((name, args) => deck.call(name, args), listen);
+    phone.current = connect(async (name, args) => {
+      await loadBank();
+      return deck.call(name, args);
+    }, listen);
     return () => phone.current?.close();
   }, [deck]);
   useEffect(() => {

@@ -12,6 +12,7 @@ import {
   touches,
   trackIds,
   turn,
+  withSide,
   type Action,
   type Glide,
   type Motif,
@@ -19,6 +20,7 @@ import {
 import { notes as pitchNames, type Patch } from "../src/music";
 import { empty } from "../src/roots";
 import type { Book } from "../src/project";
+import { bpmOf, decks, type Disc } from "../src/decks";
 
 export type Host = {
   book: () => Book;
@@ -36,6 +38,9 @@ export type Host = {
   palettes: () => readonly string[];
   palette: (name: string) => void;
   seed: (name: string) => Promise<Book>;
+  /** The names in the person's crate, and one of its discs. */
+  crate: () => readonly string[];
+  disc: (name: string) => Promise<Disc>;
   save: (book: Book) => Promise<void>;
   back: (book: Book) => Promise<void>;
   changed: () => void;
@@ -54,6 +59,7 @@ type Plan = {
   bar: number;
   actions: Action[];
   seeds: Map<string, Book>;
+  discs: Map<string, Disc>;
   revision?: number;
 };
 type Ramp = Glide & {
@@ -70,12 +76,20 @@ const maxActions = 8,
   idleMinutes = 10;
 export const longestWait = 45;
 
-const read = (p: Patch, key: string) =>
-  key.startsWith("levels.")
+type Turned = "level" | "tone" | "echo";
+const read = (p: Patch, key: string): number => {
+  if (key === "cross") return p.decks?.cross ?? 0;
+  const [, i, what] = key.split(".");
+  if (what) return (p.decks ?? decks()).sides[+i][what as Turned];
+  return key.startsWith("levels.")
     ? (p.levels[+key.slice(7)] ?? 46)
     : p[key as "bpm" | "cutoff" | "echo" | "room"];
-const write = (p: Patch, key: string, v: number): Patch =>
-  key.startsWith("levels.")
+};
+const write = (p: Patch, key: string, v: number): Patch => {
+  if (key === "cross") return { ...p, decks: { ...(p.decks ?? decks()), cross: v } };
+  const [, i, what] = key.split(".");
+  if (what) return withSide(p, +i, { [what]: v });
+  return key.startsWith("levels.")
     ? {
         ...p,
         levels: Array.from({ length: 5 }, (_, i) =>
@@ -83,6 +97,11 @@ const write = (p: Patch, key: string, v: number): Patch =>
         ),
       }
     : { ...p, [key]: v };
+};
+const called = (key: string) =>
+  key.startsWith("levels.")
+    ? trackIds[+key.slice(7)]
+    : key.replace(/^disc\.(\d)/, (_, i) => "disc " + "ab"[+i]);
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export class Deck {
@@ -158,6 +177,11 @@ export class Deck {
         const before = book.patch.garden?.chords;
         const now = perform(book.patch, action, bar);
         if (now.patch) book = { ...book, patch: now.patch };
+        if (now.disc) {
+          const clip = plan.discs.get(now.disc.name);
+          if (!clip) throw Error("that disc is gone");
+          book = { ...book, patch: withSide(book.patch, now.disc.side, { clip }) };
+        }
         if (now.seed) {
           const seed = plan.seeds.get(now.seed)!;
           const g = seed.patch.garden;
@@ -418,12 +442,19 @@ export class Deck {
     if (given && this.plans.some((p) => p.id === given))
       throw Error(`id: ${given} is already waiting`);
     const now = this.host.book().patch;
+    const discs = new Map<string, Disc>();
+    for (const a of list) {
+      const { disc } = a.op === "disc.load" ? perform(now, a, bar) : {};
+      if (disc) discs.set(disc.name, await this.host.disc(disc.name));
+    }
     // Say now what would fail later. A seed changes everything after it.
     let trial = now;
     for (const a of list) {
       if (a.op === "seed.load") break;
       this.free(trial, a);
-      trial = perform(trial, a, bar).patch ?? trial;
+      const { patch, disc } = perform(trial, a, bar);
+      trial = patch ?? trial;
+      if (disc) trial = withSide(trial, disc.side, { clip: discs.get(disc.name) });
     }
     const seeds = new Map<string, Book>();
     for (const a of list) {
@@ -444,6 +475,7 @@ export class Deck {
       bar,
       actions: list,
       seeds,
+      discs,
       revision: expectedRevision as number | undefined,
     };
     // Loading a seed took a moment. The bar may be gone.
@@ -579,13 +611,33 @@ export class Deck {
         ),
         filter: { cutoff: Math.round(p.cutoff), q: p.q },
         space: { echo: Math.round(p.echo), room: Math.round(p.room) },
+        turntables: {
+          cross: Math.round((p.decks ?? decks()).cross),
+          ...Object.fromEntries(
+            (p.decks ?? decks()).sides.map((s, i) => ["ab"[i], {
+              disc: s.clip?.name ?? null,
+              ...(s.clip && {
+                bpm: Math.round(bpmOf(s.clip) * 10) / 10,
+                beats: s.clip.beats,
+                from: Math.round(s.clip.from * 100) / 100,
+                to: Math.round(s.clip.to * 100) / 100,
+                seconds: Math.round((s.clip.n / s.clip.rate) * 100) / 100,
+              }),
+              on: s.on,
+              level: Math.round(s.level),
+              tone: Math.round(s.tone),
+              echo: Math.round(s.echo),
+              speed: s.sync ? "in time" : s.speed,
+            }]),
+          ),
+        },
         growth: p.growth && {
           ...p.growth,
           locks: undefined,
         },
       },
       gliding: this.ramps.map((r) => ({
-        what: r.key.startsWith("levels.") ? trackIds[+r.key.slice(7)] : r.key,
+        what: called(r.key),
         to: r.to,
         endsAtBar: r.start / 16 + r.bars + 1,
       })),
@@ -596,6 +648,7 @@ export class Deck {
         orders: x.actions.map((a) => a.op),
       })),
       motifs: [...this.motifs.keys()],
+      crate: this.host.crate().slice(0, 80),
       recent: this.log
         .slice(-10)
         .map(
