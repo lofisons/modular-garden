@@ -4,7 +4,9 @@ use crate::{
     app::{self, Page, Studio},
     audio,
     library::Library,
+    prints::Colours,
     session::{Session, lock},
+    stage::{LAYOUTS, Look, Scene},
 };
 use garden_core::examples::examples;
 use rune::{Env, Key, KeyEvent, Runtime, render::cpu_boot};
@@ -107,6 +109,10 @@ impl Hand {
         std::fs::write(dir.join(format!("{name}.png")), rune::encode_png_rgba8(w, h, &pixels).unwrap()).unwrap();
     }
 }
+fn look(palette: &str, shape: usize, light: bool) -> Look {
+    let print = Colours { palette: palette.into(), ..Default::default() }.print();
+    Look { print, layout: LAYOUTS[shape].1, light, scene: Scene::Garden, camera: true, still: false }
+}
 /// Every page draws, in every finish, with music in it.
 #[test]
 fn shows_every_page() {
@@ -151,11 +157,11 @@ fn goes_on_air() {
     }
     println!("one frame on air: {:.2} ms", began.elapsed().as_secs_f64() * 1000. / 60.);
     h.picture("air");
-    for p in ["lofisons:dark", "catppuccin:dark", "ume"] {
-        lock(&shared).palette = p.into();
+    for p in ["lofisons-dark", "catppuccin-dark", "ume"] {
+        lock(&shared).colours.palette = p.into();
         lock(&shared).version += 1;
         h.spin(60);
-        h.picture(&format!("air-{}", p.replace(':', "-")))
+        h.picture(&format!("air-{p}"))
     }
     h.press("esc");
     h.spin(40);
@@ -165,7 +171,7 @@ fn goes_on_air() {
 /// A whole song on film, in the three shapes: `GARDEN_PICTURES` keeps them.
 #[test]
 fn films_a_song() {
-    use crate::{film, prints, riso::LAYOUTS};
+    use crate::film;
     let mut h = Hand::new("film", 1440, 900);
     let shared = h.rt.state.shared.clone();
     let mut book = examples()[0].clone();
@@ -178,8 +184,8 @@ fn films_a_song() {
     let _ = std::fs::create_dir_all(&dir);
     let library = lock(&shared).library.clone();
     let long = crate::export::seconds(&book.scenes) + 1.6;
-    for (i, (name, light)) in [("lofisons", true), ("lofisons:dark", true), ("custom", true)].into_iter().enumerate() {
-        let look = film::Look { print: prints::find(name, Default::default()), layout: &LAYOUTS[i], light };
+    for (i, (name, light)) in [("plata", true), ("lofisons-light", true), ("propia", true)].into_iter().enumerate() {
+        let look = look(name, i, light);
         let path = dir.join(format!("film-{i}.mp4"));
         let began = Instant::now();
         film::song(&shared, library.clone(), book.clone(), None, look, path.clone());
@@ -241,6 +247,7 @@ fn keeps_its_own_colours() {
     let shared = h.rt.state.shared.clone();
     lock(&shared).open(examples()[0].clone());
     h.click("page-air");
+    h.spin(200);
     h.picture("house");
     h.click("air-shelf");
     h.picture("house-shelf");
@@ -248,20 +255,20 @@ fn keeps_its_own_colours() {
     h.click("mix-0");
     h.drag("mix-plane", [0.5, 0.5], [0.2, 0.9]);
     h.drag("mix-hue", [0.1, 0.5], [0.5, 0.5]);
-    let mix = h.rt.state.g.mix;
-    assert!(h.rt.state.g.palette == "custom" && mix != Default::default());
+    let c = &h.rt.state.g.colours;
+    assert!(c.palette == "propia" && c.mix != Colours::default().mix);
     h.rt.update(|s, tx| {
         s.air.as_mut().unwrap().hex = rune::TextEdit::new("#102030");
         app::poll(s, 0., tx);
     });
     h.spin(40);
-    assert_eq!(h.rt.state.g.mix.paper, 0x102030);
+    assert_eq!(h.rt.state.g.colours.mix.paper, 0x102030);
     h.picture("house-mix");
     let again = Studio::new(shared.clone());
-    assert!(again.g.mix.paper == 0x102030 && again.g.palette == "custom");
+    assert!(again.g.colours == h.rt.state.g.colours);
     for i in 1..3 {
         h.rt.update(|s, tx| {
-            s.air.as_mut().unwrap().layout = i;
+            s.sight.layout = i;
             tx.instant()
         });
         h.click("screen");
@@ -279,7 +286,7 @@ fn films_what_is_played() {
     let shared = h.rt.state.shared.clone();
     lock(&shared).open(examples()[1].clone());
     h.click("page-air");
-    h.rt.update(|s, _| s.air.as_mut().unwrap().light = true);
+    h.rt.update(|s, _| s.sight.light = true);
     h.click("air-record");
     h.spin(2500);
     let place = std::env::var_os("GARDEN_PICTURES").map_or_else(|| h.root.clone(), PathBuf::from).join("clip.mp4");
@@ -303,7 +310,7 @@ fn stops_a_film() {
     h.click("air-shelf");
     h.click("mix");
     h.picture("shelf-narrow");
-    let look = crate::film::Look { print: crate::prints::find("lofisons", Default::default()), layout: &crate::riso::LAYOUTS[0], light: true };
+    let look = look("plata", 0, true);
     let library = lock(&shared).library.clone();
     let path = h.root.join("half.mp4");
     crate::film::song(&shared, library, examples()[0].clone(), None, look, path.clone());
@@ -323,10 +330,10 @@ fn stops_a_film() {
 #[test]
 #[ignore]
 fn times_a_film() {
-    use crate::{film, prints, riso::LAYOUTS};
+    use crate::film;
     let h = Hand::new("time", 400, 300);
     let shared = h.rt.state.shared.clone();
-    let look = film::Look { print: prints::find("lofisons", Default::default()), layout: &LAYOUTS[0], light: false };
+    let look = look("plata", 0, false);
     let library = lock(&shared).library.clone();
     let path = std::env::temp_dir().join("garden-time.mp4");
     let began = Instant::now();
@@ -555,16 +562,15 @@ fn keeps_and_arranges() {
 /// Christmas, in the three shapes and by day and by night.
 #[test]
 fn dresses_for_christmas() {
-    use crate::{film, prints, riso::LAYOUTS};
     use garden_agents::deck::Host;
     let mut h = Hand::new("feast", 1920, 1080);
     let shared = h.rt.state.shared.clone();
     lock(&shared).open(examples()[1].clone());
     h.press(" ");
     h.click("air");
-    for (asked, name) in [("nord:light", "nord"), ("ume:dark", "ume"), ("nada", "lofisons"), ("navidad:light", "navidad"), ("navidad:dark", "navidad:dark")] {
+    for (asked, name) in [("nord:light", "nord-light"), ("nord", "nord-light"), ("ume:dark", "ume"), ("nada", "ume"), ("navidad:light", "navidad"), ("navidad:dark", "nochebuena")] {
         lock(&shared).palette(asked);
-        assert_eq!(lock(&shared).palette, name)
+        assert_eq!(lock(&shared).colours.palette, name)
     }
     h.spin(2600);
     h.picture("feast-night");
@@ -577,12 +583,15 @@ fn dresses_for_christmas() {
     }
     println!("one frame in December: {:.2} ms", began.elapsed().as_secs_f64() * 1000. / 60.);
     h.picture("feast-day");
-    let Some(dir) = std::env::var_os("GARDEN_PICTURES").map(PathBuf::from) else { return };
-    for (i, layout) in LAYOUTS.iter().enumerate() {
-        for name in ["navidad", "navidad:dark"] {
-            let print = prints::find(name, Default::default());
-            let png = film::still(crate::air::now(&h.rt.state, true), film::Look { print, layout, light: false }).unwrap();
-            std::fs::write(dir.join(format!("still-{i}-{}.png", name.replace(':', "-"))), png).unwrap()
+    for i in 1..3 {
+        for name in ["navidad", "nochebuena"] {
+            lock(&shared).colours.palette = name.into();
+            h.rt.update(|s, _| {
+                s.sight.layout = i;
+                s.with(|g| g.version += 1)
+            });
+            h.spin(300);
+            h.picture(&format!("{name}-{i}"))
         }
     }
 }

@@ -703,7 +703,7 @@ export const orders: Record<string, Order> = {
   }),
   "palette.set": order({
     about:
-      "Colours of the picture on air: lofisons, softpaper, monochrome, catppuccin, dracula, tokyonight, osakajade, everforest, gruvbox, atom, onedark, ayu, nord, solarized, rosepine, kanagawa, softcarbon, ume, pino, navidad (snow, lights and a poinsettia; dark is Christmas Eve).",
+      "Colours of the picture on air: plata (neutral black, the first), lofisons, softpaper, monochrome, catppuccin, dracula, tokyonight, osakajade, everforest, gruvbox, atom, onedark, ayu, nord, solarized, rosepine, kanagawa, softcarbon, orchid, frosted, ume, pino, navidad (snow, lights and a poinsettia; dark is Christmas Eve).",
     shape: { name: word(24), mode: maybe(one(["light", "dark"])) },
     touches: () => [],
     run: (p, a) => ({

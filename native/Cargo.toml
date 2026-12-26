@@ -1,6 +1,8 @@
 [workspace]
 resolver = "3"
 members = ["core", "engine", "agents", "app"]
+# Copies of lofisounds, with their own tests there.
+exclude = ["app/silk", "app/silk-film"]
 
 [workspace.package]
 version = "0.10.0"
@@ -18,6 +20,16 @@ opt-level = 1
 [profile.dev.package.garden-engine]
 opt-level = 3
 [profile.dev.package.rune-cpu-boot]
+opt-level = 3
+[profile.dev.package.silk-film]
+opt-level = 3
+[profile.dev.package.tiny-skia]
+opt-level = 3
+# A line thinner than a pixel trips one of its assertions.
+debug-assertions = false
+[profile.dev.package.tiny-skia-path]
+opt-level = 3
+[profile.dev.package.rustybuzz]
 opt-level = 3
 [profile.dev.package.rusty_h264-accel]
 opt-level = 3

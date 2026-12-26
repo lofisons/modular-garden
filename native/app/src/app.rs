@@ -10,7 +10,7 @@ use crate::{
     hands::Hands,
     kinu, live, manual,
     parts::Menu,
-    prints::{self, Mix},
+    prints::{self, Colours},
     seeds,
     session::{Session, Shared, file_name, lock, save_music},
     shelf, sound,
@@ -87,8 +87,7 @@ pub struct Shown {
     pub epoch: u64,
     pub version: u64,
     pub desk: shelf::Desk,
-    pub palette: String,
-    pub mix: Mix,
+    pub colours: Colours,
     pub filming: String,
     /// Seconds since the song began.
     pub elapsed: f64,
@@ -122,8 +121,7 @@ impl Shown {
             epoch: g.epoch,
             version: g.version,
             desk: shelf::Desk::of(g),
-            palette: g.palette.clone(),
-            mix: g.mix,
+            colours: g.colours.clone(),
             filming: g.filming.clone(),
             elapsed: if g.running { (now - g.started).max(0.) } else { 0. },
             chord: g.rack.as_ref().and_then(|r| r.active.as_ref()).map(|c| c.name.clone()),
@@ -155,6 +153,9 @@ pub struct Studio {
     pub seeds: seeds::Seeds,
     pub hands: Hands,
     pub air: Option<air::Air>,
+    pub sight: air::Sight,
+    /// How many pixels there are in a point of the window.
+    pub scale: f32,
     /// The open page of the manual, and the exercise at hand: which, and its step.
     pub lesson: Option<usize>,
     pub exercise: Option<(usize, usize)>,
@@ -173,15 +174,10 @@ impl Studio {
         let mut lines = saved.lines();
         let finish = lines.next().filter(|f| kinu::palettes().iter().any(|p| p.id == *f)).unwrap_or("neutral");
         let page = lines.next().and_then(|n| Page::ALL.into_iter().find(|p| p.name() == n)).unwrap_or(Page::Bloom);
-        if let Some(p) = lines.next().filter(|p| prints::known(p)) {
-            lock(&shared).palette = p.into()
-        }
-        if let Some(mix) = lines.next().and_then(Mix::read) {
-            lock(&shared).mix = mix
-        }
         let g = {
-            let now = lock(&shared);
-            Shown { mix: now.mix, palette: now.palette.clone(), ..g }
+            let mut now = lock(&shared);
+            now.colours = Colours::read(lines);
+            Shown { colours: now.colours.clone(), ..g }
         };
         Self {
             seeds: seeds::Seeds::new(&g.book, &library),
@@ -204,6 +200,8 @@ impl Studio {
             sound: Default::default(),
             grow: Default::default(),
             air: None,
+            sight: Default::default(),
+            scale: 1.,
             lesson: None,
             exercise: None,
             keys: HashSet::new(),
@@ -212,7 +210,7 @@ impl Studio {
     }
     pub fn keep(&self) {
         let path = lock(&self.shared).library.file("ventana.txt");
-        let text = format!("{}\n{}\n{}\n{}\n", self.finish, self.page.name(), self.g.palette, self.g.mix.text());
+        let text = format!("{}\n{}\n{}\n", self.finish, self.page.name(), self.g.colours.text().join("\n"));
         let _ = std::fs::write(path, text);
     }
     /// Do something with the session, then look at it again.
@@ -352,7 +350,7 @@ pub fn poll(s: &mut Studio, now: f64, tx: &mut Tx) -> bool {
     let stir = before != s.g.version || was != s.g.awake;
     if moving && due || stir {
         let dt = (now - s.drawn).clamp(0., 0.23) as f32;
-        s.drawn = now;
+        (s.drawn, s.scale) = (now, tx.scale());
         let tape = lock(&s.shared).audio.tape.clone();
         s.flora.read(&tape, s.g.awake, dt);
         settle(&mut s.meters, &tape, s.g.awake, dt);

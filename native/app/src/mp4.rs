@@ -281,11 +281,11 @@ fn units(s: &[u8]) -> Vec<&[u8]> {
         .filter(|u| !u.is_empty())
         .collect()
 }
-/// From blue, green, red and a spare to the planes of a film.
-pub fn planes(bgra: &[u8], out: &mut YuvFrame) {
+/// From red, green, blue and a spare to the planes of a film.
+pub fn planes(rgba: &[u8], out: &mut YuvFrame) {
     let (w, h) = (out.width, out.height);
     let (y, u, v) = (&mut out.y, &mut out.u, &mut out.v);
-    let rows = y.chunks_mut(w * 2).zip(u.chunks_mut(w / 2)).zip(v.chunks_mut(w / 2)).zip(bgra.chunks(w * 8));
+    let rows = y.chunks_mut(w * 2).zip(u.chunks_mut(w / 2)).zip(v.chunks_mut(w / 2)).zip(rgba.chunks(w * 8));
     for (((y, u), v), px) in rows.take(h / 2) {
         let (above, below) = px.split_at(w * 4);
         let (up, down) = y.split_at_mut(w);
@@ -294,7 +294,7 @@ pub fn planes(bgra: &[u8], out: &mut YuvFrame) {
             for (row, light) in [(above, &mut *up), (below, &mut *down)] {
                 for k in 0..2 {
                     let i = (x * 2 + k) * 4;
-                    let [b, g, r] = [0, 1, 2].map(|c| row[i + c] as i32);
+                    let [r, g, b] = [0, 1, 2].map(|c| row[i + c] as i32);
                     light[x * 2 + k] = (16 + ((11966 * r + 40254 * g + 4064 * b + 32768) >> 16)) as u8;
                     sum[0] += r;
                     sum[1] += g;

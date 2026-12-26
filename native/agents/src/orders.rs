@@ -372,7 +372,7 @@ fn shape(op: &str) -> Option<(Shape, &'static str)> {
         ),
         "palette.set" => (
             vec![("name", Word(24)), ("mode", maybe(One(vec!["light", "dark"])))],
-            "Colours of the picture on air: lofisons, softpaper, monochrome, catppuccin, dracula, tokyonight, osakajade, everforest, gruvbox, atom, onedark, ayu, nord, solarized, rosepine, kanagawa, softcarbon, ume, pino, navidad (snow, lights and a poinsettia; dark is Christmas Eve).",
+            "Colours of the picture on air: plata (neutral black, the first), lofisons, softpaper, monochrome, catppuccin, dracula, tokyonight, osakajade, everforest, gruvbox, atom, onedark, ayu, nord, solarized, rosepine, kanagawa, softcarbon, orchid, frosted, ume, pino, navidad (snow, lights and a poinsettia; dark is Christmas Eve).",
         ),
         "title.set" => (vec![("title", Word(40))], "The title on air. Name the piece, not yourself."),
         _ => return None,

@@ -3,19 +3,14 @@
 //! song filmed without playing it. They are painted apart from the window, so
 //! neither a slow computer nor a covered window drops a frame.
 use crate::{
-    air::Teller,
-    app::{Shown, settle},
     audio,
-    flora::Flora,
     library::Library,
     mp4::{self, FPS, Movie},
-    prints::Print,
-    riso::{self, Layout, Moment},
+    stage::{Ear, Look, Moment, Room},
     session::{Session, Shared, lock},
 };
 use garden_core::project::Book;
 use garden_engine::Tape;
-use rune::{AppSpec, Env, Pixels, Runtime, render::cpu_boot};
 use rusty_h264_common::YuvFrame;
 use std::{
     path::{Path, PathBuf},
@@ -29,98 +24,21 @@ use std::{
 };
 
 type Done<T> = Result<T, String>;
-/// What a picture is made with.
-#[derive(Clone, Copy)]
-pub struct Look {
-    pub print: Print,
-    pub layout: &'static Layout,
-    /// Two thirds of the size, for a slower computer or a lighter file.
-    pub light: bool,
-}
-impl Look {
-    pub fn size(&self) -> (u32, u32) {
-        let k = |v: f32| if self.light { v as u32 * 2 / 3 } else { v as u32 };
-        (k(self.layout.w), k(self.layout.h))
-    }
-}
-struct Stage {
-    m: Moment,
-    look: Look,
-    grain: Pixels,
-}
-/// A window that nobody sees.
-struct Easel {
-    rt: Runtime<Stage>,
-    size: (u32, u32),
-}
-impl Easel {
-    fn new(m: Moment, look: Look) -> Self {
-        let size = look.size();
-        let (w, h) = (size.0 as f32, size.1 as f32);
-        let grain = riso::grain(look.print.colors[1], look.print.colors[0]);
-        let mut spec = AppSpec::new(
-            "Modular Garden",
-            (w, h),
-            || unreachable!(),
-            |s: &Stage, cx| {
-                let (w, h) = cx.window_size();
-                let tile = 384. * w / s.look.layout.w;
-                riso::sheet(riso::picture(&s.m, &s.look.print, s.look.layout, [w, h], false), &s.look.print, &s.grain, [w, h], tile)
-            },
-        );
-        spec.fonts = crate::FONTS;
-        spec.families = crate::FAMILIES;
-        let env = Env { scale: 1., system_dark: false };
-        Self { rt: spec.with_init(move || Stage { m, look, grain }).headless_runtime((w, h), env), size }
-    }
-    /// The moment in blue, green, red and a spare.
-    fn paint(&mut self, m: Moment, pixels: &mut Vec<u8>, threads: usize) -> Done<()> {
-        self.rt.update(|s, tx| {
-            s.m = m;
-            tx.instant()
-        });
-        self.rt.frame(1. / FPS as f64);
-        let (w, h) = self.size;
-        let rt = &self.rt;
-        pixels.resize((w * h * 4) as usize, 0);
-        let scene = cpu_boot::Scene::new(&rt.instances, &rt.text.atlas, &rt.images, (w, h), [0.; 4])
-            .fade_stops(rt.fade_stops())
-            .backdrop_filters(rt.backdrop_filters())
-            .spatial_nodes(rt.spatial_nodes());
-        cpu_boot::paint(&scene, &mut cpu_boot::Target::new(pixels, w, h), threads).map_err(|_| "No se pudo pintar la imagen.".to_owned())?;
-        Ok(())
-    }
-}
-pub fn still(m: Moment, look: Look) -> Done<Vec<u8>> {
-    let mut pixels = vec![];
-    let mut easel = Easel::new(m.clone(), look);
-    // Letters reach the atlas in the first pass.
-    easel.paint(m.clone(), &mut pixels, 2)?;
-    easel.paint(m, &mut pixels, 2)?;
-    for px in pixels.chunks_exact_mut(4) {
-        px.swap(0, 2);
-        px[3] = 255
-    }
-    let (w, h) = easel.size;
-    rune::encode_png_rgba8(w, h, &pixels).map_err(|e| format!("No se pudo guardar la imagen · {e:?}"))
-}
-
-/// The room where frames are painted, compressed and written, each at its
-/// own table.
+/// Where frames are painted, compressed and written, each at its own table.
 struct Lab {
-    easel: Easel,
+    room: Room,
+    look: Look,
     to: Option<std::sync::mpsc::SyncSender<Work>>,
     back: Receiver<Vec<u8>>,
     writer: Option<JoinHandle<Done<u64>>>,
     spare: usize,
-    threads: usize,
 }
 enum Work {
     Picture(Vec<u8>, u32),
     Sound(Vec<[f32; 2]>),
 }
 impl Lab {
-    fn new(m: Moment, look: Look, path: &Path, rate: u32, busy: bool) -> Done<Self> {
+    fn new(look: Look, path: &Path, rate: u32, busy: bool) -> Done<Self> {
         let (w, h) = look.size();
         let size = (w as usize, h as usize);
         let mut movie = Movie::new(path, size, rate)?;
@@ -142,8 +60,8 @@ impl Lab {
         });
         // While somebody plays, the sound comes first.
         let all = thread::available_parallelism().map_or(2, |n| n.get());
-        let threads = if busy { (all / 2).max(1) } else { all.saturating_sub(1).max(1) }.min(6);
-        Ok(Self { easel: Easel::new(m, look), to: Some(to), back, writer: Some(writer), spare: 4, threads })
+        let hands = if busy { all / 2 } else { all }.clamp(1, 6);
+        Ok(Self { room: Room::new(hands), look, to: Some(to), back, writer: Some(writer), spare: 4 })
     }
     fn send(&mut self, w: Work) -> Done<()> {
         if self.to.as_ref().unwrap().send(w).is_ok() {
@@ -152,14 +70,17 @@ impl Lab {
         self.to = None;
         Err(self.close().err().unwrap_or("El vídeo se interrumpió.".into()))
     }
-    fn picture(&mut self, m: Moment, place: u32) -> Done<()> {
+    fn hear(&mut self, m: &Moment) {
+        self.room.take(m, self.look.scene)
+    }
+    fn picture(&mut self, m: &Moment, place: u32) -> Done<()> {
         let mut pixels = if self.spare > 0 {
             self.spare -= 1;
             vec![]
         } else {
             self.back.recv().unwrap_or_default()
         };
-        self.easel.paint(m, &mut pixels, self.threads)?;
+        self.room.draw(&mut pixels, self.look.size(), m, &self.look);
         self.send(Work::Picture(pixels, place))
     }
     fn close(&mut self) -> Done<u64> {
@@ -277,7 +198,7 @@ impl Clip {
     }
 }
 fn shoot(shared: &Shared, tape: &Tape, to: &Sender<Shot>, on: &AtomicBool) {
-    let (mut flora, mut meters, mut teller) = (Flora::default(), [0.; 7], Teller::new());
+    let mut ear = Ear::new(tape.now());
     let first = tape.head();
     let (mut heard, mut last) = (first, None);
     while on.load(Relaxed) && !LEAVING.load(Relaxed) {
@@ -287,15 +208,11 @@ fn shoot(shared: &Shared, tape: &Tape, to: &Sender<Shot>, on: &AtomicBool) {
             thread::sleep(Duration::from_millis(3));
             continue;
         }
-        let dt = last.map_or(1., |l| (place - l) as f32) / FPS as f32;
         last = Some(place);
-        let shown = Shown::of(&lock(shared));
-        flora.read(tape, shown.awake, dt);
-        settle(&mut meters, tape, shown.awake, dt);
-        let caption = teller.caption(&shown.desk, false);
+        let m = ear.listen(&lock(shared), head as f64 / tape.rate, false);
         let sound = tape.read(heard, head);
         heard = head;
-        if to.send(Shot::Frame(Box::new(Moment::new(&shown, meters, &flora, caption)), place, sound)).is_err() {
+        if to.send(Shot::Frame(Box::new(m), place, sound)).is_err() {
             break;
         }
     }
@@ -330,13 +247,14 @@ fn develop(shared: &Shared, look: Look, file: &Path, rate: u32, shots: Receiver<
         };
         let lab = match &mut lab {
             Some(l) => l,
-            none => none.insert(Lab::new((*m).clone(), look, file, rate, true)?),
+            none => none.insert(Lab::new(look, file, rate, true)?),
         };
         lab.send(Work::Sound(sound))?;
+        lab.hear(&m);
         // A computer that falls half a minute behind drops pictures, never
         // sound: a long take would fill the memory.
         if done as usize % (1 + waiting.len() / 900) == 0 {
-            lab.picture(*m, place)?
+            lab.picture(&m, place)?
         }
         done += 1;
         if ended.is_some() && done % 10 == 0 {
@@ -383,7 +301,7 @@ fn roll(shared: &Shared, library: Library, book: Book, bars: Option<i32>, look: 
         None => crate::export::seconds(&book.scenes),
     } + 1.6;
     let mut g = Session::alone(audio, library, book);
-    let (mut flora, mut meters) = (Flora::default(), [0.; 7]);
+    let mut ear = Ear::new(tape.now());
     let total = (long * FPS as f64).ceil() as u32;
     match bars {
         Some(n) => g.play_bars(n),
@@ -404,18 +322,15 @@ fn roll(shared: &Shared, library: Library, book: Book, bars: Option<i32>, look: 
             hand.turn(step * (part + 1) / 4 - step * part / 4)
         }
         g.pulse();
-        let dt = 1. / FPS as f32;
-        let shown = Shown::of(&g);
-        flora.read(&tape, shown.awake, dt);
-        settle(&mut meters, &tape, shown.awake, dt);
-        let m = Moment::new(&shown, meters, &flora, None);
+        let m = ear.listen(&g, tape.now(), false);
         let lab = match &mut lab {
             Some(l) => l,
-            none => none.insert(Lab::new(m.clone(), look, path, tape.rate as u32, false)?),
+            none => none.insert(Lab::new(look, path, tape.rate as u32, false)?),
         };
+        lab.hear(&m);
         let head = tape.head();
         lab.send(Work::Sound(tape.read(head - step, head)))?;
-        lab.picture(m, i)?
+        lab.picture(&m, i)?
     }
     lab.map_or(Err("El vídeo quedó vacío.".into()), |mut l| l.close())
 }

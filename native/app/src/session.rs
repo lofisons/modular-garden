@@ -6,7 +6,7 @@ use crate::{
     export::{self, Output},
     library::{AGENTS, Library, PREVIOUS, millis},
     memory::Memory,
-    prints::{self, Mix},
+    prints::Colours,
     take::Recorder,
 };
 use garden_agents::{
@@ -86,7 +86,8 @@ pub struct Session {
     pub door: Result<String, String>,
     pub status: String,
     pub busy: String,
-    pub palette: String,
+    /// What the audience's picture is printed with.
+    pub colours: Colours,
     pub palettes: Vec<String>,
     pub bars: i32,
     /// Counts what the window has to draw again.
@@ -97,8 +98,6 @@ pub struct Session {
     pub cancel: bool,
     /// How many steps are left to play, when there is an end.
     until: Option<i64>,
-    /// One's own three colours.
-    pub mix: Mix,
     /// Only while the sound of this session is the only one on the computer.
     pub epoch: u64,
 }
@@ -149,7 +148,7 @@ impl Session {
             door: Err("Abriendo la puerta de los agentes.".into()),
             status: String::new(),
             busy: String::new(),
-            palette: "lofisons".into(),
+            colours: Colours::default(),
             palettes: vec![],
             bars: length_of(&patch).max(8),
             version: 0,
@@ -157,7 +156,6 @@ impl Session {
             filming: String::new(),
             cancel: false,
             until: None,
-            mix: Mix::default(),
             epoch: 0,
             patch,
             book,
@@ -224,6 +222,59 @@ impl Session {
             return 0.;
         }
         (self.index as f64 - (self.next - self.now()) * self.patch.bpm / 15.).max(0.)
+    }
+    /// How many steps of this part are written.
+    pub fn steps(&self) -> i64 {
+        self.index
+    }
+    pub fn repeats(&self) -> bool {
+        self.song.as_ref().is_some_and(|s| s.repeat)
+    }
+    /// When the first step of this part began, at the tempo it has now.
+    pub fn bar_zero(&self) -> (f64, f64) {
+        (self.next - self.index as f64 * 15. / self.patch.bpm, self.patch.bpm)
+    }
+    /// The steps that come after what is already written, as they are known
+    /// now: the same turns as `pump`, without taking them.
+    pub fn coming(&self, end: f64, mut f: impl FnMut(&Patch, i64, f64)) {
+        if !self.running || self.ending {
+            return;
+        }
+        let (mut index, mut next, mut patch, mut cue) = (self.index, self.next, &*self.patch, self.cue);
+        let mut song = self.song.as_ref().map(|s| (s, s.section, s.round));
+        while next < end {
+            if let Some((i, quantum)) = cue
+                && index % quantum == 0
+            {
+                (cue, song) = (None, None);
+                if let Some(scene) = self.book.scenes.get(i) {
+                    (patch, index) = (&scene.patch, 0)
+                }
+            }
+            if let Some((s, section, round)) = &mut song {
+                let scenes = &s.book.scenes;
+                if index == scenes[*section].bars as i64 * 16 {
+                    *round += 1;
+                    if *round >= scenes[*section].repeats {
+                        (*round, *section) = (0, *section + 1);
+                        if *section == scenes.len() {
+                            if !s.repeat {
+                                return;
+                            }
+                            *section = 0
+                        }
+                        patch = &scenes[*section].patch
+                    }
+                    index = 0
+                }
+            }
+            if self.until == Some(index) {
+                return;
+            }
+            f(patch, index, next);
+            index += 1;
+            next += 15. / patch.bpm
+        }
     }
     fn sound(&mut self, patch: Arc<Patch>, at: f64) {
         self.patch = patch.clone();
@@ -692,7 +743,7 @@ impl Host for Session {
         self.palettes.clone()
     }
     fn palette(&mut self, name: &str) {
-        self.palette = prints::meant(name);
+        self.colours.ask(name);
         self.version += 1
     }
     fn seed(&self, name: &str) -> Result<Book, String> {

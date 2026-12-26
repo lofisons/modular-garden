@@ -1,8 +1,8 @@
 # Ediciones de Modular Garden
 
-## Sin publicar · La web en Silk
+## Sin publicar · El jardín en Silk
 
-La cara web se dibuja ahora con Silk, el sistema de diseño que une la impresión de lofisounds con el tacto de Kinu. El sonido y el formato `.garden` no cambian. La cara de escritorio sigue en Kinu.
+La cara web se dibuja ahora con Silk, el sistema de diseño que une la impresión de lofisounds con el tacto de Kinu. El sonido y el formato `.garden` no cambian. La cara de escritorio sigue en Kinu y lo que ve el público, en Silk.
 
 - Empieza en **Plata**, un negro neutro con acento naranja. La gota de arriba abre los **Colores**, con treinta y seis paletas, siete acentos, tu propia mezcla y un grano de papel opcional.
 - BPM, raíz, escala y las demás listas cortas son ruedas que se deslizan. También se escriben.
@@ -11,6 +11,7 @@ La cara web se dibuja ahora con Silk, el sistema de diseño que une la impresió
 - En **Ritmo**, un golpe se acentúa al arrastrarlo hacia arriba. En **Sesión**, las escenas se ordenan arrastrándolas y se repiten al tirar de su orilla.
 - Las notas del piano roll se escriben sin ratón con Intro o Insert.
 - Invernadero estrena la ilustración de Silk en sus tres formatos, con textura de papel y todas las paletas.
+- En el escritorio, Invernadero, Al aire y los vídeos usan la misma ilustración, con el instrumento, la cámara, el papel, el acento y la paleta a elegir. Quien pinchaba con otra paleta la conserva.
 - El icono es «Mg» en blanco sobre un círculo neutro, con su sombra menta y モジュラーガーデン en la orilla. Es el mismo en la web y en el escritorio.
 - El manual y su PDF describen los controles nuevos.
 

@@ -6,7 +6,7 @@ use crate::{
     kit::*,
     parts::words,
     pieces::is_black,
-    riso::{At, DELA, MONO, Pen, dial},
+    pen::{DELA, MONO, Pen, dial},
 };
 use garden_core::music::note;
 use rune::{Align, Color, El, Key, KeyEvent, ScrollSpec, Span, TextStyle, Tx, canvas, el, row, text};
@@ -249,7 +249,7 @@ fn diagram(id: &str, k: Kit, w: f32) -> El {
     let (ink, paper) = (k.ink.alpha(0.92), k.face);
     let [accent, pink, blue, green, amber] = [0, 1, 2, 3, 4].map(|i| k.band(i));
     let on = Color::srgb(0x17171a);
-    let tag = |g: &mut Pen, x: f32, y: f32, v: &str, size: f32, c: Color| g.label(v, x, y, size, At::Middle, MONO, c);
+    let tag = |g: &mut Pen, x: f32, y: f32, v: &str, size: f32, c: Color| g.label(v, x, y, size, MONO, c);
     let boxed = |g: &mut Pen, x: f32, y: f32, w: f32, h: f32, fill: Color| {
         g.quad(x, y, w, h, fill);
         g.frame(x, y, w, h, 1.5, ink)

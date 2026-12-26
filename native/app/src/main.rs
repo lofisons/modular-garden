@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! Modular Garden, native. The instrument is drawn with Kinu; what an
-//! audience sees, with lofisounds.
+//! audience sees, with Silk.
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 mod air;
 mod app;
 mod audio;
+mod born;
 mod controls;
 mod drums;
 mod export;
+mod feast;
 mod film;
 mod flora;
 mod frame;
@@ -17,7 +19,6 @@ mod hands;
 mod icons;
 mod kinu;
 mod kit;
-mod letters;
 mod library;
 mod links;
 mod live;
@@ -25,17 +26,20 @@ mod manual;
 mod memory;
 mod mp4;
 mod parts;
+mod pen;
 mod pieces;
 mod prints;
 #[cfg(test)]
 mod qa;
-mod riso;
 mod roll;
+mod screen;
 mod seeds;
 mod session;
 mod shelf;
 mod sound;
+mod stage;
 mod take;
+mod teller;
 #[cfg(test)]
 mod tests;
 

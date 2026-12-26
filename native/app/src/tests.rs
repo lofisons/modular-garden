@@ -164,7 +164,7 @@ fn the_music_box_gives_way() {
         let g = lock(&s);
         let deck = g.deck.as_ref().unwrap();
         assert!(g.running && g.carols.is_some());
-        assert_eq!((deck.on_air.as_ref().unwrap().dj.as_str(), g.palette.as_str()), (garden_agents::carols::NAME, "navidad"), "{:?} {}", deck.log, g.position());
+        assert_eq!((deck.on_air.as_ref().unwrap().dj.as_str(), g.colours.palette.as_str()), (garden_agents::carols::NAME, "navidad"), "{:?} {}", deck.log, g.position());
         assert!(deck.plans.len() >= 8 && deck.log.iter().all(|e| !e.failed), "{:?}", deck.log)
     }
     ask("take_decks", &json!({"dj": "RODOLFO EL RENO"})).unwrap();

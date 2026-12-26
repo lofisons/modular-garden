@@ -1,0 +1,12 @@
+[package]
+name = "silk"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "Silk's parts for Rune. An app copies the folder; nothing here is published."
+
+# An app that uses it must name the same revision of Rune.
+[dependencies]
+# uber-shaders: without them a release draws no picture and no grain, though the tests do
+rune = { git = "https://github.com/anomalyco/rune", rev = "992693cd37c08c84e8c417a25089c1f86ae603f8", default-features = false, features = ["accessibility", "icons", "text-edit", "text-full", "uber-shaders"] }

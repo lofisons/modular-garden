@@ -79,18 +79,21 @@ pub struct Memory {
     tape: Arc<Tape>,
     clock: BarClock,
     events: Vec<Played>,
+    /// Counts the turns: the notes of one say nothing of the next.
+    pub turn: u64,
     /// When the last turn ended, while nothing plays.
     end: Option<f64>,
 }
 impl Memory {
     pub fn new(tape: Arc<Tape>) -> Self {
-        Self { tape, clock: BarClock::default(), events: vec![], end: Some(0.) }
+        Self { tape, clock: BarClock::default(), events: vec![], turn: 0, end: Some(0.) }
     }
     /// A new turn at the instrument starts with an empty memory.
     pub fn begin(&mut self) {
         self.tape.mark();
         self.clock = BarClock::default();
         self.events.clear();
+        self.turn += 1;
         self.end = None
     }
     pub fn close(&mut self) {
@@ -119,6 +122,10 @@ impl Memory {
         if let Some(e) = self.events.iter_mut().rev().find(|e| e.key == key) {
             e.end = e.end.min(at)
         }
+    }
+    /// What ends after a second, and what is already written for later.
+    pub fn known(&self, from: f64) -> impl Iterator<Item = &Played> {
+        self.events.iter().rev().take(512).filter(move |e| e.audible && e.end > from)
     }
     /// What sounds at this moment.
     pub fn sounding(&self, now: f64) -> Vec<Played> {

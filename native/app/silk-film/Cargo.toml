@@ -1,0 +1,11 @@
+[package]
+name = "silk-film"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "Silk's films in Rust: a song as a moving print, drawn on a picture in memory."
+
+[dependencies]
+tiny-skia = "0.11"
+rustybuzz = "0.20"

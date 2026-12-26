@@ -13,6 +13,8 @@ path = "src/main.rs"
 garden-core = { path = "../core" }
 garden-engine = { path = "../engine" }
 garden-agents = { path = "../agents" }
+silk = { path = "silk" }
+silk-film = { path = "silk-film" }
 serde_json = { workspace = true }
 cpal = "0.16"
 midir = "0.10"
