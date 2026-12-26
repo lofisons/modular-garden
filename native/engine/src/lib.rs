@@ -4,6 +4,7 @@
 mod compressor;
 mod dsp;
 mod drums;
+pub mod platter;
 pub mod rack;
 pub mod reverb;
 pub mod synth;

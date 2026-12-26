@@ -1,5 +1,6 @@
 use crate::{
     compressor::Compressor,
+    platter::{Platters, Turn},
     drums::{Part, Strike, noise, strike},
     dsp::{Biquad, Lean, Shape, lean_rate},
     reverb::Reverb,
@@ -25,6 +26,11 @@ pub enum Knob {
     /// what follows the hand.
     Bend,
     Sway,
+    /// Each turntable: its fader, its echo, and what it loses above and below.
+    DiscGain(usize),
+    DiscEcho(usize),
+    DiscHigh(usize),
+    DiscLow(usize),
 }
 impl Knob {
     fn slot(self) -> usize {
@@ -41,10 +47,14 @@ impl Knob {
             Knob::Send(i, j) => 17 + i * 4 + j,
             Knob::Bend => 37,
             Knob::Sway => 38,
+            Knob::DiscGain(i) => 39 + i,
+            Knob::DiscEcho(i) => 41 + i,
+            Knob::DiscHigh(i) => 43 + i,
+            Knob::DiscLow(i) => 45 + i,
         }
     }
 }
-const KNOBS: usize = 39;
+const KNOBS: usize = 47;
 #[derive(Clone)]
 pub struct Note {
     pub key: u64,
@@ -59,6 +69,18 @@ pub struct Note {
     pub end: Option<f64>,
     /// Played or followed by a hand, so the wheels reach it.
     pub hand: bool,
+    pub take: Option<Take>,
+}
+/// A recorded note, instead of an oscillator.
+#[derive(Clone)]
+pub struct Take {
+    pub pcm: Arc<[f32]>,
+    pub rate: f64,
+    /// The pitch it was played at, in hertz.
+    pub root: f64,
+    pub gain: f64,
+    /// Where the held part begins, in samples.
+    pub turn: Option<usize>,
 }
 #[derive(Clone)]
 pub enum What {
@@ -71,6 +93,7 @@ pub enum What {
     /// Forget what is written for later on this knob.
     Cancel(Knob),
     Wave(usize, usize),
+    Disc(usize, Turn),
     Click(bool),
     /// The end of a song: fade with this time constant.
     Fade(f64),
@@ -125,6 +148,25 @@ impl Voice {
             }
             self.from * (-past * 5. / n.release).exp()
         };
+        if let Some(take) = &n.take {
+            let len = take.pcm.len();
+            let mut i = self.phase as usize;
+            if i >= len {
+                let from = take.turn?;
+                self.phase = from as f64 + (self.phase - from as f64) % (len - from) as f64;
+                i = self.phase as usize
+            }
+            let f = self.phase.fract() as f32;
+            let next = match take.pcm.get(i + 1) {
+                Some(y) => *y,
+                None => take.turn.map_or(0., |t| take.pcm[t]),
+            };
+            let y = take.pcm[i] * (1. - f) + next * f;
+            let bend = if detune == 0. { 1. } else { 2f64.powf(detune / 1200.) };
+            let freq = if n.hand { n.freq * wheel } else { n.freq } * bend;
+            self.phase += freq / take.root * take.rate / rate;
+            return Some(self.filter.run(y) * (amp * take.gain) as f32);
+        }
         let table = waves.table(n.timbre, n.wave);
         let base = if n.hand { n.freq * wheel } else { n.freq };
         let mut freq = base;
@@ -213,6 +255,7 @@ pub struct Synth {
     noise: Vec<f32>,
     voices: Vec<Voice>,
     drums: Vec<Part>,
+    platters: Platters,
     clicks: Vec<Click>,
     knobs: [Lean; KNOBS],
     k: f32,
@@ -242,6 +285,7 @@ impl Synth {
             noise: noise(rate),
             voices: Vec::with_capacity(512),
             drums: Vec::with_capacity(512),
+            platters: Platters::new(rate),
             clicks: Vec::with_capacity(16),
             knobs: [Lean::new(0., k); KNOBS],
             k,
@@ -267,6 +311,7 @@ impl Synth {
         self.voices.clear();
         self.drums.clear();
         self.clicks.clear();
+        self.platters.clear();
         self.delay.fill([0.; 2]);
         self.room.clear();
         self.limiter.clear();
@@ -275,19 +320,17 @@ impl Synth {
         self.hush = None;
     }
     fn obey(&mut self, cmd: Cmd, now: f64) {
-        if self.hush.is_some() && matches!(cmd.what, What::On(_) | What::Drum(_)) {
+        if self.hush.is_some() && matches!(cmd.what, What::On(_) | What::Drum(_) | What::Disc(..)) {
             self.clear()
         }
         // A late command starts now. One due between two samples keeps its place.
         let start = if cmd.at < now - 1. / self.rate { now } else { cmd.at };
         match cmd.what {
             What::On(note) => {
-                let quick = match note.timbre {
-                    Timbre::Madera | Timbre::Cajita => 0.16,
-                    Timbre::Junco | Timbre::Cristal | Timbre::Fieltro => 0.32,
-                    _ => 0.95,
-                };
+                let quick = note.timbre.haste();
                 let f = match note.timbre {
+                    // Softer strikes are darker.
+                    _ if note.take.is_some() => 2500. + 8000. * note.v,
                     Timbre::Bruma => (note.freq * (3. + note.v)).min(16000.),
                     Timbre::Cinta => (note.freq * (4. + 3. * note.v)).min(16000.),
                     Timbre::Lana => (note.freq * (1.8 + 0.9 * note.v)).min(16000.),
@@ -335,7 +378,14 @@ impl Synth {
             }
             What::Snap(knob, to) => self.knobs[knob.slot()].snap(to),
             What::Cancel(knob) => {
-                self.queue.retain(|c| !matches!(c.what, What::Set(k, _) if k == knob))
+                // Only what comes after it: the same hand may write again at once.
+                self.queue.retain(|c| c.at <= cmd.at || !matches!(c.what, What::Set(k, _) if k == knob))
+            }
+            What::Disc(side, turn) => {
+                if matches!(turn, Turn::Clear) {
+                    self.queue.retain(|c| c.at <= cmd.at || !matches!(c.what, What::Disc(s, _) if s == side))
+                }
+                self.platters.obey(side, turn, (now - start).max(0.))
             }
             What::Wave(id, wave) => {
                 for v in &mut self.voices {
@@ -419,6 +469,8 @@ impl Synth {
                 m[1] += s * r;
             }
         }
+        let (discs, thrown) = self.platters.next(self.frame, |k| self.knobs[k.slot()].now);
+        mix[3] = [0, 1].map(|c| mix[3][c] + discs[c]);
         if self.frame % 16 == 0 {
             let (f, q) = (self.knob(Knob::Cutoff), self.knob(Knob::Q));
             let [a, b] = &mut self.filter;
@@ -435,7 +487,7 @@ impl Synth {
         };
         // A browser sends each repeat around one block later than the last.
         let (late, again) = (tap(0), tap(128));
-        self.delay[self.delay_at] = [0, 1].map(|c| mix[1][c] + again[c] * 0.32);
+        self.delay[self.delay_at] = [0, 1].map(|c| mix[1][c] + thrown[c] + again[c] * 0.32);
         self.delay_at = (self.delay_at + 1) % len;
         let hall = self.room.run(mix[2]);
         let (echo, room) = (self.knob(Knob::Echo), self.knob(Knob::Room));

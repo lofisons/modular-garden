@@ -47,6 +47,9 @@ const jobs = await page.evaluate(async (bars) => {
   const { sounds } = await import("/src/instruments.ts");
   const { kitFrom, strike } = await import("/src/rhythm.ts");
   const { empty } = await import("/src/roots.ts");
+  const { loadBank } = await import("/src/bank.ts");
+  const { side, factoryDisc } = await import("/src/decks.ts");
+  await loadBank();
   const base = presets[0].patch;
   const list = [
     ...presets.map((x) => [x.title ?? x.name, x.patch]),
@@ -62,6 +65,12 @@ const jobs = await page.evaluate(async (bars) => {
       const garden = empty();
       return ["golpe " + kit.rows[i].name, { ...base, evolve: false, garden, kit, levels: [0, 0, 0, 80, 0], routes: [-1, -1, -1, 3], echo: 0, room: 0 }];
     }),
+    // The turntables alone: in time, out of time, filtered, with echo.
+    ...[
+      [{ on: true, clip: factoryDisc("Tunel") }, {}, -100],
+      [{ on: true, clip: factoryDisc("Lamina"), sync: false, speed: 83, tone: -60, echo: 70 }, {}, -40],
+      [{ on: true, clip: { ...factoryDisc("Cafetera"), from: 0.5, to: 2.7, beats: 3 }, tone: 45 }, { on: true, clip: factoryDisc("Neon") }, 20],
+    ].map(([a, b, cross], i) => ["platos " + (i + 1), { ...base, evolve: false, levels: [0, 0, 0, 0, 0], room: 0, decks: { cross, sides: [{ ...side(), ...a }, { ...side(), ...b }] } }]),
   ];
   const out = [];
   for (const [name, patch] of list) {

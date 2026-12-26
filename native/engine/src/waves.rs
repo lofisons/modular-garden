@@ -96,7 +96,7 @@ impl Waves {
             Timbre::Cajita => &self.tine,
             Timbre::Lana => &self.wool,
             Timbre::Fuelle => &self.bellows,
-            Timbre::Cristal | Timbre::Vco => &self.plain[wave],
+            Timbre::Cristal | _ => &self.plain[wave],
         }
     }
     pub fn range(&self, freq: f32) -> (usize, f32) {

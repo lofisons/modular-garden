@@ -1,12 +1,15 @@
 use crate::{
     drums::{Sample, Strike},
-    synth::{Cmd, Knob, Note, Synth, What},
+    platter::{Turn, pressed},
+    synth::{Cmd, Knob, Note, Synth, Take, What},
     tape::Tape,
 };
 use garden_core::{
+    bank,
+    decks::{Disc, Sound},
     harmony::sustained,
     motion::{Point, SAMPLES_PER_STEP, locate},
-    music::{Env, Patch, hz},
+    music::{Env, Patch, Timbre, hz},
     polyphony::{Budget, drum_time, release_time},
     rhythm::unpack,
     roots::{Chord, Garden},
@@ -14,7 +17,7 @@ use garden_core::{
 };
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap},
-    sync::Arc,
+    sync::{Arc, LazyLock, OnceLock},
 };
 
 /// What sounded, for the memory and for whoever draws it.
@@ -36,6 +39,32 @@ struct Pending {
     n: i32,
     at: f64,
     end: f64,
+}
+/// Where a disc is: at `pos` seconds at the time `at`, turning at `pace`.
+struct Head {
+    disc: Disc,
+    at: f64,
+    pos: f64,
+    pace: f64,
+}
+impl Head {
+    fn place(&self, time: f64) -> f64 {
+        around(&self.disc, self.pos + (time - self.at) * self.pace)
+    }
+}
+fn around(d: &Disc, pos: f64) -> f64 {
+    d.from + (pos - d.from).rem_euclid(d.to - d.from)
+}
+/// The recorded note nearest to this one, ready to be played at any pitch.
+fn take(t: Timbre, n: i32) -> Option<Take> {
+    type Notes = Vec<Vec<OnceLock<Arc<[f32]>>>>;
+    static READY: LazyLock<Notes> = LazyLock::new(|| {
+        Timbre::ALL.iter().map(|t| bank::zones(t.name()).iter().map(|_| OnceLock::new()).collect()).collect()
+    });
+    let (i, z) = bank::zones(t.name()).iter().enumerate().min_by_key(|(_, z)| (z.root - n).abs())?;
+    let ready = &READY[Timbre::ALL.iter().position(|x| *x == t)?][i];
+    let pcm = ready.get_or_init(|| bank::floats(bank::unsqueeze(&bank::BYTES[z.at..], z.n)).into()).clone();
+    Some(Take { pcm, rate: bank::BANK.rate as f64, root: hz(z.root as f64), gain: z.gain * 2.4, turn: z.turn })
 }
 /// The hands on the machine. It only writes commands, each with its time.
 pub struct Rack {
@@ -62,6 +91,11 @@ pub struct Rack {
     yours: bool,
     beat: i64,
     samples: HashMap<String, Arc<[f32]>>,
+    heads: [Option<Head>; 2],
+    /// Discs under a hand.
+    gripped: [bool; 2],
+    /// The sound of what turns, so the one who plays never has to free it.
+    discs: HashMap<String, Arc<Sound>>,
 }
 impl Rack {
     pub fn new(patch: Arc<Patch>, now: f64, offline: bool) -> Self {
@@ -87,6 +121,9 @@ impl Rack {
             yours: false,
             beat: 0,
             samples: HashMap::new(),
+            heads: [None, None],
+            gripped: [false; 2],
+            discs: HashMap::new(),
         };
         r.settle(patch, now, true);
         r
@@ -112,6 +149,20 @@ impl Rack {
         set(Knob::Echo, m.echo * 0.009);
         set(Knob::Room, p.room * 0.018);
         set(Knob::Master, p.volume * 0.011);
+        if let Some(d) = &p.decks {
+            for (i, gain) in d.gains().into_iter().enumerate() {
+                let (high, low) = d.sides[i].filters();
+                set(Knob::DiscGain(i), gain);
+                set(Knob::DiscEcho(i), d.sides[i].echo / 100.);
+                set(Knob::DiscHigh(i), high);
+                set(Knob::DiscLow(i), low)
+            }
+        } else if initial {
+            for i in 0..2 {
+                set(Knob::DiscHigh(i), 18000.);
+                set(Knob::DiscLow(i), 20.)
+            }
+        }
         let g = p.roots();
         for i in 0..5 {
             set(Knob::Pan(i), g.tracks[i].pan / 100.);
@@ -126,6 +177,9 @@ impl Rack {
                 self.say(at, What::Wave(id, p.wave[id]))
             }
         }
+        for d in p.decks.iter().flat_map(|d| &d.sides).filter_map(|s| s.clip.as_ref()) {
+            self.press(d);
+        }
         if let Some(kit) = &p.kit {
             for clip in kit.rows.iter().filter_map(|r| r.clip.as_ref()) {
                 if !self.samples.contains_key(&clip.hash) {
@@ -133,6 +187,113 @@ impl Rack {
                     self.samples.insert(clip.hash.clone(), pcm.into());
                 }
             }
+        }
+    }
+    fn press(&mut self, d: &Disc) -> Option<Arc<Sound>> {
+        if let Some(s) = self.discs.get(&d.hash) {
+            return Some(s.clone());
+        }
+        let s = pressed(d)?;
+        self.discs.insert(d.hash.clone(), s.clone());
+        Some(s)
+    }
+    fn lay(&mut self, i: usize, d: &Disc, pos: f64, pace: f64, at: f64) {
+        let Some(sound) = self.press(d) else { return };
+        let turn = Turn::Lay { sound, from: d.from, to: d.to, pos, pace, once: false };
+        self.say(at, What::Disc(i, turn));
+        self.heads[i] = Some(Head { disc: d.clone(), at, pos, pace })
+    }
+    fn lift(&mut self, i: usize, at: f64, brake: bool) {
+        if self.heads[i].take().is_some() {
+            self.say(at, What::Disc(i, Turn::Lift { brake }))
+        }
+    }
+    /// The turntables, one sixteenth: each disc in its place.
+    fn spin(&mut self, tick: i64, at: f64) {
+        let p = self.patch.clone();
+        for i in 0..2 {
+            if self.gripped[i] {
+                continue;
+            }
+            let side = p.decks.as_ref().map(|d| &d.sides[i]).filter(|s| s.on);
+            let Some((s, d)) = side.and_then(|s| Some((s, s.clip.as_ref()?))) else {
+                self.lift(i, at, true);
+                continue;
+            };
+            let pace = s.pace(p.bpm);
+            let Some(head) = self.heads[i].as_ref().filter(|h| h.disc.same(d)) else {
+                // It comes in on the beat. In place of another, at once.
+                if self.heads[i].is_some() || tick % 4 == 0 {
+                    self.lift(i, at, false);
+                    self.lay(i, d, if s.sync { d.place(tick) } else { d.from }, pace, at)
+                }
+                continue;
+            };
+            let now = head.place(at);
+            let goal = if s.sync { d.place(tick) } else { now };
+            let gap = (now - goal).abs();
+            if gap.min(d.to - d.from - gap) > 0.006 * pace {
+                self.lift(i, at, false);
+                self.lay(i, d, goal, pace, at)
+            } else {
+                if pace != head.pace {
+                    self.say(at, What::Disc(i, Turn::Pace(pace)))
+                }
+                let head = self.heads[i].as_mut().expect("it turns");
+                (head.at, head.pos, head.pace) = (at, goal, pace)
+            }
+        }
+    }
+    /// A hand on the disc. It moves the sound itself, and when it lets go the
+    /// disc goes back to its place in the music.
+    pub fn grab(&mut self, i: usize, now: f64) {
+        let Some(d) = self.patch.decks.as_ref().and_then(|d| d.sides[i].clip.clone()) else { return };
+        self.gripped[i] = true;
+        self.say(now, What::Disc(i, Turn::Clear));
+        let pos = self.heads[i].as_ref().filter(|h| h.disc.same(&d)).map_or(d.from, |h| h.place(now));
+        self.lift(i, now, false);
+        self.lay(i, &d, pos, 0., now)
+    }
+    /// It moved this many seconds of the disc in `dt`.
+    pub fn drag(&mut self, i: usize, seconds: f64, dt: f64, now: f64) {
+        if !self.gripped[i] {
+            return;
+        }
+        let Some(h) = &mut self.heads[i] else { return };
+        // The hand says where it is. The sound only follows it.
+        h.pos = around(&h.disc, h.pos + seconds);
+        h.at = now;
+        self.say(now, What::Disc(i, Turn::Spin((seconds / dt.max(0.004)).clamp(-6., 6.))))
+    }
+    pub fn free(&mut self, i: usize, turning: bool, now: f64) {
+        if !std::mem::take(&mut self.gripped[i]) {
+            return;
+        }
+        let p = self.patch.clone();
+        let side = p.decks.as_ref().map(|d| &d.sides[i]).filter(|s| s.on && turning);
+        let pos = self.heads[i].as_ref().map(|h| h.pos);
+        // In time, it goes on where it is until the next step takes it to its
+        // place. Out of time, it stays under the hand.
+        match side.and_then(|s| Some((s, s.clip.as_ref()?, pos?))) {
+            Some((s, d, pos)) => {
+                self.lift(i, now, false);
+                self.lay(i, d, pos, s.pace(p.bpm), now)
+            }
+            None => self.lift(i, now, false),
+        }
+    }
+    /// Seconds into the disc, or nothing while it is still.
+    pub fn turning(&self, i: usize, now: f64) -> Option<f64> {
+        self.heads[i].as_ref().map(|h| h.place(now))
+    }
+    /// Try a disc by ear before it goes on a side, or stop trying.
+    pub fn hear(&mut self, d: Option<&Disc>, now: f64) {
+        self.say(now, What::Disc(2, Turn::Lift { brake: false }));
+        if let Some(d) = d
+            && let Some(sound) = self.press(d)
+        {
+            let turn = Turn::Lay { sound, from: d.from, to: d.to, pos: d.from, pace: 1., once: true };
+            self.say(now, What::Disc(2, turn))
         }
     }
     /// A finger on the flower. None lets the written path go on.
@@ -203,6 +364,7 @@ impl Rack {
                 release: release_time(&p, id),
                 end: len.map(|l| at + l.max(0.003)),
                 hand: self.yours,
+                take: take(p.timbre(id), n),
             };
             self.say(at, What::On(note));
         }
@@ -328,6 +490,9 @@ impl Rack {
                     self.say(at, What::Set(Knob::Detune, m.tune as f32))
                 }
             }
+        }
+        if !idle {
+            self.spin(tick, at)
         }
         self.budget.begin(at);
         for e in events {

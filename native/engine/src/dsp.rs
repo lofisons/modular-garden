@@ -75,6 +75,9 @@ impl Biquad {
         self.z[1] = self.b[2] * x - self.a[1] * y;
         y
     }
+    pub fn still(&self) -> bool {
+        self.z.iter().all(|z| z.abs() < 1e-7)
+    }
     pub fn clear(&mut self) {
         self.z = [0.; 2]
     }
