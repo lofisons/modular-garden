@@ -34,7 +34,7 @@ export function speak(next: Language, keep = true) {
   }
 }
 /** ?lang=en in the link, then the last choice, then the browser. The
-    laboratory brings no dictionary, so it stays in Spanish. */
+    laboratory adds what its agents say (lab/english.ts). */
 export function greet(dictionary: Record<string, string>) {
   words = dictionary;
   const known = (s: string | null | undefined): s is Language =>

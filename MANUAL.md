@@ -2,7 +2,7 @@
 
 Empieza con **Sesión → Café al sol → Tocar canción**. Si prefieres tocar desde cero, abre **Bloom en vivo** y mantén **E + 1**. Pulsa **?** para abrir el manual. **Ir a** deja el ejercicio junto a los controles. Avanza con las flechas a tu ritmo.
 
-[Manual ilustrado en PDF](docs/Manual-Modular-Garden.pdf) · [Volver al proyecto](README.md)
+[Manual ilustrado en PDF](docs/Manual-Modular-Garden.pdf) · [Volver al proyecto](README.md) · [English](MANUAL.en.md)
 
 ## Encuentra un ejercicio
 
@@ -13,13 +13,14 @@ Empieza con **Sesión → Café al sol → Tocar canción**. Si prefieres tocar 
 - [05 · Cuatro acordes](#harmony)
 - [06 · Pistas y piano roll](#roll)
 - [07 · Un ritmo con aire](#drums)
-- [08 · Dale forma al sonido](#sound)
-- [09 · Deja crecer una idea](#growth)
-- [10 · Dibuja un movimiento](#motion)
-- [11 · De semilla a canción](#session)
-- [12 · Rescata lo que sonó](#harvest)
-- [13 · Conecta tus manos](#midi)
-- [14 · Tu jardín en pantalla](#watch)
+- [08 · Pon un disco](#plates)
+- [09 · Dale forma al sonido](#sound)
+- [10 · Deja crecer una idea](#growth)
+- [11 · Dibuja un movimiento](#motion)
+- [12 · De semilla a canción](#session)
+- [13 · Rescata lo que sonó](#harvest)
+- [14 · Conecta tus manos](#midi)
+- [15 · Tu jardín en pantalla](#watch)
 
 <a id="start"></a>
 
@@ -203,9 +204,35 @@ Elige un pad, pulsa **Cargar audio** y ajusta los extremos. Se toman los primero
 
 > Si falta el ritmo, revisa Drums en Jardín. Usa Grow, sube su nivel y apaga M y cualquier solo de otra pista.
 
+<a id="plates"></a>
+
+## 08 · Pon un disco
+
+*Platos* · Dos platos giran a tiempo con el jardín. Pon un loop de la casa o cualquier audio tuyo, mézclalos con el crossfader y tócalos con la mano.
+
+**La caja**
+
+Elige un audio y pulsa **Al plato A** o **Al plato B**. **Cargar audio** trae los tuyos, hasta noventa segundos cada uno. Se quedan en la caja de este equipo y también viajan en tu semilla.
+
+**Los platos**
+
+**A tiempo** ajusta la velocidad al tempo y entra en el pulso. Sin él, **Velocidad** queda libre y cambia el tono. Gira el disco con la mano para scratchear. **Filtro** a la izquierda quita agudos y a la derecha quita graves.
+
+**El editor**
+
+Arrastra los extremos para marcar lo que gira. **Pulsos** dice cuánto dura esa parte y de ahí sale su tempo. **Cortar en 8 pads** la reparte en Ritmo para tocarla con los dedos.
+
+### Pruébalo
+
+1. Pon **Tostador** en el plato A y **Cafetera** en el B. Lanza los dos y mueve el crossfader de un lado al otro.
+2. En B lleva **Filtro** a la derecha hasta quitarle los graves. Suelta A, gira su disco hacia atrás y déjalo seguir.
+3. Marca un compás en el editor, pulsa **Cortar en 8 pads** y escribe un ritmo nuevo con esos cortes.
+
+> Si un audio tuyo no cae a tiempo, corrige **Pulsos** o prueba ½ y ×2. Si el nombre del archivo dice su tempo, como **batería 90bpm**, se usa ese.
+
 <a id="sound"></a>
 
-## 08 · Dale forma al sonido
+## 09 · Dale forma al sonido
 
 *Panel de sonido* · Cambia el timbre y luego decide por dónde viaja cada voz. Arrastra una perilla hacia arriba o abajo para ajustarla.
 
@@ -231,7 +258,7 @@ VCO A es Lead, VCO B es Pad, SUB es Bajo y BEAT es Drums. Elige fuente y destino
 
 <a id="growth"></a>
 
-## 09 · Deja crecer una idea
+## 10 · Deja crecer una idea
 
 *Cultivo* · Una semilla numérica permite repetir las mismas decisiones musicales si mantienes los demás ajustes. La vista de cuatro compases anticipa las notas.
 
@@ -257,7 +284,7 @@ Pon una pista en **Fijo** para limitar sus variaciones. El modo **Grow** se elig
 
 <a id="motion"></a>
 
-## 10 · Dibuja un movimiento
+## 11 · Dibuja un movimiento
 
 *Cultivo* · Con la modulación, una cosa mueve otra. Con el trazo X/Y puedes grabar ese movimiento tú mismo.
 
@@ -283,7 +310,7 @@ El cuadro mueve el filtro a derecha e izquierda y el eco arriba y abajo. El cent
 
 <a id="session"></a>
 
-## 11 · De semilla a canción
+## 12 · De semilla a canción
 
 *Sesión* · Una semilla .garden reúne tu instrumento, las notas, el ritmo, los cables, las muestras y las escenas. Una escena es una foto musical de ese momento.
 
@@ -309,7 +336,7 @@ Con el reloj parado, **Recuperar** trae una escena al panel. Con el reloj andand
 
 <a id="harvest"></a>
 
-## 12 · Rescata lo que sonó
+## 13 · Rescata lo que sonó
 
 *Sesión* · Aunque hayas olvidado grabar, Cosecha guarda en memoria un tramo reciente del máster y las notas tocadas mientras el instrumento está abierto.
 
@@ -335,7 +362,7 @@ Elige patrón o canción. **Mezcla WAV** da el estéreo. **Pico WAV a −1 dB** 
 
 <a id="midi"></a>
 
-## 13 · Conecta tus manos
+## 14 · Conecta tus manos
 
 *Bloom en vivo* · Puedes usar un controlador que envíe notas o mensajes MIDI CC. El teclado de tu computadora y los controles en pantalla también funcionan por sí solos.
 
@@ -361,7 +388,7 @@ El pedal CC64 sostiene. En Bloom puedes asignar modificadores y Hold. En Jardín
 
 <a id="watch"></a>
 
-## 14 · Tu jardín en pantalla
+## 15 · Tu jardín en pantalla
 
 *Invernadero* · Invernadero convierte tu sesión en una ilustración en vivo. La aguja recorre la pieza, las teclas muestran lo que suena en su registro y el osciloscopio escucha el máster.
 
@@ -389,4 +416,4 @@ Usa **Pantalla completa**. Pulsa la ilustración para mostrar u ocultar la barra
 
 Toca la pantalla para activar el audio. Revisa el volumen del dispositivo y el Máster. Si falta una sola pista, mira su nivel, M, S, el modo y su cable. Si las letras no disparan notas, sal de los campos de texto y selectores. Elige una pista y vuelve a tocar. Guarda una copia .garden antes de cambiar de equipo o borrar datos del navegador.
 
-lofisons · Modular Garden web 0.10.0
+lofisons · Modular Garden web 0.11.0

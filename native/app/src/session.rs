@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! The garden while it is open: the book, its clock, the memory and whoever
 //! holds the decks. The window and the agents ask for the same things here.
+use crate::tongue::own;
 use crate::{
     audio::Audio,
     export::{self, Output},
@@ -419,7 +420,7 @@ impl Session {
                     self.queued = -1;
                     self.scene = -1;
                     self.edit(|b| b.patch = s.patch.clone());
-                    self.say(format!("Escena · {}", s.title))
+                    self.say(format!("Escena · {}", own(&s.title)))
                 }
                 Event::Done => {
                     self.stop();
@@ -576,7 +577,7 @@ impl Session {
         let untouched = *before == Book::default() || examples::examples().contains(&before);
         let kept = *before == book || untouched || self.library.put(&before, Some(PREVIOUS)).is_ok();
         self.remember();
-        let title = book.title.clone();
+        let title = own(&book.title);
         self.bars = length_of(&book.patch);
         self.commit(book);
         self.epoch += 1;
@@ -623,7 +624,7 @@ impl Session {
             self.version += 1
         } else {
             self.edit(|b| b.patch = scene.patch.clone());
-            self.say(format!("Escena · {}", scene.title))
+            self.say(format!("Escena · {}", own(&scene.title)))
         }
     }
 

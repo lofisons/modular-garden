@@ -14,6 +14,7 @@ use crate::{
     stage::{LAYOUTS, Look, SCENES, Scene},
 };
 use garden_core::project::title_of;
+use crate::tongue::Told;
 use rune::{Color, Drag, El, FileDialogOptions, Pixels, PixelsWrap, TextEdit, Tx, el, row};
 use silk::Palette;
 use silk_film::{
@@ -313,7 +314,7 @@ pub fn view(s: &Studio, w: f32, h: f32, k: Kit, still: bool) -> El {
         .size(w, high)
         .key("screen")
         .role("button")
-        .label(format!("El jardín, dibujado para el público · {name}"))
+        .named(format!("El jardín, dibujado para el público · {name}"))
         .on_press(|s: &mut Studio, tx: &mut Tx| {
             tx.instant();
             s.air.as_mut().unwrap().bare ^= true
@@ -363,12 +364,12 @@ fn bar(s: &Studio, a: &Air, k: Kit, w: f32) -> El {
     line = if clip.is_none() && busy && !s.g.filming.starts_with("Terminando") {
         line.child(k.push("air-cancel", "", "Cancelar vídeo", Face::Plain, false, |s, _| film::cancel(&s.shared)))
     } else {
-        line.child(k.push("air-film", "", &whole, Face::Plain, busy, song).help("Se hace aparte, sin tener que tocarla. Puedes seguir trabajando."))
+        line.child(k.push("air-film", "", &whole, Face::Plain, busy, song).hint("Se hace aparte, sin tener que tocarla. Puedes seguir trabajando."))
     };
     line = line.child(k.push("air-full", "", "F11", Face::Quiet, false, |s, tx| {
         s.air.as_mut().unwrap().bare = true;
         tx.toggle_full_screen()
-    }).label("Pantalla completa").help("Pantalla completa · F11"));
+    }).named("Pantalla completa").hint("Pantalla completa · F11"));
     let word = if let Some(c) = clip {
         let t = c.seconds() as i64;
         format!("● Grabando {}:{:02} · el máster y la imagen, sin controles", t / 60, t % 60)
@@ -402,7 +403,7 @@ fn card(s: &Studio, k: Kit, p: &'static Palette, [x, y, w]: [f32; 3]) -> El {
 /// The accents of the palette that is on, as ink in its colour.
 fn accents(s: &Studio, k: Kit) -> El {
     let c = &s.g.colours;
-    let mut e = row().h(30.).gap(6.).items_center().role("radiogroup").label("Acento").child(words("Acento", 12.5, 480., k.muted));
+    let mut e = row().h(30.).gap(6.).items_center().role("radiogroup").named("Acento").child(words("Acento", 12.5, 480., k.muted));
     for (id, name) in c.accents() {
         let on = c.accent == id;
         let dot = k
@@ -437,18 +438,18 @@ fn shelf(s: &Studio, a: &Air, k: Kit, w: f32) -> (El, f32) {
     let feast = c.print().feast;
     let head = line()
         .child(set(scenes))
-        .child(k.push("air-camera", "", "Cámara", lit(s.sight.camera && !feast), feast, |s, _| s.sight.camera ^= true).help("Se acerca a lo que suena. Sin ella se ve siempre la hoja entera."))
+        .child(k.push("air-camera", "", "Cámara", lit(s.sight.camera && !feast), feast, |s, _| s.sight.camera ^= true).hint("Se acerca a lo que suena. Sin ella se ve siempre la hoja entera."))
         .child(k.push("air-paper", "", "Papel", lit(c.paper), false, |s, _| {
             dye(s, |c| c.paper ^= true);
             s.keep()
-        }).help("El grano del papel"))
+        }).hint("El grano del papel"))
         .child(el().grow(1.))
         .child(accents(s, k));
     let second = line()
         .child(set(vec![k.pick("prints-light", "Claras", !a.dark, light(false)), k.pick("prints-dark", "Oscuras", a.dark, light(true))]))
         .child(el().grow(1.))
         .child(k.push("mix", "", if c.mix == MINE { "Mezclar la tuya" } else { "Tu mezcla" }, lit(mine), false, |s, _| paint(s, OWN)));
-    let mut b = k.plane(el().size(w, h), Plane::Floating, 0.).role("radiogroup").label("Paletas de Silk").child(head.absolute(14., 11.)).child(second.absolute(14., 53.));
+    let mut b = k.plane(el().size(w, h), Plane::Floating, 0.).role("radiogroup").named("Paletas de Silk").child(head.absolute(14., 11.)).child(second.absolute(14., 53.));
     for (i, p) in cards.into_iter().enumerate() {
         let (x, y) = ((i % across as usize) as f32, (i / across as usize) as f32);
         b = b.child(card(s, k, p, [14. + x * (wide + 8.), TOP + y * 54., wide]))
@@ -488,7 +489,7 @@ fn table_of(s: &Studio, a: &Air, k: Kit) -> El {
         .clip_rounded(8.)
         .key("mix-plane")
         .role("slider")
-        .label(format!("Saturación {} % · Brillo {} %", (sat * 100.).round(), (val * 100.).round()))
+        .named(format!("Saturación {} % · Brillo {} %", (sat * 100.).round(), (val * 100.).round()))
         .on_drag(move |s: &mut Studio, d: &mut Drag, tx: &mut Tx| {
             tx.instant();
             let at = [(d.x / d.w).clamp(0., 1.), 1. - (d.y / d.h).clamp(0., 1.)];
@@ -500,7 +501,7 @@ fn table_of(s: &Studio, a: &Air, k: Kit) -> El {
         .clip_rounded(9.)
         .key("mix-hue")
         .role("slider")
-        .label(format!("Tono {}°", (hue * 360.).round()))
+        .named(format!("Tono {}°", (hue * 360.).round()))
         .on_drag(move |s: &mut Studio, d: &mut Drag, tx: &mut Tx| {
             tx.instant();
             let at = (d.x / d.w).clamp(0., 0.999);

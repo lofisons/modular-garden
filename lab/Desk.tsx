@@ -1,3 +1,5 @@
+import { tr } from "../src/language";
+import { told } from "./english";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { Key } from "../src/components/silk/react";
 import { examples, seedByName } from "../src/examples";
@@ -146,35 +148,37 @@ export function Desk({ garden }: { garden: GardenSession }) {
   const { onAir, queue, open } = deck;
   const bar = deck.bar();
   return (
-    <section className="agents" aria-label="Agentes">
+    <section className="agents" aria-label={tr("Agentes")}>
       <div className="agents-line">
         <span className="agents-lamp" data-on={(open && !!onAir) || undefined} />
         <b className="agents-who">
           {!open
-            ? "El jardín es tuyo"
+            ? tr("El jardín es tuyo")
             : onAir
               ? onAir.dj
-              : "Nadie en los platos"}
+              : tr("Nadie en los platos")}
         </b>
         {queue.length > 0 && (
-          <span>En la fila · {queue.map((q) => q.dj).join(", ")}</span>
+          <span>
+            {tr("En la fila")} · {queue.map((q) => q.dj).join(", ")}
+          </span>
         )}
         <span className="agents-push" />
         {onAir && open && (
-          <Key onClick={() => deck.dismiss()}>Bajar de los platos</Key>
+          <Key onClick={() => deck.dismiss()}>{tr("Bajar de los platos")}</Key>
         )}
         <Key pressed={!open} onClick={() => deck.lend(!open)}>
-          {open ? "Tomar el control" : "Devolver a los agentes"}
+          {open ? tr("Tomar el control") : tr("Devolver a los agentes")}
         </Key>
         <Key voice="primary" onClick={() => show(true)}>
-          Al aire
+          {tr("Al aire")}
         </Key>
       </div>
       <div className="agents-line">
         {line.state === "open" ? (
           <>
             <span>
-              Puerta MCP <code>{line.url}</code>
+              {tr("Puerta MCP")} <code>{line.url}</code>
             </span>
             <Key
               size="compact"
@@ -185,35 +189,35 @@ export function Desk({ garden }: { garden: GardenSession }) {
                 })
               }
             >
-              {copied ? "Copiado" : "Copiar"}
+              {copied ? tr("Copiado") : tr("Copiar")}
             </Key>
           </>
         ) : replaced ? (
           <>
-            <span role="status">Los agentes tocan en otra ventana.</span>
+            <span role="status">{tr("Los agentes tocan en otra ventana.")}</span>
             <Key size="compact" onClick={() => phone.current?.take()}>
-              Usar esta
+              {tr("Usar esta")}
             </Key>
           </>
         ) : (
-          <span role="status">Buscando la puerta de los agentes.</span>
+          <span role="status">{tr("Buscando la puerta de los agentes.")}</span>
         )}
       </div>
       {(deck.plans.length > 0 || deck.log.length > 0) && (
         <div className="agents-lists">
-          <ol aria-label="Lo que viene">
+          <ol aria-label={tr("Lo que viene")}>
             {deck.plans.slice(0, 4).map((p) => (
               <li key={p.id}>
                 <b>{String(p.bar + 1).padStart(3, "0")}</b>
                 <span>
                   {p.actions.map((a) => a.op).join(" · ")}
-                  {garden.running && ` · en ${p.bar - bar} comp.`}
+                  {garden.running && " · " + told(`en ${p.bar - bar} comp.`)}
                 </span>
               </li>
             ))}
-            {!deck.plans.length && <li>Sin cambios en espera</li>}
+            {!deck.plans.length && <li>{tr("Sin cambios en espera")}</li>}
           </ol>
-          <ol aria-label="Lo que pasó">
+          <ol aria-label={tr("Lo que pasó")}>
             {deck.log
               .slice(-4)
               .reverse()
@@ -221,8 +225,7 @@ export function Desk({ garden }: { garden: GardenSession }) {
                 <li key={e.at + "-" + i} data-failed={e.failed || undefined}>
                   <b>{String(e.bar + 1).padStart(3, "0")}</b>
                   <span>
-                    {e.dj} · {e.failed && "no se hizo · "}
-                    {e.say}
+                    {e.dj} · {told((e.failed ? "no se hizo · " : "") + e.say)}
                   </span>
                 </li>
               ))}

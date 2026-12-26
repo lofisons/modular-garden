@@ -1,3 +1,5 @@
+import { tr } from "../src/language";
+import { told } from "./english";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { layouts, machines, Room, type Machine, type RoomState } from "../src/stage";
 import { stored } from "../src/palettes";
@@ -22,7 +24,7 @@ class Reader {
         // Orders that land together share a line.
         this.line = {
           ...next,
-          say: [...new Set(same.map((e) => e.say))].join("  /  "),
+          say: [...new Set(same.map((e) => told(e.say)))].join("  /  "),
         };
         this.seen = next.at;
         this.began = now;
@@ -145,7 +147,7 @@ export function Air({
     <dialog
       ref={dialog}
       className="onAir"
-      aria-label="Al aire"
+      aria-label={tr("Al aire")}
       style={{ backgroundColor: print.inks.ground }}
       onCancel={(e) => {
         e.preventDefault();
@@ -162,10 +164,10 @@ export function Air({
         ref={surface}
         width={w}
         height={h}
-        aria-label="El jardín al aire, dibujado en Silk"
+        aria-label={tr("El jardín al aire, dibujado en Silk")}
       />
       {garden.paused && (
-        <p role="alert">Haz clic para dejar salir el sonido.</p>
+        <p role="alert">{tr("Haz clic para dejar salir el sonido.")}</p>
       )}
     </dialog>
   );

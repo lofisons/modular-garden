@@ -49,7 +49,6 @@ def notices(system: str, to: Path) -> None:
     to.mkdir(parents=True)
     shutil.copy(NATIVE / "app/LICENSE", to / "GPL-3.0.txt")
     shutil.copy(REPO / "LICENSE", to / "Modular Garden MIT.txt")
-    shutil.copy(REPO / "vendor/LICENSE-kinu.txt", to / "Kinu.txt")
     shutil.copy(NATIVE / "app/silk-film/LICENSE", to / "Silk.txt")
     shutil.copy(NATIVE / "app/silk/LICENSE-opencode.txt", to / "Silk palettes.txt")
     for f in sorted((NATIVE / "app/assets").glob("*-LICENSE.txt")):
@@ -141,7 +140,8 @@ def linux(exe: Path, out: Path) -> list[Path]:
     (entries / f"{ID}.desktop").write_text(f"""[Desktop Entry]
 Type=Application
 Name={NAME}
-Comment=Sintetizador y jardín de música
+Comment=A synthesizer and a garden of music
+Comment[es]=Sintetizador y jardín de música
 Exec=/opt/modular-garden/modular-garden
 Icon={ID}
 Categories=AudioVideo;Audio;Music;
@@ -158,7 +158,9 @@ Priority: optional
 Depends: {needs(exe)}
 Recommends: mesa-vulkan-drivers, xdg-desktop-portal
 Description: {NAME}
- Sintetizador y jardín de música de lofisons.
+ A synthesizer and a garden of music, by lofisons.
+ .
+ Sintetizador y jardín de música, de lofisons.
 """)
     deb = out / f"Modular-Garden-{VERSION}-amd64.deb"
     run("dpkg-deb", "--root-owner-group", "-Zxz", "-b", root, deb)

@@ -2,6 +2,7 @@
 //! What an audience sees: Silk's instruments, played by the garden. The score
 //! is known before it sounds, so a note can leave the disc and get to its key
 //! on time. What a hand plays is added as it is heard. It is `src/stage.ts`.
+use crate::tongue::tr;
 use crate::{
     app::settle,
     export,
@@ -135,7 +136,7 @@ impl Ear {
         let mut m = Moment {
             t,
             title: Some(g.book.title.trim()).filter(|t| !t.is_empty()).unwrap_or("Modular Garden").into(),
-            section: if song { scenes[g.scene as usize].title.clone() } else { "En vivo".into() },
+            section: if song { scenes[g.scene as usize].title.clone() } else { tr("En vivo") },
             place,
             turns: [
                 ("cutoff", (cutoff / 100.).ln() / 100f64.ln()),
@@ -278,7 +279,7 @@ impl Room {
             still: look.still,
             paper,
             disc: Label { words: "モジュラーガーデン".into(), ..Default::default() },
-            count: m.count.clone().unwrap_or_else(|| if feast { "Felices fiestas".into() } else { String::new() }),
+            count: m.count.clone().unwrap_or_else(|| if feast { tr("Felices fiestas") } else { String::new() }),
             ..Sheet::new(inks, Machine::Garden)
         };
         let (s, film) = (look.layout.sheet(), &self.film);

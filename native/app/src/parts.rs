@@ -2,10 +2,8 @@
 //! The instrument's modules and moving parts, as Silk draws them, and its one
 //! way to choose from a list.
 use crate::{app::*, controls::{self, Range}, kit::*};
-use rune::{
-    Align, Color, Cursor, El, Tx, Key, KeyEvent, ScrollSpec, Side,
-    TextStyle, col, el, row, text,
-};
+use crate::tongue::{Told, text, tr};
+use rune::{Align, Color, Cursor, El, Tx, Key, KeyEvent, ScrollSpec, Side, TextStyle, col, el, row};
 use silk::Silk;
 use std::rc::Rc;
 
@@ -63,9 +61,14 @@ pub struct Menu {
 impl Menu {
     pub fn new(
         key: impl Into<String>,
-        items: Vec<Item>,
+        mut items: Vec<Item>,
         act: impl Fn(&mut Studio, &mut Tx, usize) + 'static,
     ) -> Self {
+        // Whoever types looks for the words that are on the list.
+        for i in &mut items {
+            i.name = tr(&*i.name);
+            i.note = tr(&*i.note)
+        }
         let pick = items
             .iter()
             .position(|i| i.on && !i.off)
@@ -185,7 +188,7 @@ pub fn menu(s: &Studio, k: Kit) -> Option<El> {
         let mut line = row()
             .key(format!("menu-{i}"))
             .role("menuitemradio")
-            .label(item.name.clone())
+            .named(item.name.clone())
             .checked(item.on)
             .h(30.)
             .w_full()
@@ -251,7 +254,7 @@ pub fn menu(s: &Studio, k: Kit) -> Option<El> {
         .plane(el().w(wide).h(tall.min(most)), Plane::Floating, 0.)
         .key("menu")
         .role("menu")
-        .label("Opciones")
+        .named("Opciones")
 
         .child(
             col()
@@ -345,9 +348,9 @@ impl Kit {
         act: impl Fn(&mut Studio, &mut Tx) + 'static,
     ) -> El {
         let name = name.into();
-        let e = self.tap(key, name.clone(), [x, y, w, w], act).help(name).role("switch").checked(on);
+        let e = self.tap(key, name.clone(), [x, y, w, w], act).hint(name).role("switch").checked(on);
         let e = if on { e.fill(light).border(2., light).center() } else { self.face(e, self.raised) };
-        e.child(text(caption.to_owned()).font(Silk::mono(11., 600.)).color(if on { self.over(light) } else { self.ink }))
+        e.child(rune::text(caption.to_owned()).font(Silk::mono(11., 600.)).color(if on { self.over(light) } else { self.ink }))
     }
     /// A module of the rack: its outline and its name.
     pub fn rack(self, r: Rect, title: &str) -> El {

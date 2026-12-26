@@ -665,7 +665,7 @@ fn free_kit(p: &mut Patch) {
     }
 }
 fn over(bars: f64) -> String {
-    if bars == 0. { String::new() } else { format!(" en {bars} compases") }
+    if bars == 0. { String::new() } else { format!(" en {bars} {}", if bars == 1. { "compás" } else { "compases" }) }
 }
 fn plate(i: usize) -> &'static str {
     ["plato A", "plato B"][i]

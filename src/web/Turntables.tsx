@@ -488,7 +488,7 @@ export function Turntables({
         },
         {
           id: "crate",
-          short: tr("Caja"),
+          short: tr("Audios"),
           title: tr("CAJA DE AUDIOS"),
           aside: (
             <>

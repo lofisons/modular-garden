@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! Values under a hand: a knob, a fader or a rail, by drag, wheel and keys.
 use crate::{app::*, kit::*};
-use rune::{Drag, El, Key, KeyEvent, Phase, TextEdit, Tx, text};
+use crate::tongue::{Told, text, tr};
+use rune::{Drag, El, Key, KeyEvent, Phase, TextEdit, Tx};
 use std::rc::Rc;
 
 /// A value, the way it goes and what turning it does.
@@ -135,7 +136,7 @@ pub fn gestures(s: &Studio, k: Kit, b: El, id: &str, title: &str, a: Range, trav
     let (turned, wheel) = (a.clone(), a.clone());
     b.key(id.to_owned())
         .role("slider")
-        .label(format!("{title} · {}", a.text()))
+        .named(format!("{title} · {}", a.text()))
         .focusable(true)
         .focus_ring(2., 1., k.ink)
         .on_key(move |s: &mut Studio, ev: &KeyEvent, tx: &mut Tx| {
@@ -218,6 +219,7 @@ pub fn dial(s: &Studio, k: Kit, id: &str, title: &str, r: Rect, a: Range, signal
     // What can go both ways is drawn from its middle.
     let from = if a.both { 0.5 } else { 0. };
     let left = (w - size) / 2.;
+    let title = &*tr(title);
     let fit = (w / (title.chars().count().max(1) as f32 * 0.67)).clamp(8.5, 10.5);
     let readout = a.text();
     let hit = gestures(s, k, area([0., 0., w, h - 18.]), id, title, a.clone(), Travel::Turn)

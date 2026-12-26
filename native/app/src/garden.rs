@@ -17,7 +17,8 @@ use garden_core::{
     roots::{Chord, Direction, Hit, Kind, NAMES, build, guide},
     score::cell_at,
 };
-use rune::{El, TextStyle, el, row, text};
+use crate::tongue::{Told, text};
+use rune::{El, TextStyle, el, row};
 use std::{collections::HashMap, time::Instant};
 
 pub struct Bloom {
@@ -383,7 +384,7 @@ fn progression(s: &Studio, k: Kit, w: f32) -> El {
             s.garden.replace = if s.garden.replace == Some(i) { None } else { Some(i) };
             s.garden.writing = false
         })
-        .label(format!("Compás {} · {}", i + 1, c.name))
+        .named(format!("Compás {} · {}", i + 1, c.name))
         .child(figure(format!("{:02}", i + 1), [9., 8., 40., 14.], 10., k.muted))
         .child(label(c.name.clone(), [9., 28., one - 20., 24.], 15., 560., k.ink));
         if now {

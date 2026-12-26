@@ -10,7 +10,8 @@ use crate::{
     session::Session,
 };
 use garden_agents::deck::{Entry, bar_of};
-use rune::{El, TextStyle, el, row, text};
+use crate::tongue::{Told, own, text};
+use rune::{El, TextStyle, el, row};
 
 /// What the window has to know of the agents' deck.
 #[derive(Clone, Default)]
@@ -48,14 +49,14 @@ pub fn view(s: &Studio, k: Kit, w: f32) -> (El, f32) {
     let d = &s.g.desk;
     let on = d.open && d.who.is_some();
     let who = match &d.who {
-        _ if !d.open => "El jardín es tuyo",
-        Some(dj) => dj,
-        None => "Nadie en los platos",
+        _ if !d.open => "El jardín es tuyo".into(),
+        Some(dj) => own(dj),
+        None => "Nadie en los platos".into(),
     };
     let lamp = el().size(9., 9.).radius(4.5).fill(if on { k.tone } else { veil(0.14) });
-    let mut line = row().size(w - 28., 48.).gap(11.).items_center().child(lamp).child(words(who.to_owned(), 14., 580., k.ink).truncate().key("who"));
+    let mut line = row().size(w - 28., 48.).gap(11.).items_center().child(lamp).child(words(who, 14., 580., k.ink).truncate().key("who"));
     if !d.queue.is_empty() {
-        line = line.child(words(format!("En la fila · {}", d.queue.join(", ")), 12.5, 440., k.muted).truncate().shrink())
+        line = line.child(words(format!("En la fila · {}", own(&d.queue.join(", "))), 12.5, 440., k.muted).truncate().shrink())
     }
     line = line.child(el().grow(1.));
     if d.working {
@@ -97,7 +98,7 @@ pub fn view(s: &Studio, k: Kit, w: f32) -> (El, f32) {
                 .child(text(format!("{:03}", bar + 1)).font(TextStyle::new(11.5, 500.).family(FIGURES)).color(k.band(0)))
                 .child(words(said, 12.5, 440., if faint { k.muted } else { k.ink }).truncate().shrink())
         };
-        let mut next = area([14., 50., half, 80.]).role("list").label("Lo que viene");
+        let mut next = area([14., 50., half, 80.]).role("list").named("Lo que viene");
         if d.plans.is_empty() {
             next = next.child(words("Sin cambios en espera", 12.5, 440., k.muted).absolute(0., 1.))
         }
@@ -105,9 +106,9 @@ pub fn view(s: &Studio, k: Kit, w: f32) -> (El, f32) {
             let when = if s.g.running { format!(" · en {} comp.", bar - d.bar) } else { String::new() };
             next = next.child(entry(*bar, format!("{ops}{when}"), false).absolute(0., 20. * i as f32))
         }
-        let mut past = area([34. + half, 50., half, 80.]).role("list").label("Lo que pasó");
+        let mut past = area([34. + half, 50., half, 80.]).role("list").named("Lo que pasó");
         for (i, e) in d.log.iter().rev().take(4).enumerate() {
-            let said = format!("{} · {}{}", e.dj, if e.failed { "no se hizo · " } else { "" }, e.say);
+            let said = format!("{} · {}{}", own(&e.dj), if e.failed { "no se hizo · " } else { "" }, e.say);
             past = past.child(entry(e.bar, said, e.failed).absolute(0., 20. * i as f32))
         }
         r = r.child(next).child(past)

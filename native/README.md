@@ -1,13 +1,15 @@
 # Modular Garden nativo
 
-La aplicación para Windows y Linux, en Rust y [Rune](https://github.com/anomalyco/rune). Sin navegador ni Node. Es privada: no entra en la web ni en las descargas públicas.
+[English](README.en.md)
+
+La aplicación para Windows y Linux, en Rust y [Rune](https://github.com/anomalyco/rune). Sin navegador ni Node. Abre además la puerta MCP con la que [tus agentes pinchan](../docs/agentes.md).
 
 | Carpeta | Qué hace | Referencia |
 | --- | --- | --- |
 | `core/` | Plan musical y formato `.garden`. | `src/score.ts`, `harmony.ts`, `rhythm.ts`, `roots.ts`, `motion.ts`, `project.ts` |
 | `engine/` | Voces, percusión, efectos y WAV. | `src/engine.ts`, `player.ts`, `exports.ts` |
 | `agents/` | Órdenes, turnos y puerta MCP en 127.0.0.1:47822. | `lab/` |
-| `app/` | La ventana en Kinu, Invernadero y los vídeos en [Silk](../docs/silk.md), audio y MIDI del sistema. | `src/desktop/`, `lab/Air.tsx`, `src/Greenhouse.tsx` |
+| `app/` | La ventana, Invernadero y los vídeos en [Silk](../docs/silk.md), audio y MIDI del sistema. | `src/web/`, `lab/Air.tsx`, `src/Greenhouse.tsx` |
 | `pack/` | Los instaladores. | |
 
 `core`, `engine` y `agents` son MIT. `app` es GPL-3.0.
@@ -19,7 +21,17 @@ cd native
 cargo run --release -p garden-app
 ```
 
-`GARDEN_PORT` cambia la puerta y `GARDEN_DATA` la carpeta de los jardines. Por defecto están en `%APPDATA%\Modular Garden` o `~/.local/share/modular-garden`. Lo que guardó la edición de Electron no aparece aquí. Descarga antes sus `.garden` y ábrelos.
+`GARDEN_PORT` cambia la puerta y `GARDEN_DATA` la carpeta de los jardines. Por defecto están en `%APPDATA%\Modular Garden` o `~/.local/share/modular-garden`. Necesita Rust, con la versión de `rust-toolchain.toml`, y en Linux `libasound2-dev`.
+
+Al pie eliges la paleta de la ventana, su acento, el grano de papel y el idioma. Se recuerdan.
+
+## Idioma
+
+La ventana se escribe en español, que es la clave de cada texto, como en la web. El inglés está en `src/english.json`, que comparte con la web, y en `native/english.json`, con lo que solo dicen la ventana y los agentes. `app/src/tongue.rs` traduce al dibujar. Una prueba recorre todas las páginas en inglés y falla si algo queda en español.
+
+## Platos y caja
+
+**Platos** gira dos discos a tiempo. La caja junta los loops de la casa y tus audios, en `caja/`, dentro de la carpeta de los jardines. Suelta archivos en la ventana o cópialos ahí. Los agentes ven los mismos nombres. Un disco viaja dentro del `.garden`.
 
 ## Invernadero
 
@@ -46,11 +58,11 @@ Las paletas **Navidad** y **Nochebuena** visten la ilustración: nieve, luces qu
 
 `MINUTES=60 cargo test -p garden-app the_music_box_lasts -- --ignored --nocapture` toca una hora en un par de minutos.
 
-Los enlaces son los de la web. Se abren allí y aquí. El manual sale de `src/lessons.json`. Lo que solo pasa en un navegador se cambia en `app/src/manual.rs`, y una prueba avisa si la lección cambió.
+Los enlaces son los de la web. Se abren allí y aquí. El manual sale de `src/lessons.json` y `src/lessons.en.json`. Lo que solo pasa en un navegador se cambia en `app/src/manual.rs` y `app/src/here.en.json`, y una prueba avisa si la lección cambió.
 
 ## Silk
 
-`app/silk/` y `app/silk-film/` son copias de lofisounds. No se editan aquí. Cambia la pieza allá, pasa sus pruebas y vuelve a copiarlas:
+`app/silk/` y `app/silk-film/` son copias de Silk. No se editan aquí. Quien mantiene Silk las vuelve a copiar:
 
 ```sh
 node ../lofisounds/silk/rune/copy.mjs native/app/silk

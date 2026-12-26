@@ -7,6 +7,7 @@ use garden_core::{
     music::{NOTES, Scale, Timbre, note},
     roots::{Arp, Chord, Kind, Mode, NAMES, guide},
 };
+use crate::tongue::Told;
 use rune::{El, el, row};
 
 const SHAPES: [(&str, Kind); 4] = [("Dim", Kind::Dim), ("Min", Kind::Min), ("Maj", Kind::Maj), ("Sus4", Kind::Sus4)];
@@ -263,7 +264,7 @@ pub fn view(s: &Studio, k: Kit, w: f32) -> (El, f32) {
     let extra = l.extra();
     let mut r = r.child(k.plane(tabs, Plane::Inset, 0.).absolute(14., 46.)).child(
         k.button("fix", if l.fleeting { "Pulsar" } else { "Fijar" }, [14. + inner - 76., 46., 76., 36.], !l.fleeting, |s, _| s.live.fleeting ^= true)
-            .help(if l.fleeting { "Los modificadores duran lo que los mantienes" } else { "Los modificadores quedan puestos" }),
+            .hint(if l.fleeting { "Los modificadores duran lo que los mantienes" } else { "Los modificadores quedan puestos" }),
     );
     let (gap, size) = (9., (inner - 27.) / 4.);
     let high = ((tall - 96. - 50. - gap) / 2.).min(size * 1.06);
@@ -290,8 +291,8 @@ pub fn view(s: &Studio, k: Kit, w: f32) -> (El, f32) {
 
     // Flora
     let live = chord.is_some();
-    let lamp = area([two - 70., 14., 60., 12.]).child(
-        row().size(60., 12.).gap(6.).items_center().child(el().size(6., 6.).radius(3.).fill(if live { k.band(3) } else { k.muted.alpha(0.4) })).child(words(if live { "En vivo" } else { "Listo" }, 11.5, 440., k.muted)),
+    let lamp = area([two - 98., 14., 84., 12.]).child(
+        row().size(84., 12.).gap(6.).items_center().child(el().size(6., 6.).radius(3.).fill(if live { k.band(3) } else { k.muted.alpha(0.4) })).child(words(if live { "En vivo" } else { "En silencio" }, 11.5, 440., k.muted)),
     );
     let screen_w = (two - 28.).min((tall - 110.) * 1.68);
     let (name, spelled) = match &chord {
@@ -362,7 +363,7 @@ pub fn view(s: &Studio, k: Kit, w: f32) -> (El, f32) {
             s.live.low = if s.live.low.is_none() { lowest } else { None };
             s.sing()
         }), lowest.is_none() && l.low.is_none()))
-        .child(k.button("click", "Click", [14., y + 88., half, 36.], s.g.metronome, |s, _| s.with(|g| g.metronome ^= true)).help("Pulso de referencia durante la reproducción"))
+        .child(k.button("click", "Click", [14., y + 88., half, 36.], s.g.metronome, |s, _| s.with(|g| g.metronome ^= true)).hint("Pulso de referencia durante la reproducción"))
         .child(dim(k.button("capture", format!("Capturar {}/16", g.chords.len()), [22. + half, y + 88., half, 36.], false, |s, _| {
             if let Some((c, low, _)) = s.chord() {
                 s.change(|p| p.roots_mut().capture(Chord { bass: low, ..c }))
@@ -388,8 +389,8 @@ pub fn view(s: &Studio, k: Kit, w: f32) -> (El, f32) {
             .child(k.cap(format!("Octava {}", l.octave + 3), [w - 148., 10., 66., 20.]))
             .child(dim(k.button("octave-down", "−", [w - 78., 7., 30., 26.], false, |s, _| s.live.octave -= 1), l.octave <= -1))
             .child(dim(k.button("octave-up", "+", [w - 44., 7., 30., 26.], false, |s, _| s.live.octave += 1), l.octave >= 2))
-            .child(wheel(k, "wheel-pitch", "Pitch", [14., 40., 48., bed - 70.], 0, s.g.wheels[0]).help("Dobla dos semitonos y vuelve solo · Z y X"))
-            .child(wheel(k, "wheel-mod", "Mod", [70., 40., 48., bed - 70.], 1, s.g.wheels[1]).help("Vibrato. Doble clic lo quita"))
+            .child(wheel(k, "wheel-pitch", "Pitch", [14., 40., 48., bed - 70.], 0, s.g.wheels[0]).hint("Dobla dos semitonos y vuelve solo · Z y X"))
+            .child(wheel(k, "wheel-mod", "Mod", [70., 40., 48., bed - 70.], 1, s.g.wheels[1]).hint("Vibrato. Doble clic lo quita"))
             .child(area([14., bed - 25., 48., 18.]).center().child(words("Pitch", 12., 470., k.muted)))
             .child(area([70., bed - 25., 48., 18.]).center().child(words("Mod", 12., 470., k.muted)))
             .child(piano(
@@ -461,7 +462,7 @@ pub fn take(s: &Studio, k: Kit, w: f32, records: bool) -> (El, f32) {
                 s.live.reset();
                 s.sing();
                 s.with(|g| g.record(grid, layer))
-            }).help("Activa la toma y pulsa Tocar para sustituir solo las notas que interpretes"))
+            }).hint("Activa la toma y pulsa Tocar para sustituir solo las notas que interpretes"))
         }
     }
     if t.is_some() {

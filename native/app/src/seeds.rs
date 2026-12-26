@@ -17,6 +17,7 @@ use garden_core::{
     project::{Book, RELEASE, SCENE_LIMIT, Scene, encode, length_of, title_of},
     roots::NAMES,
 };
+use crate::tongue::{Told, own, tr};
 use rune::{El, TextEdit, el, row};
 
 pub struct Seeds {
@@ -199,9 +200,9 @@ fn library(s: &Studio, k: Kit, w: f32) -> (El, f32) {
         .child(k.push("new-garden", "", "Nueva", Look::Plain, false, |s, _| s.open_book(Ok(Book::default()))));
     let mut second = line(w).child(words("Prueba", 13., 560., k.ink));
     for (i, b) in examples().iter().enumerate() {
-        second = second.child(k.push(&format!("example-{i}"), "", &b.title, Look::Plain, false, move |s, _| s.open_book(Ok(examples()[i].clone()))))
+        second = second.child(k.push(&format!("example-{i}"), "", &own(&b.title), Look::Plain, false, move |s, _| s.open_book(Ok(examples()[i].clone()))))
     }
-    let titles = CAROLS.iter().map(|c| c.title.clone()).collect();
+    let titles = CAROLS.iter().map(|c| own(&c.title)).collect();
     second = second.child(pick_in(k, "carol", "Villancicos", "Villancicos", "Elegir", 250., titles, off, |s, i| {
         s.open_book(Ok(carols::book(&CAROLS[i], &looks()[i % looks().len()])))
     }));
@@ -225,7 +226,7 @@ fn library(s: &Studio, k: Kit, w: f32) -> (El, f32) {
                     AGENTS => "Respaldo · ",
                     _ => "",
                 };
-                let name = if e.title.is_empty() { "Sin título" } else { &e.title };
+                let name = if e.title.is_empty() { "Sin título".to_owned() } else { own(&e.title) };
                 let id = e.id.clone();
                 body.push(
                     line(w)
@@ -254,7 +255,7 @@ fn arranger(s: &Studio, k: Kit, w: f32) -> (El, f32) {
         .child(k.push("scene-add", "add", "Guardar escena", Look::Plain, off || n >= SCENE_LIMIT, |s, _| {
             s.with(|g| {
                 g.edit(|b| {
-                    let title = format!("Escena {}", b.scenes.len() + 1);
+                    let title = tr(format!("Escena {}", b.scenes.len() + 1));
                     b.scenes.push(Scene { title, bars: length_of(&b.patch), patch: b.patch.clone(), repeats: 1 })
                 })
             })
@@ -276,9 +277,9 @@ fn arranger(s: &Studio, k: Kit, w: f32) -> (El, f32) {
         for (i, scene) in scenes.iter().enumerate() {
             let wide = room * long[i] / all;
             let e = tape(k, format!("rail-{i}"), [x, y, wide, 46.], "", now == i as i32 || s.g.queued == i as i32, now == i as i32, move |s, _| s.with(|g| g.cue(i, quantum)))
-                .label(scene.title.clone())
+                .named(own(&scene.title))
                 .child(figure((i + 1).to_string(), [8., 5., wide - 10., 14.], 10., k.muted))
-                .child(label(scene.title.clone(), [8., 21., wide - 14., 18.], 12.5, 540., k.ink));
+                .child(label(own(&scene.title), [8., 21., wide - 14., 18.], 12.5, 540., k.ink));
             body.push(if off { e.disabled(true) } else { e });
             x += wide + 5.
         }
@@ -302,7 +303,7 @@ fn arranger(s: &Studio, k: Kit, w: f32) -> (El, f32) {
         let name = scene.title.clone();
         let l = line(w)
             .child(el().size(24., 20.).child(figure(format!("{:02}", i + 1), [0., 0., 24., 20.], 12., if now == i as i32 { k.band(0) } else { k.muted })))
-            .child(dim(el().size(190., 34.).child(k.figure_box(id("name"), "", scene.title.clone(), [0., 0., 190., 34.], move |s, tx| {
+            .child(dim(el().size(190., 34.).child(k.figure_box(id("name"), "", own(&scene.title), [0., 0., 190., 34.], move |s, tx| {
                 s.field = TextEdit::new(name.clone());
                 s.modal = Modal::Scene(i);
                 tx.focus("field", false)
@@ -313,14 +314,14 @@ fn arranger(s: &Studio, k: Kit, w: f32) -> (El, f32) {
             .child(k.push(&id("cue"), "", cue, Look::Plain, off, move |s, _| s.with(|g| g.cue(i, quantum))))
             .child(k.push(&id("set"), "", "Actualizar", Look::Plain, off, move |s, _| s.with(|g| {
                 g.edit(|b| b.scenes[i].patch = b.patch.clone())
-            })).help("Sustituye el sonido guardado por la versión que estás tocando"))
-            .child(k.push(&id("up"), "", "↑", Look::Quiet, off || i == 0, shift(-1)).label(format!("Subir {}", scene.title)))
-            .child(k.push(&id("down"), "", "↓", Look::Quiet, off || i + 1 == n, shift(1)).label(format!("Bajar {}", scene.title)))
+            })).hint("Sustituye el sonido guardado por la versión que estás tocando"))
+            .child(k.push(&id("up"), "", "↑", Look::Quiet, off || i == 0, shift(-1)).named(format!("Subir {}", own(&scene.title))))
+            .child(k.push(&id("down"), "", "↓", Look::Quiet, off || i + 1 == n, shift(1)).named(format!("Bajar {}", own(&scene.title))))
             .child(k.push(&id("drop"), "close", "", Look::Quiet, off, move |s, _| s.with(|g| {
                 g.edit(|b| {
                     b.scenes.remove(i);
                 })
-            })).label(format!("Quitar {}", scene.title)));
+            })).named(format!("Quitar {}", own(&scene.title))));
         body.push(l.absolute(14., y));
         y += 42.
     }
@@ -371,8 +372,8 @@ fn harvest(s: &Studio, k: Kit, w: f32) -> (El, f32) {
         e = e.child(
             line(w)
                 .child(pick_in(k, "print-event", "Nota", "Evento de cosecha", &name(v), 210., near, false, move |s, n| s.seeds.event = from + n))
-                .child(k.push("print-down", "", "−", Look::Plain, off, shift(-1)).label("Bajar nota"))
-                .child(k.push("print-up", "", "+", Look::Plain, off, shift(1)).label("Subir nota"))
+                .child(k.push("print-down", "", "−", Look::Plain, off, shift(-1)).named("Bajar nota"))
+                .child(k.push("print-up", "", "+", Look::Plain, off, shift(1)).named("Subir nota"))
                 .child(k.push("print-drop", "", "Borrar nota", Look::Plain, off, move |s, _| {
                     s.change(|p| {
                         if let Some(t) = &mut p.print {
@@ -407,7 +408,7 @@ fn exports(s: &Studio, k: Kit, w: f32) -> (El, f32) {
     }
     let mut l = line(w).child(pick_in(k, "export-what", "", "Contenido para exportar", if song { "Canción" } else { "Patrón actual" }, 136., kinds, false, |s, i| s.seeds.song = i == 1));
     if song {
-        let names: Vec<String> = scenes.iter().enumerate().map(|(i, s)| format!("{} {}", i + 1, s.title)).collect();
+        let names: Vec<String> = scenes.iter().enumerate().map(|(i, s)| own(&format!("{} {}", i + 1, s.title))).collect();
         l = l
             .child(pick_in(k, "export-from", "Desde", "Desde", &names[first], 130., names.clone(), false, |s, i| s.seeds.first = i))
             .child(pick_in(k, "export-to", "Hasta", "Hasta", &names[last], 130., names.clone(), false, move |s, i| s.seeds.last = i.max(first)))
@@ -415,7 +416,7 @@ fn exports(s: &Studio, k: Kit, w: f32) -> (El, f32) {
         l = l.child(pick_in(k, "export-bars", "Compases", "Compases", &s.g.bars.to_string(), 66., (1..=32).map(|n| n.to_string()).collect(), false, |s, i| s.with(|g| g.bars = i as i32 + 1)))
     }
     l = l
-        .child(el().size(46., 26.).child(k.switch("loud", "Pico WAV a −1 dB", [0., 0.], d.loud, |s, _| s.seeds.loud ^= true)).help("Ajusta los dos canales de la mezcla juntos. No cambia las pistas ni la memoria."))
+        .child(el().size(46., 26.).child(k.switch("loud", "Pico WAV a −1 dB", [0., 0.], d.loud, |s, _| s.seeds.loud ^= true)).hint("Ajusta los dos canales de la mezcla juntos. No cambia las pistas ni la memoria."))
         .child(words("Pico WAV a −1 dB", 13., 450., k.muted));
     let busy = !s.g.busy.is_empty();
     let loud = d.loud;

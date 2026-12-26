@@ -16,7 +16,8 @@ use garden_core::{
     rhythm::{Clip, INSTRUMENTS},
 };
 use garden_engine::platter::pressed;
-use rune::{Color, Drag, El, LineCap, Phase, ScrollSpec, Shape, TextAnchor, TextPath, TextStyle, Tx, canvas, el, row, text};
+use crate::tongue::{Told, own, text, tr};
+use rune::{Color, Drag, El, LineCap, Phase, ScrollSpec, Shape, TextAnchor, TextPath, TextStyle, Tx, canvas, el, row};
 use std::{
     cell::RefCell,
     collections::HashMap,
@@ -284,7 +285,7 @@ fn put(g: &mut Session, i: usize, d: Disc) -> Result<String, String> {
     if g.scene >= 0 {
         return Err(LOCKED.into());
     }
-    let said = format!("{} · {:.0} BPM · Plato {}", d.name, d.bpm(), NAMES[i]);
+    let said = format!("{} · {:.0} BPM · Plato {}", own(&d.name), d.bpm(), NAMES[i]);
     g.change(|p| p.decks.get_or_insert_default().sides[i].clip = Some(d));
     Ok(said)
 }
@@ -324,7 +325,7 @@ fn plate(s: &Studio, k: Kit, i: usize, side: &Side, w: f32, h: f32) -> El {
     let said = side.clip.as_ref().map_or(String::new(), |d| format!("{:.0} BPM → {:.0} · {} pulsos", d.bpm(), d.bpm() * side.pace(bpm), d.beats));
     let x = 14. + size + 18.;
     let room = w - x - 14.;
-    let title = side.clip.as_ref().map_or("Elige uno en la caja o suelta aquí un audio.", |d| &d.name);
+    let title = side.clip.as_ref().map_or("Elige uno en la caja o suelta aquí un audio.".into(), |d| own(&d.name));
     let set = move |f: fn(&mut Side, f64)| move |s: &mut Studio, v: f64| s.set_side(i, |x| f(x, v));
     let both = |v: f32| if v == 0. { "0".to_owned() } else { format!("{v:+.0}") };
     let pace = (side.pace(bpm) * 100.).clamp(25., 200.);
@@ -347,11 +348,11 @@ fn plate(s: &Studio, k: Kit, i: usize, side: &Side, w: f32, h: f32) -> El {
         .size(room, 36.)
         .gap(9.)
         .items_center()
-        .child(k.push(&format!("spin-{i}"), "", go, if side.on { Look::Lit } else { Look::Primary }, side.clip.is_none(), move |s, _| s.spin(i)).help(format!("Tecla {}", NAMES[i])))
+        .child(k.push(&format!("spin-{i}"), "", go, if side.on { Look::Lit } else { Look::Primary }, side.clip.is_none(), move |s, _| s.spin(i)).hint(format!("Tecla {}", NAMES[i])))
         .child(k.push(&format!("sync-{i}"), "", "A tiempo", if sync { Look::Lit } else { Look::Plain }, false, move |s, _| s.set_side(i, |x| {
             x.sync = !sync;
             x.speed = pace.round()
-        })).help("Sigue el tempo y el compás del jardín"));
+        })).hint("Sigue el tempo y el compás del jardín"));
     let mut r = k
         .rack([0., 0., w, h], &name)
         .child(aside(k, w, said))
@@ -404,23 +405,23 @@ fn platter(s: &Studio, k: Kit, i: usize, disc: Option<&Disc>, r: Rect, tone: Col
     }
     // The mark that stays put, over the disc that turns.
     pen = pen.line([c, 0.015 * c], [c, 0.075 * c], 2., LineCap::Round, if on { tone } else { k.muted });
-    let title = disc.map_or("SIN DISCO".to_owned(), |d| d.name.to_uppercase().chars().take(34).collect());
+    let title = disc.map_or(tr("SIN DISCO"), |d| d.name.to_uppercase().chars().take(34).collect());
     let under = disc.map_or("モジュラーガーデン".to_owned(), |d| katakana(&d.name).chars().take(26).collect());
     let turn = if k.motion || s.plates.hand.is_some() { (at as f32 / TURN).fract() * TAU } else { 0. };
     let round = |words: String, style: TextStyle, r: f32, over: bool| {
         let mid = if over { -FRAC_PI_2 } else { FRAC_PI_2 } + turn;
         let half = if over { FRAC_PI_2 } else { -FRAC_PI_2 };
         let path = TextPath::arc([c, c], r * u, mid - half, mid + half).anchor(TextAnchor::Middle).start_offset_frac(0.5);
-        text(words).font(style).color(if disc.is_some() { k.ink } else { k.muted }).text_path(path).absolute(0., 0.).size(size, size)
+        rune::text(words).font(style).color(if disc.is_some() { k.ink } else { k.muted }).text_path(path).absolute(0., 0.).size(size, size)
     };
     let big = (72. / title.chars().count().max(1) as f32).min(5.2) * u;
     let small = (84. / (under.chars().count().max(1) as f32 * 1.15)).min(5.) * u;
     let held = s.plates.hand.is_some_and(|h| h.side == i && h.on);
-    let place = disc.map_or(String::new(), |d| format!(" · {} · {:.1} s", d.name, at - d.from));
+    let place = disc.map_or(String::new(), |d| format!(" · {} · {:.1} s", own(&d.name), at - d.from));
     let e = area(r)
         .key(format!("disc-{i}"))
         .role("img")
-        .label(format!("Disco del plato {}{place}", NAMES[i]))
+        .named(format!("Disco del plato {}{place}", NAMES[i]))
         .radius(c)
         .fill(k.screen)
         .border(2., k.edge)
@@ -505,7 +506,7 @@ fn shelf(s: &Studio, k: Kit, w: f32, h: f32) -> El {
         ];
         let about = about.into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" · ");
         let line = k
-            .pressable(row().size(inner - 16., 34.).px(6.).gap(9.).items_center(), format!("sleeve-{n}"), &*x.name)
+            .pressable(row().size(inner - 16., 34.).px(6.).gap(9.).items_center(), format!("sleeve-{n}"), own(&x.name))
             .role("option")
             .a11y_selected(on)
             .on_press(move |s: &mut Studio, tx: &mut Tx| {
@@ -517,11 +518,11 @@ fn shelf(s: &Studio, k: Kit, w: f32, h: f32) -> El {
             let same = s.plates.hearing.as_ref().is_some_and(|h| h.0 == b);
             s.hear((!same).then(|| b.clone()))
         });
-        let to = |i: usize, id: String| k.push(&format!("lay-{n}-{i}"), "", NAMES[i], Look::Quiet, busy, move |s, _| s.lay(id.clone(), i)).label(format!("Al plato {}", NAMES[i]));
+        let to = |i: usize, id: String| k.push(&format!("lay-{n}-{i}"), "", NAMES[i], Look::Quiet, busy, move |s, _| s.lay(id.clone(), i)).named(format!("Al plato {}", NAMES[i]));
         list = list.child(
-            line.child(ear.label(if hears { "Dejar de oír" } else { "Oír" }))
+            line.child(ear.named(if hears { "Dejar de oír" } else { "Oír" }))
                 .child(canvas(wave.view_box(86., 24.)).size(86., 24.))
-                .child(words(x.name.clone(), 13., 500., k.ink).truncate().shrink().grow(1.))
+                .child(words(own(&x.name), 13., 500., k.ink).truncate().shrink().grow(1.))
                 .child(text(about).font(TextStyle::new(11., 450.).family(FIGURES)).color(k.muted).truncate())
                 .child(to(0, c))
                 .child(to(1, d)),
@@ -546,7 +547,7 @@ fn shelf(s: &Studio, k: Kit, w: f32, h: f32) -> El {
         .child(words("WAV, MP3, FLAC, OGG o M4A · hasta 90 s", 12., 440., k.muted).truncate().shrink());
     k.rack([0., 0., w, h], "Caja de audios")
         .child(
-            k.glass([14., 44., inner, tall]).role("listbox").label("Caja de audios").child(
+            k.glass([14., 44., inner, tall]).role("listbox").named("Caja de audios").child(
                 el().key("crate-list").size(inner, tall).scroll(ScrollSpec::default()).scroll_edge_fade(8.).child(list),
             ),
         )
@@ -563,7 +564,7 @@ fn editor(s: &Studio, k: Kit, w: f32, h: f32, decks: &Decks) -> El {
     let i = s.plates.chosen;
     let tone = k.band(HUES[i]);
     let tabs = crate::pieces::strip(k, "edit-side", [w - 90., 7., 76., 28.], &NAMES, i, |s, i| s.plates.chosen = i);
-    let r = k.rack([0., 0., w, h], &format!("Editor · {}", decks.sides[i].clip.as_ref().map_or("sin disco", |d| &d.name))).child(tabs);
+    let r = k.rack([0., 0., w, h], &format!("Editor · {}", decks.sides[i].clip.as_ref().map_or("sin disco".into(), |d| own(&d.name)))).child(tabs);
     let Some(d) = &decks.sides[i].clip else {
         return r.child(k.story("Pon un disco en este plato para recortarlo, darle la vuelta o repartirlo en los pads.", [16., 52., w - 32., 60.], 13.5));
     };
@@ -586,8 +587,8 @@ fn editor(s: &Studio, k: Kit, w: f32, h: f32, decks: &Decks) -> El {
         .items_center()
         .child(words("Pulsos", 13., 450., k.muted))
         .child(el().size(58., 34.).child(figure))
-        .child(k.push("beats-half", "", "½", Look::Plain, d.beats % 2 == 1, |s, _| s.set_disc(|d| d.beats /= 2)).help("La mitad de pulsos"))
-        .child(k.push("beats-twice", "", "×2", Look::Plain, d.beats > 256, |s, _| s.set_disc(|d| d.beats *= 2)).help("El doble de pulsos"))
+        .child(k.push("beats-half", "", "½", Look::Plain, d.beats % 2 == 1, |s, _| s.set_disc(|d| d.beats /= 2)).hint("La mitad de pulsos"))
+        .child(k.push("beats-twice", "", "×2", Look::Plain, d.beats > 256, |s, _| s.set_disc(|d| d.beats *= 2)).hint("El doble de pulsos"))
         .child(words(format!("{:.1} BPM · {:.2} s", d.bpm(), d.to - d.from), 12.5, 440., k.muted).truncate());
     let third = row()
         .size(inner, 36.)
@@ -642,7 +643,7 @@ fn marks(s: &Studio, k: Kit, [x, y, w, h]: Rect, d: &Disc, i: usize, tone: Color
     k.glass([x, y, w, h])
         .key("disc-marks")
         .role("group")
-        .label("Marcar la parte que gira")
+        .named("Marcar la parte que gira")
         .child(page(pen, [0., 0., w, h]))
         .child(row().size(w - 16., 14.).justify_end().child(small(format!("{from:.2} – {to:.2} s"))).absolute(8., 5.))
         .on_drag(move |s: &mut Studio, g: &mut Drag, tx: &mut Tx| {

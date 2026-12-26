@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! Reads the agents' log out loud, one line at a time, as if it were being typed.
+use crate::tongue::tr;
 use crate::{library::millis, shelf::Desk};
 use garden_agents::deck::Entry;
 
@@ -46,10 +47,11 @@ impl Teller {
             && let Some(next) = log.iter().find(|e| e.at > self.seen && !e.failed)
         {
             // Orders that land together share a line.
-            let mut said: Vec<&str> = vec![];
+            let mut said: Vec<String> = vec![];
             for e in log.iter().filter(|e| e.at == next.at && !e.failed) {
-                if !said.contains(&&*e.say) {
-                    said.push(&e.say)
+                let say = tr(&*e.say);
+                if !said.contains(&say) {
+                    said.push(say)
                 }
             }
             self.line = Some(format!("{:03}  {}", next.bar + 1, said.join("  /  ")));

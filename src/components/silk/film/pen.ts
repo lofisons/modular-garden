@@ -2,6 +2,7 @@
 import { dial as shape } from "../core/caps.ts";
 import type { Part } from "../core/film.ts";
 import { nearest, type Palette } from "../core/palettes.ts";
+import { said } from "./words.ts";
 
 export type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 export type P = readonly [x: number, y: number];
@@ -34,8 +35,8 @@ export function pen(g: Ctx, inks: Inks, faces: Faces = FACES) {
   const line = (x: number, y: number, a: number, b: number, color = inks.edge, weight = 2) => { g.beginPath(); g.moveTo(x, y); g.lineTo(a, b); g.strokeStyle = color; g.lineWidth = weight; g.stroke(); };
   const round = (x: number, y: number, r: number, stroke = inks.edge, weight = 2, inside = "") => { g.beginPath(); g.arc(x, y, Math.max(0, r), 0, TAU); if (inside) { g.fillStyle = inside; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = weight; g.stroke(); } };
   const bow = (x: number, y: number, r: number, a: number, b: number, color: string, weight: number) => { g.beginPath(); g.arc(x, y, r, Math.min(a, b), Math.max(a, b)); g.strokeStyle = color; g.lineWidth = weight; g.stroke(); };
-  function word(s: string, x: number, y: number, size = 15, { align = "left", color = inks.ink, face = "read", max = 0 }: { align?: CanvasTextAlign; color?: string; face?: keyof Faces; max?: number } = {}) {
-    const set = (z: number) => { g.font = `${face === "read" ? 600 : 400} ${z}px ${faces[face]}`; };
+  function word(text: string, x: number, y: number, size = 15, { align = "left", color = inks.ink, face = "read", max = 0 }: { align?: CanvasTextAlign; color?: string; face?: keyof Faces; max?: number } = {}) {
+    const s = said(text), set = (z: number) => { g.font = `${face === "read" ? 600 : 400} ${z}px ${faces[face]}`; };
     g.textAlign = align; g.textBaseline = "alphabetic"; g.fillStyle = color; set(size);
     if (max) { const w = g.measureText(s).width; if (w > max) set(Math.max(size * 0.45, (size * max) / w)); }
     g.fillText(s, x, y);

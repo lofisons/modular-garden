@@ -4,10 +4,8 @@
 //! pigment. Things have an outline and stand on a foot: nothing is lit, nothing
 //! is rounded, and what is on is printed whole. In logical pixels.
 use crate::{app::Studio, icons};
-use rune::{
-    Align, Anim, Color, El, Tx, Family, Shadow, Shape, TextEdit, TextStyle,
-    canvas, el, text, text_input,
-};
+use crate::tongue::{Told, text, tr};
+use rune::{Align, Anim, Color, El, Tx, Family, Shadow, Shape, TextEdit, TextStyle, canvas, el, text_input};
 use silk::{FEEL, GLYPHS, Silk};
 use std::cell::Cell;
 pub type Rect = [f32; 4];
@@ -205,7 +203,7 @@ impl Kit {
     pub fn pressable(self, e: El, key: impl Into<String>, name: impl Into<String>) -> El {
         let e = e
             .key(key.into())
-            .label(name.into())
+            .named(name.into())
             .role("button")
             .focusable(true)
             .focus_ring(2., 2., self.ink)
@@ -327,7 +325,7 @@ impl Kit {
         let track = self
             .plane(area([x, y, 46., 26.]), Plane::Inset, 0.)
             .key(key.into())
-            .label(name.into())
+            .named(name.into())
             .role("switch")
             .checked(on)
             .focusable(true)
@@ -350,6 +348,7 @@ impl Kit {
             return self.glyph(glyph, SIGN, fg);
         }
         // The sign that some words start with is Silk's, not a letter.
+        let name = &*tr(name);
         let (sign, rest) = match name.split_once(' ') {
             Some(("+", rest)) => ("add", rest),
             Some(("▶", rest)) => ("play", rest),
@@ -364,7 +363,7 @@ impl Kit {
     }
     /// The word over a control.
     pub fn legend(self, v: &str, size: f32) -> El {
-        text(v.to_uppercase()).font(Silk::mono(size, 600.).tracking(size * 0.06)).color(self.muted).truncate()
+        rune::text(tr(v).to_uppercase()).font(Silk::mono(size, 600.).tracking(size * 0.06)).color(self.muted).truncate()
     }
     /// Paragraphs for a box: they wrap, and keep their reading height.
     pub fn story(self, v: impl Into<String>, [x, y, w, h]: Rect, size: f32) -> El {
@@ -403,12 +402,12 @@ impl Kit {
     ) -> El {
         let input = text_input(edit, TextStyle::new(13., 450.))
             .key(key)
-            .label(hint.to_owned())
+            .named(hint.to_owned())
             .single_line()
             .px(10.)
             .align_y(Align::Center)
             .color(self.ink)
-            .placeholder(hint.to_owned(), self.muted)
+            .placeholder(tr(hint), self.muted)
             .on_edit(get)
             .size(r[2], r[3]);
         self.plane(input, Plane::Inset, 0.)
@@ -418,8 +417,8 @@ impl Kit {
 }
 /// A word on a key. Chords keep their letters: Dm7 is not DM7.
 fn word(v: &str, size: f32, c: Color) -> El {
-    let v = if is_chord(v) { v.to_owned() } else { v.to_uppercase() };
-    text(v).font(Silk::mono(size, 600.).tracking(0.3)).color(c).truncate()
+    let v = if is_chord(v) { v.to_owned() } else { tr(v).to_uppercase() };
+    rune::text(v).font(Silk::mono(size, 600.).tracking(0.3)).color(c).truncate()
 }
 fn is_chord(v: &str) -> bool {
     let Some(rest) = v.strip_prefix(|c| ('A'..='G').contains(&c)) else { return false };

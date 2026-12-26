@@ -9,7 +9,8 @@ use crate::{
     pen::{DELA, MONO, Pen, dial},
 };
 use garden_core::music::note;
-use rune::{Align, Color, El, Key, KeyEvent, ScrollSpec, Span, TextStyle, Tx, canvas, el, row, text};
+use crate::tongue::{Told, english, text};
+use rune::{Align, Color, El, Key, KeyEvent, ScrollSpec, Span, TextStyle, Tx, canvas, el, row};
 use serde_json::Value;
 use std::sync::OnceLock;
 
@@ -65,12 +66,21 @@ pub const HERE: &[(&str, &str)] = &[
         "Los vídeos son MP4, listos para subir. Para transmitir en directo usa **Al aire** y captura la ventana con OBS.",
     ),
 ];
+/// The same for the English lessons, that tell the web as it is.
+pub const HERE_EN: &str = include_str!("here.en.json");
 pub fn lessons() -> &'static [Lesson] {
-    static ALL: OnceLock<Vec<Lesson>> = OnceLock::new();
-    ALL.get_or_init(|| {
-        let mut raw = include_str!("../../../src/lessons.json").to_owned();
-        for (from, to) in HERE {
-            raw = raw.replace(from, to)
+    static ALL: [OnceLock<Vec<Lesson>>; 2] = [const { OnceLock::new() }; 2];
+    let english = english();
+    ALL[english as usize].get_or_init(|| {
+        let mut raw = if english { include_str!("../../../src/lessons.en.json") } else { include_str!("../../../src/lessons.json") }.to_owned();
+        if english {
+            for [from, to] in serde_json::from_str::<Vec<[String; 2]>>(HERE_EN).expect("the words of the window") {
+                raw = raw.replace(&from, &to)
+            }
+        } else {
+            for (from, to) in HERE {
+                raw = raw.replace(from, to)
+            }
         }
         let all: Vec<Value> = serde_json::from_str(&raw).expect("lessons");
         let word = |v: &Value| v.as_str().unwrap_or_default().to_owned();
@@ -121,11 +131,11 @@ fn said(k: Kit, v: &str, size: f32, w: f32, c: Color) -> El {
             strong.push(Span::new(from, plain.len()).bold().color(k.ink))
         }
     }
-    text(plain).font(TextStyle::new(size, 430.).lh(size * 1.5)).color(c).spans(strong).wrap().w(w)
+    rune::text(plain).font(TextStyle::new(size, 430.).lh(size * 1.5)).color(c).spans(strong).wrap().w(w)
 }
 fn page(k: Kit, i: usize, w: f32) -> El {
     let l = &lessons()[i];
-    let title = text(l.title.clone()).font(TextStyle::new(26., 400.).family(DELA).lh(34.)).color(k.ink);
+    let title = rune::text(l.title.clone()).font(TextStyle::new(26., 400.).family(DELA).lh(34.)).color(k.ink);
     let mut e = rune::col()
         .w(w)
         .gap(14.)
@@ -155,7 +165,7 @@ pub fn view(s: &Studio, k: Kit, w: f32, h: f32) -> Option<El> {
     };
     let (bw, bh) = ((w - 60.).min(1040.), (h - 40.).min(860.));
     let side = 238.;
-    let mut list = rune::col().w(side - 20.).gap(2.).role("tablist").label("Temas del manual");
+    let mut list = rune::col().w(side - 20.).gap(2.).role("tablist").named("Temas del manual");
     for (n, l) in all.iter().enumerate() {
         let on = n == i;
         let e = k
@@ -180,16 +190,16 @@ pub fn view(s: &Studio, k: Kit, w: f32, h: f32) -> Option<El> {
         .size(bw - side - 48., 36.)
         .gap(10.)
         .items_center()
-        .child(k.push("lesson-back", "left", "", Look::Plain, i == 0, turn(-1)).label("Tema anterior"))
+        .child(k.push("lesson-back", "left", "", Look::Plain, i == 0, turn(-1)).named("Tema anterior"))
         .child(text(format!("{:02} / {}", i + 1, all.len())).font(TextStyle::new(13., 520.).family(FIGURES)).color(k.ink))
-        .child(k.push("lesson-next", "right", "", Look::Plain, i + 1 == all.len(), turn(1)).label("Tema siguiente"))
+        .child(k.push("lesson-next", "right", "", Look::Plain, i + 1 == all.len(), turn(1)).named("Tema siguiente"))
         .child(el().grow(1.))
         .child(k.push("lesson-go", "", &format!("Ir a {}", all[i].panel), Look::Primary, false, visit));
     let room = bw - side - 48.;
     let b = k
         .plane(area([(w - bw) / 2., (h - bh) / 2., bw, bh]), Plane::Floating, 0.)
         .role("dialog")
-        .label("Manual de Modular Garden")
+        .named("Manual de Modular Garden")
         .child(k.loud("Manual", [24., 18., 150., 28.], 19.))
         .child(list.absolute(14., 62.))
         .child(area([side, 0., 1., bh]).fill(k.line))
@@ -203,7 +213,7 @@ pub fn view(s: &Studio, k: Kit, w: f32, h: f32) -> Option<El> {
             ),
         )
         .child(foot.absolute(side + 24., bh - 50.))
-        .child(k.push("lesson-close", "close", "", Look::Quiet, false, shut).label("Cerrar manual").absolute(bw - 46., 12.));
+        .child(k.push("lesson-close", "close", "", Look::Quiet, false, shut).named("Cerrar manual").absolute(bw - 46., 12.));
     let keys = move |s: &mut Studio, ev: &KeyEvent, tx: &mut Tx| {
         match ev.key {
             Key::Escape => shut(s, tx),
@@ -222,12 +232,12 @@ pub fn exercise(s: &Studio, k: Kit, w: f32) -> Option<El> {
     let done = step + 1 == l.steps.len();
     let to = move |step: usize| move |s: &mut Studio, _: &mut Tx| s.exercise = Some((i, step));
     let close = |s: &mut Studio, _: &mut Tx| s.exercise = None;
-    let title = k.push("exercise-title", "", &format!("{:02} / {}", i + 1, l.title), Look::Quiet, false, open).help("Abrir esta página del manual");
+    let title = k.push("exercise-title", "", &format!("{:02} / {}", i + 1, l.title), Look::Quiet, false, open).hint("Abrir esta página del manual");
     let count = text(format!("{}/{}", step + 1, l.steps.len())).font(TextStyle::new(12.5, 560.).family(FIGURES)).color(k.tone);
     let next = if done {
         k.push("exercise-next", "", "Listo", Look::Primary, false, close)
     } else {
-        k.push("exercise-next", "right", "", Look::Plain, false, to(step + 1)).label("Paso siguiente")
+        k.push("exercise-next", "right", "", Look::Plain, false, to(step + 1)).named("Paso siguiente")
     };
     let line = row()
         .size(w, 58.)
@@ -238,10 +248,10 @@ pub fn exercise(s: &Studio, k: Kit, w: f32) -> Option<El> {
         .child(count)
         .child(said(k, &l.steps[step], 13.5, w - 460., k.muted.blend(k.ink, 0.5)).align_y(Align::Center).key("exercise-step"))
         .child(el().grow(1.))
-        .child(k.push("exercise-back", "left", "", Look::Plain, step == 0, to(step.saturating_sub(1))).label("Paso anterior"))
+        .child(k.push("exercise-back", "left", "", Look::Plain, step == 0, to(step.saturating_sub(1))).named("Paso anterior"))
         .child(next)
-        .child(k.push("exercise-close", "close", "", Look::Quiet, false, close).label("Cerrar ejercicio"));
-    Some(k.plane(el().size(w, 58.), Plane::Inset, 0.).role("region").label("Ejercicio del manual").child(line))
+        .child(k.push("exercise-close", "close", "", Look::Quiet, false, close).named("Cerrar ejercicio"));
+    Some(k.plane(el().size(w, 58.), Plane::Inset, 0.).role("region").named("Ejercicio del manual").child(line))
 }
 
 // ---- The drawings, on a sheet of 600 by 122 ----

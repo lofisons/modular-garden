@@ -17,12 +17,20 @@ SetCompressor /SOLID lzma
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
+; The first one is for whoever has the system in another language.
+!insertmacro MUI_LANGUAGE "English"
 !insertmacro MUI_LANGUAGE "Spanish"
+LangString CLOSE ${LANG_ENGLISH} "Close ${NAME} and try again."
+LangString CLOSE ${LANG_SPANISH} "Cierra ${NAME} y vuelve a intentarlo."
 VIProductVersion "${VERSION}.0"
-VIAddVersionKey "ProductName" "${NAME}"
-VIAddVersionKey "FileDescription" "Instalador de ${NAME}"
-VIAddVersionKey "FileVersion" "${VERSION}"
-VIAddVersionKey "LegalCopyright" "lofisons"
+VIAddVersionKey /LANG=${LANG_ENGLISH} "ProductName" "${NAME}"
+VIAddVersionKey /LANG=${LANG_ENGLISH} "FileDescription" "${NAME} installer"
+VIAddVersionKey /LANG=${LANG_ENGLISH} "FileVersion" "${VERSION}"
+VIAddVersionKey /LANG=${LANG_ENGLISH} "LegalCopyright" "lofisons"
+VIAddVersionKey /LANG=${LANG_SPANISH} "ProductName" "${NAME}"
+VIAddVersionKey /LANG=${LANG_SPANISH} "FileDescription" "Instalador de ${NAME}"
+VIAddVersionKey /LANG=${LANG_SPANISH} "FileVersion" "${VERSION}"
+VIAddVersionKey /LANG=${LANG_SPANISH} "LegalCopyright" "lofisons"
 
 ; A file in use cannot be replaced. Ask before touching anything.
 !macro CLOSED
@@ -31,7 +39,7 @@ VIAddVersionKey "LegalCopyright" "lofisons"
   FileOpen $0 "$INSTDIR\${NAME}.exe" a
   FileClose $0
   IfErrors 0 +2
-  Abort "Cierra ${NAME} y vuelve a intentarlo."
+  Abort "$(CLOSE)"
 !macroend
 
 Section

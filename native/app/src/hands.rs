@@ -3,6 +3,7 @@
 use crate::{app::*, frame::pick_in, kit::*, library::Library, live::MODS, parts::*};
 use garden_core::music::Patch;
 use midir::{Ignore, MidiInput, MidiInputConnection};
+use crate::tongue::Told;
 use rune::{El, el, row};
 use serde_json::{Value, json};
 use std::{
@@ -344,7 +345,7 @@ pub fn button(s: &Studio, k: Kit) -> El {
         s.hands.shown ^= true;
         s.hands.waiting = false
     })
-    .help("Conecta un teclado o una perilla y dile qué mover")
+    .hint("Conecta un teclado o una perilla y dile qué mover")
 }
 pub fn panel(s: &Studio, k: Kit, w: f32) -> Option<(El, f32)> {
     let h = &s.hands;
@@ -380,7 +381,7 @@ pub fn panel(s: &Studio, k: Kit, w: f32) -> Option<(El, f32)> {
             s.let_go();
             s.hands.bindings.remove(i);
             s.hands.keep()
-        }).help(b.said()))
+        }).hint(b.said()))
     }
     let rows = (h.bindings.len() as f32 / (w / 130.).floor()).ceil();
     let tall = 116. + 42. * rows;

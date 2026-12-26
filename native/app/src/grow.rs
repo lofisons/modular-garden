@@ -17,6 +17,7 @@ use garden_core::{
     roots::NAMES,
     score::{Performance, Voice, modulation, plan, signal},
 };
+use crate::tongue::Told;
 use rune::{Drag, El, LineCap, Phase, Shape, Tx, el, row};
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
@@ -160,7 +161,7 @@ pub fn view(s: &Studio, k: Kit, w: f32) -> (El, f32) {
         pen = pen.rect([one * (s.g.position as f32 % 64.), 0., 2., fh], k.ink)
     }
     let mut r = k.rack([0., 0., w, 300.], "Semilla").child(aside(k, w, "4 compases")).child(line.absolute(14., 44.)).child(
-        k.glass([14., 88., fw, fh]).role("img").label("Notas programadas para cuatro compases").child(page(pen, [0., 0., fw, fh])),
+        k.glass([14., 88., fw, fh]).role("img").named("Notas programadas para cuatro compases").child(page(pen, [0., 0., fw, fh])),
     );
     for i in 0..5 {
         let y = 88. + lane * i as f32;
@@ -239,7 +240,7 @@ fn links(s: &Studio, k: Kit, w: f32) -> (El, f32) {
             .gap(14.)
             .items_center()
             .child(pick_in(k, &format!("link-from-{i}"), "Fuente", "Fuente", from.1, 96., FROM.map(|x| x.1.to_owned()).to_vec(), false, move |s, n| s.link(i, |l| l.source = FROM[n].0)))
-            .child(el().size(cw, ch).child(k.glass([0., 0., cw, ch]).role("img").label(from.2).child(page(pen, [0., 0., cw, ch]))))
+            .child(el().size(cw, ch).child(k.glass([0., 0., cw, ch]).role("img").named(from.2).child(page(pen, [0., 0., cw, ch]))))
             .child(pick_in(k, &format!("link-period-{i}"), "Periodo", "Periodo", &length(l.period), 100., PERIODS.map(length).to_vec(), fixed, move |s, n| s.link(i, |l| l.period = PERIODS[n])))
             .child(el().size(86., tall).child(dial(s, k, &format!("link-amount-{i}"), "Cantidad", [0., 0., 86., tall - 2.], Range::new(l.amount, [-100., 100.], 40., move |s, v| s.link(i, |l| l.amount = v)).both().unit("%"), tone)))
             .child(pick_in(k, &format!("link-to-{i}"), "Destino", "Destino", to.1, 124., TO.map(|x| x.1.to_owned()).to_vec(), false, move |s, n| s.link(i, |l| l.target = TO[n].0)))
@@ -249,7 +250,7 @@ fn links(s: &Studio, k: Kit, w: f32) -> (El, f32) {
                         l.remove(i);
                     }
                 })
-            }).label(format!("Quitar conexión {}", i + 1)));
+            }).named(format!("Quitar conexión {}", i + 1)));
         body.push(line.absolute(14., y))
     }
     let y = 46. + tall * list.len() as f32;
@@ -286,7 +287,7 @@ fn stroke(s: &Studio, k: Kit, w: f32) -> (El, f32) {
         .glass([14., 44., pw, ph])
         .key("trace")
         .role("application")
-        .label(format!("Corte {:+.1} oct. · Eco {:+.0}%", v.octaves(), v.echo()))
+        .named(format!("Corte {:+.1} oct. · Eco {:+.0}%", v.octaves(), v.echo()))
         .cursor(rune::Cursor::Crosshair)
         .child(page(pen, [0., 0., pw, ph]))
         .child(figure("ECO ↑", [8., 6., 60., 14.], 10., k.muted))
@@ -351,7 +352,7 @@ fn stroke(s: &Studio, k: Kit, w: f32) -> (El, f32) {
         .child(pad)
         .child(line.absolute(left, 44.))
         .child(k.story(story, [left, 92., room, 44.], 13.))
-        .child(k.glass([left, 144., room, gh]).role("img").label("Movimiento de corte y eco por compás").child(page(pen, [0., 0., room, gh])))
+        .child(k.glass([left, 144., room, gh]).role("img").named("Movimiento de corte y eco por compás").child(page(pen, [0., 0., room, gh])))
         .child(k.cap(status, [left, 238., room, 20.]));
     (el().size(w, h).child(e), h)
 }

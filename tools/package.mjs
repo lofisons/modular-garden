@@ -19,7 +19,10 @@ const job = mkdtempSync("dist/release-");
 const files = join(job, "booklet");
 const src = join(job, "source");
 const name = "Modular-Garden";
-const guide = "docs/Manual-Modular-Garden.pdf";
+const guides = [
+  "docs/Manual-Modular-Garden.pdf",
+  "docs/Modular-Garden-Guide.pdf",
+];
 const text = (f) => readFileSync(f, "utf8");
 const vite = await createServer({
   server: { middlewareMode: true, hmr: false, watch: null },
@@ -30,16 +33,19 @@ const { examples, seedNames } = await vite.ssrLoadModule("/src/examples.ts");
 const { encode, decode, release } = await vite.ssrLoadModule("/src/project.ts");
 await vite.close();
 assert.equal(JSON.parse(text("package.json")).version, release);
-assert.ok(
-  text("MANUAL.md").includes("web " + release),
-  "Run pnpm guide to refresh the manual.",
-);
-assert.ok(readFileSync(guide).subarray(0, 5).toString() === "%PDF-");
+for (const f of ["MANUAL.md", "MANUAL.en.md"])
+  assert.ok(
+    text(f).includes("web " + release),
+    "Run pnpm guide to refresh the manual.",
+  );
+for (const guide of guides)
+  assert.ok(readFileSync(guide).subarray(0, 5).toString() === "%PDF-");
 assert.ok(text("dist/" + name + ".html").includes(release));
 mkdirSync(files + "/ejemplos", { recursive: true });
 for (const f of [name + ".html", "LICENSE.txt", "NOTICES.txt"])
   copyFileSync("dist/" + f, files + "/" + f);
-copyFileSync(guide, files + "/Manual-Modular-Garden.pdf");
+for (const guide of guides)
+  copyFileSync(guide, files + "/" + guide.split("/").pop());
 copyFileSync("tools/LEEME.txt", files + "/LEEME.txt");
 for (const [i, book] of examples.entries()) {
   const data = encode(book);
@@ -109,9 +115,12 @@ function allow(path) {
 mkdirSync(src + "/docs", { recursive: true });
 for (const f of [
   "README.md",
+  "README.en.md",
   "MANUAL.md",
+  "MANUAL.en.md",
   "CHANGELOG.md",
-  guide,
+  "CHANGELOG.en.md",
+  ...guides,
   "docs/cafe.mp3",
   "docs/invernadero.webp",
   name + ".zip",
@@ -134,7 +143,7 @@ const sha = (path) =>
   createHash("sha256").update(readFileSync(path)).digest("hex");
 writeFileSync(
   "SHA256SUMS",
-  [name + ".zip", name + "-source.zip", guide]
+  [name + ".zip", name + "-source.zip", ...guides]
     .map((path) => sha(path) + "  " + path + "\n")
     .join(""),
 );

@@ -1,4 +1,5 @@
-import { tr } from "./language";
+import { language, tr } from "./language";
+import { speak } from "./components/silk/film/words";
 import { Live } from "./components/silk/core/live";
 import type { Cue, Played as Note, Part } from "./components/silk/core/film";
 import { drawFilm, FORMATS, type Format } from "./components/silk/film/stage";
@@ -107,6 +108,7 @@ export class Room {
       { engine } = player;
     const song = scene >= 0,
       steps = lengthOf(p) * 16;
+    speak(language());
     film.head({ title: book.title.trim() || "Modular Garden" });
     film.name(t, song ? book.scenes[scene].title : tr("En vivo"));
     const seconds = song ? duration(book.scenes) : (steps * 15) / p.bpm;

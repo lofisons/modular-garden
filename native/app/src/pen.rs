@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! The hand that draws the manual.
-use rune::{Color, El, Family, LineCap, Shape, TextStyle, row, text};
+use crate::tongue::text;
+use rune::{Color, El, Family, LineCap, Shape, TextStyle, row};
 use std::f32::consts::{PI, TAU};
 
 pub const MONO: Family = Family::Mono;

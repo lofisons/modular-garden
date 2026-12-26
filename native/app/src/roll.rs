@@ -8,7 +8,8 @@ use garden_core::{
     roots::{Hit, Mode, NAMES, Track},
     score::{Performance, cell_at, plan},
 };
-use rune::{Color, Drag, El, LineCap, Phase, Shape, TextStyle, Tx, el, row, text};
+use crate::tongue::{Told, text};
+use rune::{Color, Drag, El, LineCap, Phase, Shape, TextStyle, Tx, el, row};
 
 /// Start and length in beats.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -351,7 +352,7 @@ pub fn view(s: &Studio, k: Kit, w: f32) -> (El, f32) {
             }
         }
     };
-    surface = surface.key("roll").role("application").label(format!("Notas de {}", NAMES[id])).on_drag(hand).on_wheel(move |s: &mut Studio, ev, tx| {
+    surface = surface.key("roll").role("application").named(format!("Notas de {}", NAMES[id])).on_drag(hand).on_wheel(move |s: &mut Studio, ev, tx| {
         let r = &mut s.garden.sheet;
         if ev.mods.shift || ev.dx != 0. {
             let by = if ev.dx != 0. { ev.dx } else { ev.dy };

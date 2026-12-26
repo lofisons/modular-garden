@@ -208,7 +208,7 @@ body::after {
   grid-template-columns: 34px 1fr auto 34px;
   border-top: 1px solid var(--line);
   align-items: center;
-  height: 32px;
+  height: 29px;
   font: 590 10.5pt var(--read);
 }
 .toc a span {

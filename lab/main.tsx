@@ -1,3 +1,4 @@
+import "./english";
 import { createRoot } from "react-dom/client";
 import { App } from "../src/web/App";
 import { Desk } from "./Desk";

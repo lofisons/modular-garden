@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! What more than one page plays on: keys, pads and the flower's screen.
 use crate::{app::*, flora::lattice, kit::*};
-use rune::{Color, Drag, El, Phase, Shape, TextStyle, Tx, text};
+use crate::tongue::{Told, text, tr};
+use rune::{Color, Drag, El, Phase, Shape, TextStyle, Tx};
 
 /// Black keys, by pitch class.
 pub fn is_black(n: i32) -> bool {
@@ -50,7 +51,7 @@ pub fn piano(
         .border(2., k.edge)
         .key(keys.key)
         .role("group")
-        .label("Teclado");
+        .named("Teclado");
     // White is the lighter of the two inks, in light and in dark.
     let dark = k.silk.dark;
     let (light, deep) = if dark { (k.ink, k.raised) } else { (k.raised, k.ink) };
@@ -65,7 +66,7 @@ pub fn piano(
             let ink = if down { k.over(k.tone) } else if black { light } else if dark { k.base } else { deep };
             let side = if black { k.silk.side } else { k.silk.side.blend(k.ink, if dark { 0.45 } else { 0. }) };
             let gap = if black { 0. } else { 1. };
-            let mut e = area([3. + kx + gap, 3., kw - gap * 2., tall]).fill(side).key(format!("{}-{n}", keys.key)).label((keys.name)(n));
+            let mut e = area([3. + kx + gap, 3., kw - gap * 2., tall]).fill(side).key(format!("{}-{n}", keys.key)).named((keys.name)(n));
             if black {
                 e = e.border(2., k.edge)
             }
@@ -138,6 +139,7 @@ pub fn drum(
     hit: bool,
     act: impl Fn(&mut Studio, &mut Tx, Option<f64>) + 'static,
 ) -> El {
+    let name = &*tr(name);
     let e = k.pressable(area([x, y, w, h]), key, name.to_owned()).a11y_selected(on);
     let e = if hit { e.fill(light).border(2., k.ink) } else { k.plane(e, Plane::Raised, 0.).hover_border(k.ink) };
     let e = if on && !hit { e.border(2., k.ink) } else { e };
@@ -165,7 +167,7 @@ pub fn monitor(s: &Studio, k: Kit, [x, y, w, h]: Rect, petals: f32) -> El {
     let mut pen = lattice(Shape::new(), [0., 0., w, h], k.ink, 20.);
     pen = s.flora.flower(pen, [w * 0.095, h * 0.02, w * 0.81, h * 0.885], petals, k.ink, k.ink);
     pen = s.flora.scope(pen, [0., h * 0.89, w, h * 0.1], k.ink, k.tone, 1.5);
-    k.glass([x, y, w, h]).role("img").label("Flor modulada por el nivel de salida").child(page(pen, [0., 0., w, h]))
+    k.glass([x, y, w, h]).role("img").named("Flor modulada por el nivel de salida").child(page(pen, [0., 0., w, h]))
 }
 /// A block of a tape: its name, and lit while it sounds.
 pub fn tape(k: Kit, key: String, r: Rect, name: &str, on: bool, now: bool, act: impl Fn(&mut Studio, &mut Tx) + 'static) -> El {
@@ -240,7 +242,7 @@ pub fn wheel(k: Kit, key: &'static str, title: &str, [x, y, w, h]: Rect, which: 
         .hover_border(k.ink)
         .key(key)
         .role("slider")
-        .label(format!("{title} · {said}"))
+        .named(format!("{title} · {said}"))
         .cursor(rune::Cursor::ResizeNs)
         .focusable(true)
         .focus_ring(2., 1., k.ink)

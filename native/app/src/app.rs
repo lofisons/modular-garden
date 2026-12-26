@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! The window: what it remembers, its clock and its keys. frame.rs draws it.
+use crate::tongue::{english, speak, system};
 use crate::{
     air,
     controls::{self, Range},
@@ -192,7 +193,9 @@ impl Studio {
         };
         let known = silk::PALETTES.iter().find(|p| p.id == finish).unwrap_or(&silk::PALETTES[0]);
         let accent = print.next().and_then(|a| known.accents.iter().find(|x| x.id == a)).unwrap_or(&known.accents[0]);
-        let paper = print.next().is_some();
+        let kept: Vec<_> = print.collect();
+        let paper = kept.contains(&"papel");
+        speak(if kept.contains(&"es") { false } else { kept.contains(&"en") || system() });
         let page = lines.next().and_then(|n| Page::ALL.into_iter().find(|p| p.name() == n)).unwrap_or(Page::Bloom);
         let g = {
             let mut now = lock(&shared);
@@ -235,7 +238,7 @@ impl Studio {
     }
     pub fn keep(&self) {
         let path = lock(&self.shared).library.file("ventana.txt");
-        let text = format!("{} {}{}\n{}\n{}\n", self.finish, self.accent, if self.paper { " papel" } else { "" }, self.page.name(), self.g.colours.text().join("\n"));
+        let text = format!("{} {}{} {}\n{}\n{}\n", self.finish, self.accent, if self.paper { " papel" } else { "" }, if english() { "en" } else { "es" }, self.page.name(), self.g.colours.text().join("\n"));
         let _ = std::fs::write(path, text);
     }
     /// Do something with the session, then look at it again.

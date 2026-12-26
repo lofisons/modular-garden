@@ -347,6 +347,7 @@ impl<'a> Pen<'a> {
         self.letters.line(face, s).wide * size
     }
     pub fn word(&mut self, s: &str, x: f64, y: f64, mut size: f64, w: Word) {
+        let s = crate::words::said(s);
         let (line, c) = (self.letters.line(w.face, s), w.color.unwrap_or(self.inks.ink));
         if w.max > 0. && line.wide * size > w.max {
             size = (size * 0.45).max(w.max / line.wide)

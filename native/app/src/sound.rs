@@ -15,7 +15,8 @@ use garden_core::{
     roots::{Mode, NAMES},
     score::{cell_at, variation},
 };
-use rune::{Color, Drag, El, Key, KeyEvent, LineCap, Phase, Shape, TextStyle, Tx, row, text};
+use crate::tongue::{Told, text, tr};
+use rune::{Color, Drag, El, Key, KeyEvent, LineCap, Phase, Shape, TextStyle, Tx, row};
 use std::rc::Rc;
 
 #[derive(Default)]
@@ -61,7 +62,7 @@ pub fn view(s: &Studio, k: Kit, w: f32) -> (El, f32) {
     for id in [0, 1, 2, 4] {
         let names = Timbre::ALL.iter().map(|t| t.name().to_owned()).collect();
         let e = pick_in(k, &format!("voice-{id}"), NAMES[id], &format!("Timbre {}", NAMES[id]), p.timbre(id).name(), 104., names, false, move |s, i| set_timbre(s, id, Timbre::ALL[i]));
-        line = line.child(e.help(p.timbre(id).about()))
+        line = line.child(e.hint(p.timbre(id).about()))
     }
     line = line.child(rune::el().grow(1.)).child(words("La forma de onda elige VCO.", 12.5, 440., k.muted));
     out = out.child(k.rack([0., 0., w, 50.], "").child(line.absolute(14., 0.)));
@@ -78,7 +79,7 @@ pub fn view(s: &Studio, k: Kit, w: f32) -> (El, f32) {
     let sy = 46. + (tall - 46. - 128. - sh) / 2.;
     let mut r = k
         .rack([one + GAP, y, two, tall], "Flora")
-        .child(aside(k, two, if s.g.tick >= 0 { "Sonando" } else { "Listo" }))
+        .child(aside(k, two, if s.g.tick >= 0 { "Sonando" } else { "En silencio" }))
         .child(monitor(s, k, [14., sy, sw, sh], 5. + p.wave[0] as f32))
         .child(sides(s, k, [14. + sw + 8., sy, 12., sh]));
     let quarter = (two - 28.) / 4.;
@@ -209,7 +210,7 @@ fn envelope(s: &Studio, k: Kit, [x, y, w, h]: Rect) -> El {
         let r = if held == Some(i) { 6. } else { 4.2 };
         pen = pen.fill(arc(cx, cy, r + 1.6, 0., 360., 24), tone).fill(arc(cx, cy, r, 0., 360., 24), if held == Some(i) { tone } else { k.screen })
     }
-    let mut glass = k.glass([0., 0., w, gh]).key("envelope").role("group").label("Envolvente").child(page(pen, [0., 0., w, gh]));
+    let mut glass = k.glass([0., 0., w, gh]).key("envelope").role("group").named("Envolvente").child(page(pen, [0., 0., w, gh]));
     for i in 0..=4 {
         let v = 25 * i;
         glass = glass.child(area([0., at(0., v as f32)[1] - 7., 26., 14.]).child(row().size(26., 14.).justify_end().child(text(v.to_string()).font(TextStyle::new(9.5, 460.).family(FIGURES)).color(k.muted))))
@@ -353,7 +354,8 @@ fn leads(s: &Studio, k: Kit, w: f32, h: f32) -> El {
     const SIZE: f32 = 38.;
     for i in 0..8 {
         let source = if i < 4 { Some(i) } else { routes.iter().position(|r| *r == i as i32 - 4) };
-        let name = if i < 4 { SOURCES[i] } else { INPUTS[i - 4] }.to_uppercase();
+        let name = if i < 4 { SOURCES[i] } else { INPUTS[i - 4] };
+        let name = tr(name).to_uppercase();
         let to = if i < 4 { usize::try_from(routes[i]).ok().map(|r| INPUTS[r]) } else { source.map(|c| SOURCES[c]) };
         let state = to.map_or("libre".into(), |t| format!("conectado a {t}"));
         let [cx, cy] = place(i);
@@ -363,7 +365,7 @@ fn leads(s: &Studio, k: Kit, w: f32, h: f32) -> El {
         let e = k
             .pressable(area([cx - half, 6., half * 2., cy + 24.]), format!("jack-{i}"), format!("{name} {state}"))
             .a11y_selected(on)
-            .child(area([0., 0., half * 2., 16.]).center().child(text(name).font(TextStyle::new(11.5, 520.).family(FIGURES)).color(if on { k.ink } else { k.muted.blend(k.ink, 0.5) })))
+            .child(area([0., 0., half * 2., 16.]).center().child(rune::text(name).font(TextStyle::new(11.5, 520.).family(FIGURES)).color(if on { k.ink } else { k.muted.blend(k.ink, 0.5) })))
             .child(area([half - SIZE / 2., cy - 6. - SIZE / 2., SIZE, SIZE]).radius(SIZE / 2.).fill(k.raised).border(2., k.edge))
             .child(area([half - 10., cy - 16., 20., 20.]).radius(10.).fill(k.base).border(2., k.edge))
             .children(on.then(|| area([half - 23., cy - 29., 46., 46.]).radius(23.).border(2., k.tone)))

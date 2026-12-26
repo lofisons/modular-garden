@@ -5,6 +5,8 @@ MODULAR GARDEN  /  lofisons
 3. Abre Invernadero para verlo tocar. Vuelve y prueba tus propios acordes.
 4. Pulsa ? para abrir el manual. Ir a deja un ejercicio junto a los controles.
 
+En Platos puedes girar dos discos, con loops de la casa o audios tuyos.
+
 En Bloom en vivo, mantén E + 1. Suma F y después S sin soltar.
 Escucharás do mayor, Cadd9 y Cmaj9. Esc corta el sonido.
 
@@ -13,12 +15,18 @@ Abrir archivo. En ejemplos tienes tres proyectos para tocar y modificar.
 El guardado local depende del navegador y puede cambiar si mueves el HTML.
 MIDI requiere un navegador compatible y permiso. El teclado funciona sin MIDI.
 
-El PDF se puede leer sin conexión.
+Los PDF se pueden leer sin conexión.
 El código tiene licencia MIT. Consulta LICENSE.txt y NOTICES.txt.
 
 QUICK START
 
-Unzip and open Modular-Garden.html in a browser. Go to Sesión, choose
-Café al sol and press Tocar canción. Choose Invernadero to watch it play.
-Press Esc to stop. Save your project with Sesión → ↓ .garden. Select
-Abrir archivo to load it again. The interface and guide are in Spanish.
+1. Extract the whole folder and open Modular-Garden.html in your browser.
+2. Go to Session, choose Café al sol and press Play song.
+3. Open Greenhouse to watch it play. Go back and try your own chords.
+4. Press ? to open the manual. Go to leaves an exercise beside the controls.
+
+In Decks you can turn two records, with house loops or your own audio.
+In Live Bloom, hold E + 1. Add F and then S without letting go. Esc cuts
+the sound. Keep your music with Session → ↓ .garden. Open file brings it back.
+EN or ES at the top changes the language. Modular-Garden-Guide.pdf is the
+illustrated guide in English.

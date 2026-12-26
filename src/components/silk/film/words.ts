@@ -1,0 +1,37 @@
+// What is printed on the machines, in Spanish as it is drawn, and in English when the app speaks it.
+const ENGLISH: Record<string, string> = {
+  "ACORDES": "CHORDS",
+  "ATAQUE": "ATTACK",
+  "BAJO": "BASS",
+  "BATERÍA": "DRUMS",
+  "BOBINA": "REEL",
+  "CAÍDA": "DECAY",
+  "CORTE": "CUTOFF",
+  "CUARTO DE CINTA": "TAPE ROOM",
+  "DA": "GIVES",
+  "DOS COMPASES": "TWO BARS",
+  "ECO": "ECHO",
+  "ENVOLVENTE": "ENVELOPE",
+  "EN VIVO": "LIVE",
+  "FILTRO": "FILTER",
+  "GRABAR": "RECORD",
+  "JARDÍN MODULAR": "MODULAR GARDEN",
+  "LO GRABADO": "RECORDED",
+  "MELODÍA": "LEAD",
+  "MEZCLA": "MIX",
+  "PUERTA": "GATE",
+  "RECIBE": "TAKES",
+  "RELOJ": "CLOCK",
+  "RESON.": "RESO.",
+  "RETENER": "HOLD",
+  "RITMO": "RHYTHM",
+  "SALA": "ROOM",
+  "SALIDA": "OUT",
+  "SINTETIZADOR DE SESIÓN": "SESSION SYNTHESIZER",
+  "SOSTÉN": "SUSTAIN",
+  "SUELTA": "RELEASE",
+  "TALLER DE CORTES": "CUTTING ROOM",
+};
+let english = false;
+export const speak = (language: "es" | "en") => { english = language === "en"; };
+export const said = (s: string) => (english && ENGLISH[s]) || s;

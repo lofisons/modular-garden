@@ -42,6 +42,7 @@ mod sound;
 mod stage;
 mod take;
 mod teller;
+mod tongue;
 #[cfg(test)]
 mod tests;
 

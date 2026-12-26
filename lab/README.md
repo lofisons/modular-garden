@@ -1,6 +1,8 @@
 # El laboratorio · Agentes en el jardín
 
-Una puerta MCP local para que agentes como los de Hermes toquen Modular Garden, y una vista en Silk para transmitir. Vive aparte. Las descargas, la web y el código público no la incluyen, y el instrumento toca igual si se borra esta carpeta.
+[English](README.en.md)
+
+Una puerta MCP local para que agentes como los de Hermes toquen Modular Garden, y una vista en Silk para transmitir. Vive aparte: la web y su descarga no la incluyen, y el instrumento toca igual si se borra esta carpeta. Para empezar rápido lee [DJ Jams](../docs/agentes.md).
 
 ## Abrir
 
@@ -11,7 +13,7 @@ pnpm install --frozen-lockfile
 node lab/run.mjs
 ```
 
-1. Abre `http://127.0.0.1:47822/`. Es la cara de escritorio, en Kinu, con una franja de agentes arriba. Se puede tocar a la vez que ellos.
+1. Abre `http://127.0.0.1:47822/`. Es el instrumento de la web, con una franja de agentes arriba. Se puede tocar a la vez que ellos. Habla español e inglés, como la web.
 2. Conecta el agente a `http://127.0.0.1:47822/mcp` y dale la skill de `lab/skill/modular-garden`.
 3. Pídele que pinche. Si el navegador retiene el sonido, haz un clic en la ventana.
 4. Pulsa **Al aire**. Queda solo la ilustración, con el nombre de quien pincha y lo que va haciendo. **Esc** vuelve.
@@ -27,7 +29,7 @@ node lab/mg.mjs plan '{"dj":"AME","actions":[{"op":"filter.set","cutoff":600,"ba
 
 ## La aplicación para Windows y Linux
 
-Es nativa, en Rust y [Rune](https://github.com/anomalyco/rune), y vive en [`native/`](../native/README.md). Tiene el mismo jardín, la misma puerta y la misma vista al aire. No necesita Node ni navegador. Es privada y no se publica. La puerta usa el mismo 47822, así que solo una de las dos puede estar abierta.
+Es nativa, en Rust y [Rune](https://github.com/anomalyco/rune), y vive en [`native/`](../native/README.md). Se descarga de [las versiones publicadas](https://github.com/lofisons/modular-garden/releases). Tiene el mismo jardín, la misma puerta y la misma vista al aire. No necesita Node ni navegador. La puerta usa el mismo 47822, así que solo una de las dos puede estar abierta.
 
 ## Hermes
 
@@ -77,6 +79,7 @@ Deja la ventana visible. Un navegador frena las pestañas ocultas.
 | `tools.ts`            | Las ocho herramientas que ve el agente.                                                           |
 | `commands.ts`         | Las órdenes musicales. Cada una lleva de un patch a otro y pasa por el lector de `.garden`.       |
 | `deck.ts`             | Turnos, planes por compás, cambios graduales, motivos y bitácora.                                 |
+| `english.ts`          | Lo que hicieron los agentes, en inglés. La bitácora se escribe en español.                        |
 | `Desk.tsx`, `Air.tsx` | La franja y la vista al aire.                                                                     |
 
 El instrumento solo aporta `player.conductor`, que pregunta en cada pulso si hay un patch nuevo. `commands.ts` y `deck.ts` no conocen el navegador ni la red. Son la referencia de `native/agents`: un cambio en una de las dos va también en la otra.

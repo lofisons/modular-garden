@@ -260,7 +260,7 @@ export const turn = <T>(list: T[], bar: number) =>
   list.map(
     (_, i) => list[(((i - bar) % list.length) + list.length) % list.length],
   );
-const over = (n = 0) => (n ? ` en ${n} compases` : "");
+const over = (n = 0) => (n ? ` en ${n} ${n === 1 ? "compás" : "compases"}` : "");
 const symbols: Record<string, number> = { x: 0.78, X: 1, o: 0.42 };
 const beat: Field<string> = {
   text: "string of 4..32 steps, X loud, x normal, o soft, . rest",

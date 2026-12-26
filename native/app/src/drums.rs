@@ -15,7 +15,8 @@ use garden_core::{
     roots::Mode,
     score::cell_at,
 };
-use rune::{Drag, El, Key, KeyEvent, LineCap, Phase, Shape, TextStyle, Tx, el, row, text};
+use crate::tongue::{Told, text};
+use rune::{Drag, El, Key, KeyEvent, LineCap, Phase, Shape, TextStyle, Tx, el, row};
 use std::{path::Path, sync::Arc, time::Instant};
 
 #[derive(Clone, Copy)]
@@ -244,7 +245,7 @@ pub fn view(s: &Studio, k: Kit, w: f32) -> (El, f32) {
             let mut e = area([14. + HEAD + x(j), y, one, TALL])
                 .key(format!("step-{i}-{j}"))
                 .role("button")
-                .label(said)
+                .named(said)
                 .a11y_selected(hit.is_some())
                 .focusable(true)
                 .focus_ring(2., -2., k.ink)
@@ -318,7 +319,7 @@ pub fn view(s: &Studio, k: Kit, w: f32) -> (El, f32) {
     let y = top + 8. * TALL + 6.;
     let tone = k.band(BANDS[lane]);
     r = r.child(k.cap(format!("Acentos · {}", kit.rows[lane].name), [16., y + 16., HEAD - 10., 20.]));
-    let mut bars = area([14. + HEAD, y, room, 54.]).key("accents").role("group").label(format!("Acentos de {}", kit.rows[lane].name));
+    let mut bars = area([14. + HEAD, y, room, 54.]).key("accents").role("group").named(format!("Acentos de {}", kit.rows[lane].name));
     for j in 0..size {
         let v = kit.rows[lane].steps.get(&j).map_or(0., |h| h.level) as f32;
         let wide = one - 4.;
@@ -435,7 +436,7 @@ fn trimmer(s: &Studio, k: Kit, [x, y, w, h]: Rect, clip: &Clip, lane: usize) -> 
     k.glass([x, y, w, h])
         .key("trimmer")
         .role("group")
-        .label("Recortar muestra")
+        .named("Recortar muestra")
         .child(page(pen, [0., 0., w, h]))
         .child(small(name).absolute(8., 5.))
         .child(row().size(w - 16., 14.).justify_end().child(small(format!("{from:.2} – {to:.2} s"))).absolute(8., 5.))

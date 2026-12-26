@@ -1,5 +1,7 @@
 # Modular Garden · Hoja de ruta
 
+[English](ROADMAP.en.md)
+
 ## Nuestra brújula
 
 1. ¿Hace más placentero tocar?
@@ -12,15 +14,15 @@ Antes de añadir una función, probémosla tocando. Si no mejora ninguna de las 
 
 **Compose** permite tocar una idea antes de configurar el instrumento. **Grow** deja que la música evolucione sin perder aquello que decidiste conservar. **Watch** convierte la interpretación en una escena de Lowkey que puedes vivir o grabar.
 
-## Estado de la edición web 0.10.0
+## Estado de la edición 0.11.0
 
-[El instrumento](README.md) y el [manual](MANUAL.md) reúnen Roots, Bloom en vivo, armonía compartida, Ritmo, Cultivo, escenas, Cosecha, MIDI Learn e Invernadero. Las entregas y la compatibilidad están en el [historial](CHANGELOG.md). Los hitos que siguen conservan la visión original y sus pruebas musicales. Las propuestas de investigación y los formatos nativos permanecen fuera del paquete web.
+[El instrumento](README.md) y el [manual](MANUAL.md) reúnen Roots, Bloom en vivo, armonía compartida, Ritmo, Platos, Cultivo, escenas, Cosecha, MIDI Learn e Invernadero. Las entregas y la compatibilidad están en el [historial](CHANGELOG.md). Los hitos que siguen conservan la visión original y sus pruebas musicales. La aplicación nativa se descarga aparte.
 
 La prueba de entrada sigue siendo tocar antes de configurar. Abrir Café al sol, escuchar la entrada de Mesas, cambiar el bajo y recuperar la última vuelta. Probar también [un acorde con una mano](MANUAL.md#bloom).
 
 ## First Harvest · Rumbo a la 1.0
 
-La edición web 0.10.0 es el punto de partida. Lo que sigue es una propuesta de trabajo, sin fechas comprometidas. Queremos que incluso en un día pesado baste tocar un acorde para que den ganas de quedarse dos horas haciendo música.
+La edición 0.11.0 es el punto de partida. Lo que sigue es una propuesta de trabajo, sin fechas comprometidas. Queremos que incluso en un día pesado baste tocar un acorde para que den ganas de quedarse dos horas haciendo música.
 
 ### La prueba de fuego · Un EP con cinco semillas
 
@@ -44,16 +46,16 @@ Durante varios días, anotar cada interrupción del proceso creativo. Guardar la
 
 Primero explorar una aplicación independiente y los formatos VST3 y CLAP. En el DAW, probar entrada MIDI, sincronización de tempo y transporte, salidas de audio separadas y exportación MIDI. Con MIDI Out, usar la armonía del jardín para tocar un sintetizador de Arturia o un bajo externo.
 
-La aplicación independiente ya existe en [`native/`](native/README.md), con plan musical y motor en Rust y ventana en [Rune](https://github.com/anomalyco/rune) con Kinu. Es privada mientras se prueba. `pnpm build:desktop` sigue siendo la referencia de cada pantalla. Falta lo siguiente, en orden.
+La aplicación independiente ya existe en [`native/`](native/README.md), con plan musical y motor en Rust y ventana en [Rune](https://github.com/anomalyco/rune) con Silk. Falta lo siguiente, en orden.
 
 1. **Usarla en equipos reales.** Windows con WASAPI, Linux con PipeWire, un controlador MIDI, una emisión de una hora con OBS.
 2. **Oír las diferencias.** `native/compare.mjs` mide cada timbre contra Web Audio. Falta el oído.
 3. **Plugin CLAP y VST3.** El mismo motor y la misma ventana. Tempo y transporte del anfitrión, estado guardado en el proyecto, MIDI de entrada y salida y un bus por pista.
 4. **Entrega.** Instaladores, firma en Mac y Windows y pruebas en varios DAW.
 
-Rune puede dibujar en una ventana ajena con `LayerHost`, y su documentación menciona el editor de un plugin CLAP o VST3. Nadie lo ha probado aún con Garden. Antes del plugin, abrir una perilla de Kinu dentro de un DAW real, cerrarla y volverla a abrir. Si falla, conservar el motor y cambiar solo la ventana.
+Rune puede dibujar en una ventana ajena con `LayerHost`, y su documentación menciona el editor de un plugin CLAP o VST3. Nadie lo ha probado aún con Garden. Antes del plugin, abrir una perilla dentro de un DAW real, cerrarla y volverla a abrir. Si falla, conservar el motor y cambiar solo la ventana.
 
-Las órdenes compartidas de la sección Intelligence van sobre el plan musical, no sobre la ventana. Ya hay una primera versión en [`lab/`](lab/README.md), con su puerta MCP local. La aplicación nativa conserva las mismas órdenes.
+Las órdenes de los agentes van sobre el plan musical, no sobre la ventana.
 
 Después, diseñar un modo de interpretación para M-VAVE FM1. Elegir acordes e inversiones, cultivar patrones, abrir filtros, tocar melodías y cambiar de escena sin mirar la computadora. Probar una plantilla física imprimible con la identidad de lofisons.
 
@@ -61,7 +63,7 @@ Después, diseñar un modo de interpretación para M-VAVE FM1. Elegir acordes e 
 
 La versión 0.1 genera audio en el navegador. El patrón circular tiene ocho pasos. VCO A toca la melodía, VCO B construye acordes, SUB sigue la armonía y BEAT toca tres máscaras rítmicas. El teclado dispara A y B juntos. Los cables reparten cuatro fuentes entre filtro, eco, sala y salida directa. La reproducción sigue indefinidamente. El WAV reconstruye ocho compases desde el inicio y añade la cola de efectos. La opción Evolución combina una secuencia armónica fija y variaciones de melodía. Variar todavía usa azar sin guardar todas las decisiones del proceso.
 
-Todo lo siguiente es una propuesta de producto. Las versiones indican orden y dependencias, sin fechas comprometidas. Mantener el instrumento local, utilizable sin cuenta, red, modelos ni controlador externo. La impresión de Silk, con grano, tinta y todas sus paletas, es la cara de la web, de Invernadero, los vídeos y cualquier emisión que dirija un agente. Kinu, con sus acabados y la forma natural de cada control, es la de la aplicación de escritorio y el plugin. Una vista general para tocar y un panel dedicado al instrumento seleccionado.
+Todo lo siguiente es una propuesta de producto. Las versiones indican orden y dependencias, sin fechas comprometidas. Mantener el instrumento local, utilizable sin cuenta, red, modelos ni controlador externo. La impresión de Silk, con grano, tinta y todas sus paletas, es la cara de todo: la web, el escritorio, el plugin, los vídeos y las emisiones. Una vista general para tocar y un panel dedicado al instrumento seleccionado.
 
 ## Hitos y pruebas musicales
 
@@ -149,46 +151,22 @@ Compartir con Lowkey un reloj musical y posiciones de muestra, mapa de tempo, no
 
 Paquete propuesto `.lowkey` con session.json, garden.json, audio/master.wav, stems opcionales, events/ para notas, automatización, patches y escenas, y artwork/. Probar primero importación de una toma y sincronía al principio y al final con cambios de tempo. Después ofrecer MP4 rápido desde MG con el renderizador compartido, paletas y formatos horizontal, cuadrado y vertical. Lowkey conserva edición avanzada, portadas, títulos, sesiones y composiciones. Evitar duplicar el renderizador.
 
-## Investigación interna independiente del producto
+## DJ Jams · Agentes en vivo
 
-Los experimentos de Intelligence quedan fuera de las versiones públicas y de los requisitos para llegar a 1.0. Ninguna función del instrumento necesita modelos ni agentes.
+El instrumento no necesita modelos ni agentes, y nunca los va a necesitar. Quien quiera puede invitar a los suyos. La [puerta MCP](docs/agentes.md) y sus treinta y dos órdenes ya funcionan en la aplicación de escritorio y en [`lab/`](lab/README.md). El motor mantiene el reloj y el agente trabaja por frases. Lo que sigue:
 
-### Intelligence · El DJ residente y el estudio local
+1. **Sesiones de una hora en público.** Medir repetición, cambios rechazados y recuperación, y ajustar la skill con lo que se aprenda.
+2. **Más residentes.** Perfiles listos con estilo, curva de energía y criterio para cosechar, como el de Rodolfo.
+3. **Modo asistente.** El agente propone, la persona escucha y decide si entra.
+4. **Preescucha.** Comparar una idea con lo que suena antes de lanzarla.
+5. **Eventos para Lowkey.** Llevar una sesión a vídeo con sus notas, no solo con su audio.
 
-**Una interfaz de órdenes compartida** para la app, CLI, MIDI y MCP. El motor mantiene el reloj y sintetiza. El agente trabaja por frases. La primera versión está en [`lab/`](lab/README.md). Falta enviar los eventos a Lowkey.
-
-1. Leer estado resumido con versión, compás, tempo, tonalidad, energía medida, motivos recientes, pistas bloqueadas, intervenciones humanas y próxima ventana de cambio.
-2. Proponer una semilla o una modificación acotada. Preescuchar, validar y comparar con la toma actual. En modo asistente esperar aceptación. En modo residente aplicar solo las acciones delegadas.
-3. Programar en un compás futuro con identificador único, versión esperada y vencimiento. Si llegó tarde, es inválida o alguien tomó el control, descartar y seguir con el patrón vigente. Registrar lo aplicado y ofrecer deshacer musical al siguiente límite.
-4. Publicar eventos hacia Lowkey. Un proceso separado entrega la salida a OBS. El músico inicia y detiene la transmisión. El agente musical carece de acceso a claves de emisión, consola general y publicación.
-
-Ejemplo de decisión para el compás 33, después de escuchar dos frases. La pista de bajo queda bloqueada y el pad lo toca una persona.
-
-```json
-{
-  "id": "tarde-033",
-  "expectedRevision": 12,
-  "atBar": 33,
-  "expiresAtBar": 33,
-  "actions": [
-    {"op": "pattern.vary", "track": "hats", "amount": 0.12, "bars": 8},
-    {"op": "mix.ramp", "track": "air", "gainDb": -18, "bars": 4}
-  ]
-}
-```
-
-- **CLI** para ensayar guiones reproducibles y pruebas sin interfaz. Versionar el protocolo antes de conectar modelos.
-- **MCP local** con herramientas limitadas para observar, crear semillas, proponer, programar, cancelar, cosechar y devolver el control. Empezar con lectura y preescucha. Un HTML aislado necesita un puente local o una app anfitriona. Mantener la edición portátil sin dependencias.
-- **Skill de Hermes Agent** con DeepSeek como proveedor candidato. Definir estilo, curva de energía, economía de cambios, silencios, regreso de motivos, límites de mezcla y criterio para cosechar. El agente puede acompañar al músico, componer alternativas o dirigir una emisión. Enviar resúmenes musicales por defecto. Audio y secretos quedan locales. Aprendizaje opcional de gustos a partir de bloqueos, semillas guardadas y cosechas.
-- **Prueba de residencia** de una hora. Limitar frecuencia de cambios y coste, respetar locks y prioridades humanas, simular desconexión, órdenes repetidas y retrasos. Medir cortes, deriva, repetición, cambios rechazados y recuperación. Un botón devuelve el control al músico y cancela órdenes pendientes.
-
-**ACE Music v1 Flash** como experimento opcional en un proceso aparte. Cosechar ocho compases, reducir a melodía y acordes, exportar ABC y ensayar una maqueta instrumental o cantada. Comparar con el original y recuperar fragmentos en Memory o Pollen. Otra prueba es preparar interludios antes de una sesión. Comprobar duración, tonalidad, pulso, alineación, calidad, consumo y licencia antes de aprobar audio para emisión. Guardar el audio elegido, su procedencia y los parámetros. Evitar que la inferencia compita con el audio en vivo. Si falla, el instrumento sigue funcionando. El código y los pesos tienen licencias distintas.
+Un botón devuelve siempre el control. Los agentes no tienen acceso a claves de emisión, a la consola del equipo ni a publicar.
 
 ## Ingeniería y referencias
 
 Mantener React y TypeScript para el panel. Separar estado musical, planificación de eventos, síntesis, presentación y persistencia. Web Audio primero. Medir latencia y carga antes de migrar DSP a AudioWorklet, Rust o WebAssembly. Compartir pruebas entre directo y exportación. Medir memoria, notas atascadas y deriva audiovisual en sesiones largas.
 
 - [Hermes Agent y MCP](https://hermes-agent.nousresearch.com/docs/user-guide/features/mcp/)
-- [ACE Music v1 Flash](https://github.com/ACE-Music/ACE-Music-V1-Flash) y [licencia de pesos](https://huggingface.co/ACE-Music/ACE-Music-V1-Flash/blob/main/LICENSE)
-- [Lowkey](https://github.com/lofisons/lowkey) y [Kinu](https://github.com/lofisons/ui)
+- [lofisons](https://lofisons.com)
 - Referencias para estudiar por separado. Digitakt para secuenciación, OP-Z para actuación audiovisual, Marbles y Labyrinth para azar musical, Bloom de Brian Eno y Peter Chilvers para evolución ambiental y VCV Rack para conexiones.

@@ -1,8 +1,34 @@
 # Ediciones de Modular Garden
 
-## Sin publicar · El jardín en Silk
+[English](CHANGELOG.en.md)
 
-La cara web se dibuja ahora con Silk, el sistema de diseño que une la impresión de lofisounds con el tacto de Kinu. El sonido y el formato `.garden` no cambian. La cara de escritorio sigue en Kinu y lo que ve el público, en Silk.
+## 0.11.0 · Discos y DJ Jams
+
+Un jardín para tocar en vivo sin fin, con tus manos o con tus agentes. Los archivos `.garden` anteriores se abren igual. Un archivo con discos o timbres nuevos necesita esta edición.
+
+Platos
+
+- Dos discos giran a tiempo con el jardín. Se mezclan con un crossfader y cada uno tiene nivel, filtro, eco y velocidad. Se tocan con la mano, para scratchear o frenar.
+- La **caja de audios** trae loops de la casa y guarda los tuyos, WAV, MP3, FLAC, OGG o M4A de hasta noventa segundos. El tempo se reconoce solo y se puede corregir.
+- El **editor** marca la parte que gira, la recorta, la normaliza, la pone al revés, suaviza sus orillas y la corta en los ocho pads.
+
+Sonidos
+
+- Timbres grabados nuevos para Lead, Pad, Bajo y Aire, y seis kits de batería, Carbon, Concreto, Polvo, Circuito, Caoba y Asfalto.
+
+DJ Jams
+
+- La aplicación para Linux se publica por primera vez, en Rust. Abre una puerta MCP local para que agentes de cualquier cliente toquen: discos, kits, ritmo, armonía, sonido y turnos, con treinta y dos órdenes. La guía está en `docs/agentes.md`.
+- El laboratorio, `pnpm agents`, ofrece la misma puerta en un navegador.
+
+En dos idiomas
+
+- La aplicación de escritorio, el laboratorio, la bitácora de los agentes y la imagen al aire hablan español e inglés, como la web. **EN** o **ES** al pie de la ventana lo cambia.
+- La guía de texto, el PDF y la documentación están en los dos idiomas.
+
+Todo en Silk
+
+La web, el escritorio, el laboratorio y los vídeos se dibujan con Silk. La antigua cara de escritorio se retira.
 
 - Empieza en **Plata**, un negro neutro con acento naranja. La gota de arriba abre los **Colores**, con treinta y seis paletas, siete acentos, tu propia mezcla y un grano de papel opcional.
 - BPM, raíz, escala y las demás listas cortas son ruedas que se deslizan. También se escriben.
@@ -11,7 +37,7 @@ La cara web se dibuja ahora con Silk, el sistema de diseño que une la impresió
 - En **Ritmo**, un golpe se acentúa al arrastrarlo hacia arriba. En **Sesión**, las escenas se ordenan arrastrándolas y se repiten al tirar de su orilla.
 - Las notas del piano roll se escriben sin ratón con Intro o Insert.
 - Invernadero estrena la ilustración de Silk en sus tres formatos, con textura de papel y todas las paletas.
-- En el escritorio, Invernadero, Al aire y los vídeos usan la misma ilustración, con el instrumento, la cámara, el papel, el acento y la paleta a elegir. Quien pinchaba con otra paleta la conserva.
+- La ventana de escritorio elige entre las mismas paletas. Sus vídeos usan la misma ilustración, con el instrumento, la cámara, el papel, el acento y la paleta a elegir. Quien pinchaba con otra paleta la conserva.
 - El icono es «Mg» en blanco sobre un círculo neutro, con su sombra menta y モジュラーガーデン en la orilla. Es el mismo en la web y en el escritorio.
 - El manual y su PDF describen los controles nuevos.
 

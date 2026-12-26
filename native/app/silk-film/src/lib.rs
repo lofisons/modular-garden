@@ -21,6 +21,7 @@ pub mod sampler;
 pub mod stage;
 pub mod tape;
 pub mod tint;
+pub mod words;
 pub use {
     deck::{Cover, Label, Print},
     film::{Control, Film, Music, Part, Played, Section, Shot, Sound},

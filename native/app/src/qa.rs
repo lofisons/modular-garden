@@ -204,6 +204,10 @@ fn reads_the_manual() {
     for (from, _) in crate::manual::HERE {
         assert_eq!(raw.matches(from).count(), 1, "The lessons changed: {from}")
     }
+    let raw = include_str!("../../../src/lessons.en.json");
+    for [from, _] in serde_json::from_str::<Vec<[String; 2]>>(crate::manual::HERE_EN).unwrap() {
+        assert_eq!(raw.matches(&from).count(), 1, "The lessons changed: {from}")
+    }
     let mut h = Hand::new("manual", 1440, 940);
     h.key("?", true);
     let all = crate::manual::lessons();
@@ -344,6 +348,60 @@ fn times_a_film() {
     }
     println!("{:.1} s · {}", began.elapsed().as_secs_f64(), lock(&shared).status)
 }
+/// Every page, the manual and the picture on air say nothing in Spanish when the window speaks English.
+#[test]
+fn speaks_english() {
+    let mut h = Hand::new("english", 1440, 1640);
+    assert!(!crate::tongue::english());
+    h.click("tongue");
+    assert!(crate::tongue::english());
+    let kept = std::fs::read_to_string(h.root.join("ventana.txt")).unwrap();
+    assert!(kept.lines().next().unwrap().ends_with(" en"), "{kept}");
+    let shared = h.rt.state.shared.clone();
+    lock(&shared).open(examples()[0].clone());
+    let ask = crate::session::ask(shared.clone());
+    let plan = |bar: u32, actions: serde_json::Value| ask("plan", &json!({"dj": "Uno", "atBar": bar, "actions": actions})).unwrap();
+    ask("take_decks", &json!({"dj": "Uno"})).unwrap();
+    ask("start_music", &json!({"dj": "Uno"})).unwrap();
+    plan(2, json!([
+        {"op": "tempo.set", "bpm": 180}, {"op": "key.set", "root": "D", "scale": "dorian"}, {"op": "disc.load", "side": "a", "name": "Tostador"},
+        {"op": "mix.set", "track": "drums", "level": 60, "bars": 2}, {"op": "kit.set", "name": "Polvo"}, {"op": "filter.set", "cutoff": 900, "bars": 1},
+        {"op": "drums.euclid", "row": "hat", "hits": 7}, {"op": "title.set", "title": "Menta"}
+    ]));
+    for i in 0..Page::ALL.len() {
+        h.go(Page::ALL[i]);
+        h.spin(400);
+        h.picture(&format!("en-{i}"))
+    }
+    for key in ["midi", "patch", "scale", "look", "accent"] {
+        h.click(key);
+        h.picture(&format!("en-{key}"));
+        h.press("esc")
+    }
+    h.key("?", true);
+    for i in 0..crate::manual::lessons().len() {
+        h.click(&format!("lesson-{i}"));
+    }
+    h.picture("en-manual");
+    h.press("esc");
+    h.click("page-air");
+    h.spin(2600);
+    h.picture("en-air");
+    h.press("esc");
+    // What was left as it was written has no word that only Spanish has.
+    let spanish = |v: &str| {
+        let v = &v.replace("Rosé", "");
+        v.contains(['á', 'é', 'í', 'ó', 'ú', 'ñ', '¿', '¡']) || v.to_lowercase().split(|c: char| !c.is_alphabetic()).any(|w| {
+            ["modo", "nivel", "escribir", "centro", "caja", "bombo", "bajo", "aire", "de", "del", "la", "el", "los", "las", "en", "con", "un", "una", "para", "por", "sin", "que", "al", "se", "tu", "su", "comp", "compases", "pulsos"].contains(&w)
+        })
+    };
+    let missed = crate::tongue::MISSED.with_borrow(|m| m.clone());
+    println!("as written: {missed:?}");
+    let left: Vec<_> = missed.into_iter().filter(|v| spanish(v)).collect();
+    assert!(left.is_empty(), "{left:#?}");
+    h.click("tongue");
+    assert!(!crate::tongue::english())
+}
 /// Whoever has the decks signs the picture, and what they do is written on it.
 #[test]
 fn says_who_is_playing() {
@@ -375,6 +433,64 @@ fn films_the_demo() {
         std::thread::sleep(Duration::from_millis(20))
     }
     assert!(lock(&shared).status.starts_with("Vídeo guardado"), "{}", lock(&shared).status)
+}
+/// Two DJs take turns through the door, for the page of the jams: `GARDEN_PICTURES` keeps their film and the turntables.
+#[test]
+#[ignore]
+fn films_a_jam() {
+    jam("jam", false)
+}
+#[test]
+#[ignore]
+fn films_a_jam_in_english() {
+    jam("jam-en", true)
+}
+fn jam(name: &str, english: bool) {
+    let mut h = Hand::new(name, 1440, 1240);
+    // The picture on air is painted by a thread of its own: this one is run alone.
+    crate::tongue::aloud(english);
+    let shared = h.rt.state.shared.clone();
+    let ask = crate::session::ask(shared.clone());
+    let plan = |dj: &str, bar: u32, actions: serde_json::Value| ask("plan", &json!({"dj": dj, "atBar": bar, "actions": actions})).unwrap();
+    ask("take_decks", &json!({"dj": "AME"})).unwrap();
+    ask("take_decks", &json!({"dj": "NEBLINA"})).unwrap();
+    plan("AME", 1, json!([
+        {"op": "title.set", "title": "Azotea"},
+        {"op": "palette.set", "name": "plata", "mode": "dark"},
+        {"op": "tempo.set", "bpm": 82},
+        {"op": "key.set", "root": "A", "scale": "minor"},
+        {"op": "chords.set", "chords": [{"root": "A", "kind": "min", "color": "7"}, {"root": "F", "kind": "maj", "color": "maj7"}, {"root": "C", "kind": "maj", "color": "maj7"}, {"root": "G", "kind": "maj", "color": "6"}]},
+        {"op": "track.sound", "track": "pad", "sound": "Casete"},
+        {"op": "track.sound", "track": "bass", "sound": "Hondo"},
+        {"op": "track.sound", "track": "lead", "sound": "Vibra"}
+    ]));
+    ask("start_music", &json!({"dj": "AME"})).unwrap();
+    h.click("page-air");
+    h.click("air-record");
+    let bar = 4. * 60. / 82.;
+    let wait = |h: &mut Hand, bars: f64| h.spin((bars * bar * 1000.) as u64);
+    plan("AME", 3, json!([{"op": "disc.load", "side": "a", "name": "Tostador"}, {"op": "mix.set", "track": "drums", "level": 0}]));
+    wait(&mut h, 2.2);
+    plan("AME", 5, json!([{"op": "track.mode", "track": "lead", "mode": "arp"}, {"op": "filter.set", "cutoff": 3200, "bars": 2}]));
+    wait(&mut h, 2.);
+    ask("hand_over", &json!({"dj": "AME"})).unwrap();
+    plan("NEBLINA", 7, json!([{"op": "disc.load", "side": "b", "name": "Ventanal"}, {"op": "disc.set", "side": "b", "tone": 20}]));
+    wait(&mut h, 2.);
+    plan("NEBLINA", 9, json!([{"op": "disc.cross", "to": 55, "bars": 2}, {"op": "space.set", "echo": 40, "room": 55, "bars": 2}]));
+    wait(&mut h, 2.);
+    plan("NEBLINA", 11, json!([{"op": "disc.cross", "to": -10, "bars": 1}, {"op": "kit.set", "name": "Polvo"}, {"op": "mix.set", "track": "drums", "level": 40, "bars": 1}]));
+    wait(&mut h, 2.);
+    let place = std::env::var_os("GARDEN_PICTURES").map_or_else(|| h.root.clone(), PathBuf::from).join(format!("{name}.mp4"));
+    h.rt.update(move |s, _| s.air.as_mut().unwrap().clip.take().unwrap().end(Some(place)));
+    while !lock(&shared).filming.is_empty() {
+        h.spin(50)
+    }
+    assert!(lock(&shared).status.starts_with("Vídeo guardado"), "{}", lock(&shared).status);
+    h.press("esc");
+    h.go(Page::Plates);
+    h.spin(400);
+    h.picture(&format!("{name}-plates"));
+    crate::tongue::aloud(false)
 }
 fn midi(h: &mut Hand, bytes: [u8; 3]) {
     let m = crate::hands::Message { device: "Prueba".into(), bytes };
@@ -595,6 +711,36 @@ fn turns_discs() {
     assert_eq!(library.restore().0.patch.decks, book.patch.decks);
     std::fs::write(&wav, b"no es audio").unwrap();
     assert!(sleeves::read(&wav, 80.).is_err())
+}
+/// An agent finds the person's own audio in the crate and plays it.
+#[test]
+fn agents_play_your_audio() {
+    let mut h = Hand::new("jam", 1280, 900);
+    let wav = h.root.join("Mi toque 120bpm.wav");
+    let tone: Vec<[f32; 2]> = (0..44100 * 2).map(|i| [(i as f32 * 0.06).sin() * 0.5; 2]).collect();
+    std::fs::write(&wav, garden_engine::wav::wave(&tone, 44100, false)).unwrap();
+    h.rt.update(|s, tx| {
+        s.bring(&wav, None);
+        tx.instant()
+    });
+    h.spin(900);
+    let ask = crate::session::ask(h.rt.state.shared.clone());
+    let seen = ask("get_garden", &json!({})).unwrap();
+    assert!(seen["crate"].to_string().contains("Mi toque 120bpm"), "{}", seen["crate"]);
+    ask("take_decks", &json!({"dj": "Prueba"})).unwrap();
+    ask("start_music", &json!({"dj": "Prueba"})).unwrap();
+    h.spin(300);
+    ask("plan", &json!({"dj": "Prueba", "actions": [
+        {"op": "disc.load", "side": "b", "name": "Mi toque 120bpm", "play": "yes"},
+        {"op": "disc.slice", "side": "b"}
+    ]}))
+    .unwrap();
+    h.spin(5200);
+    let p = h.rt.state.p();
+    let side = p.decks.as_ref().unwrap().sides[1].clone();
+    assert_eq!(side.clip.unwrap().name, "Mi toque 120bpm");
+    assert!(side.on && p.kit.as_ref().unwrap().rows.iter().any(|r| r.clip.is_some()));
+    assert!(h.rt.state.g.turning[1].is_some(), "it is heard")
 }
 #[test]
 fn patches_and_grows() {

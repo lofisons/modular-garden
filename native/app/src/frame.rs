@@ -16,7 +16,8 @@ use garden_core::{
     project::RELEASE,
 };
 use silk::PALETTES;
-use rune::{Align, Color, Cx, El, Family, Key, KeyEvent, ScrollSpec, TextStyle, Tx, el, row, text};
+use crate::tongue::{Told, english, own, speak, text};
+use rune::{Align, Color, Cx, El, Family, Key, KeyEvent, ScrollSpec, TextStyle, Tx, el, row};
 
 pub const DELA: Family = Family::Named("Dela Gothic One");
 /// The room between racks.
@@ -99,7 +100,7 @@ fn notices(s: &Studio, k: Kit, w: f32) -> Vec<El> {
         all.push(notice(k, w, said, vec![]))
     }
     if let Some(scene) = s.g.book.scenes.get(s.g.scene as usize) {
-        let said = format!("CANCIÓN · {} · Detén la canción para volver a editar tu sesión.", scene.title);
+        let said = format!("CANCIÓN · {} · Detén la canción para volver a editar tu sesión.", own(&scene.title));
         all.push(notice(k, w, &said, vec![]))
     }
     if let Some(print) = &s.p().print {
@@ -261,8 +262,8 @@ fn transport(s: &Studio, k: Kit, w: f32) -> El {
         .child(
             row()
                 .gap(4.)
-                .child(k.push("undo", "undo", "", Look::Quiet, !s.g.undo || off, |s, _| s.with(|g| g.undo(false))).help("Deshacer · Ctrl Z"))
-                .child(k.push("redo", "redo", "", Look::Quiet, !s.g.redo || off, |s, _| s.with(|g| g.undo(true))).help("Rehacer · Ctrl Mayús Z")),
+                .child(k.push("undo", "undo", "", Look::Quiet, !s.g.undo || off, |s, _| s.with(|g| g.undo(false))).hint("Deshacer · Ctrl Z"))
+                .child(k.push("redo", "redo", "", Look::Quiet, !s.g.redo || off, |s, _| s.with(|g| g.undo(true))).hint("Rehacer · Ctrl Mayús Z")),
         )
         .child(crate::hands::button(s, k));
     k.rack([0., 0., w, 58.], "").child(line.absolute(14., 0.)).child(count.absolute(w - 136., 11.))
@@ -291,13 +292,21 @@ fn footer(s: &Studio, k: Kit, w: f32) -> El {
         s.paper ^= true;
         s.keep()
     });
+    // Each language is called by its own name.
+    let now = english();
+    let tongue = k.push("tongue", "", if now { "ES" } else { "EN" }, Look::Quiet, false, move |s, _| {
+        speak(!now);
+        s.keep()
+    });
+    let tongue = tongue.label(if now { "Español" } else { "English" }).help(if now { "Español" } else { "English" });
     row()
         .size(w, 34.)
         .gap(14.)
         .items_center()
         .child(words(said, 12.5, 440., k.muted).truncate().shrink().grow(1.).key("status"))
-        .child(k.push("manual", "", "Manual", Look::Quiet, false, manual::open).help("Manual y ejercicios · ?"))
-        .child(grain.help("Grano de papel en la ventana"))
+        .child(k.push("manual", "", "Manual", Look::Quiet, false, manual::open).hint("Manual y ejercicios · ?"))
+        .child(grain.hint("Grano de papel en la ventana"))
+        .child(tongue)
         .child(el().size(158., 30.).child(palettes))
         .child(el().size(132., 30.).child(accents))
         .child(text(format!("RUNE / {RELEASE}")).font(TextStyle::new(11., 450.).family(FIGURES)).color(k.muted))
@@ -324,7 +333,7 @@ fn modal(s: &Studio, k: Kit, w: f32, h: f32) -> Option<El> {
     let mut b = k
         .plane(area([(w - 380.) / 2., (h - 190.) / 2., 380., 190.]), Plane::Floating, 0.)
         .role("dialog")
-        .label(title.clone())
+        .named(title.clone())
         .child(k.loud(title, [22., 16., 330., 26.], 17.));
     b = if asks {
         b.child(k.story(hint, [22., 54., 336., 60.], 13.))
