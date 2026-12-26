@@ -2,7 +2,7 @@
 //! Jardín: chords by degree, the mixer, the progression and one track at a time.
 use crate::{
     app::*,
-    controls::{Range, dial, dial_in},
+    controls::{Range, dial},
     frame::{GAP, pick_in},
     kit::*,
     live::{scale_of, take},
@@ -17,7 +17,7 @@ use garden_core::{
     roots::{Chord, Direction, Hit, Kind, NAMES, build, guide},
     score::cell_at,
 };
-use rune::{Color, El, TextStyle, el, row, text};
+use rune::{El, TextStyle, el, row, text};
 use std::{collections::HashMap, time::Instant};
 
 pub struct Bloom {
@@ -302,16 +302,14 @@ fn mixer(s: &Studio, k: Kit, [x, y, w, h]: Rect) -> El {
         let heard = g.open(i);
         let mut unit = area([10. + one * i as f32, 40., one, h - 52.]);
         if i > 0 {
-            unit = unit.child(area([0., 0., 1., h - 52.]).fill(Color::srgb(0).alpha(0.55))).child(area([1., 0., 1., h - 52.]).fill(white(0.05)))
+            unit = unit.child(area([0., 0., 1., h - 52.]).fill(k.line))
         }
         let tape = k
             .tap(format!("strip-{i}"), NAMES[i], [6., 0., one - 12., 46.], move |s, _| s.choose_track(i))
             .a11y_selected(on)
-            .radius(6.)
-            .fill(if on { c } else { k.screen })
-            .box_shadow(sunk(1., 3., 0.5));
+            .fill(if on { c } else { k.screen });
         let tape = if on { tape } else { tape.hover(k.screen.blend(c, 0.12)).child(area([6., 0., one - 24., 2.]).fill(c)) };
-        let ink = if on { Color::srgb(0x17131a) } else { c };
+        let ink = if on { k.over(c) } else { c };
         let tape = tape
             .child(area([0., 6., one - 12., 18.]).center().child(words(NAMES[i], 13.5, 580., ink)))
             .child(figure(t.mode.name(), [7., 27., one - 22., 14.], 10., if on { ink } else { k.muted }));
@@ -329,10 +327,10 @@ fn mixer(s: &Studio, k: Kit, [x, y, w, h]: Rect) -> El {
         let mid = one / 2.;
         unit = unit
             .child(tape)
-            .child(dial_in(s, k, &format!("pan-{i}"), "", [6., 44., one - 12., 88.], pan, "cap-satin", c))
+            .child(dial(s, k, &format!("pan-{i}"), "", [6., 44., one - 12., 88.], pan, c))
             .child(k.hard(format!("mute-{i}"), "M", format!("Silenciar {}", NAMES[i]), [mid - 33., 138., 30., 30.], t.mute, k.alert, move |s, _| s.change(|p| p.roots_mut().tracks[i].mute ^= true)))
             .child(k.hard(format!("solo-{i}"), "S", format!("Solo {}", NAMES[i]), [mid + 3., 138., 30., 30.], t.solo, k.band(4), move |s, _| s.change(|p| p.roots_mut().tracks[i].solo ^= true)))
-            .child(k.fader(s, &format!("level-{i}"), &format!("Nivel {}", NAMES[i]), [8., top, 46., tall], level.clone(), "fader-metal", c))
+            .child(k.fader(s, &format!("level-{i}"), &format!("Nivel {}", NAMES[i]), [8., top, 46., tall], level.clone(), c))
             .child(k.meter([one - 13., top + 8., 4., tall - 16.], if heard { place(s.meters[i]) } else { 0. }, true, format!("meter-{i}")));
         for m in 0..=5 {
             let at = top + 23. + (tall - 46.) * m as f32 / 5.;
@@ -375,7 +373,7 @@ fn progression(s: &Studio, k: Kit, w: f32) -> El {
     for i in 0..count {
         let at = [x + one * i as f32, 48., one - 6., 62.];
         let Some(c) = g.chords.get(i) else {
-            r = r.child(area(at).radius(8.).border(1., white(0.09)).child(figure(format!("{:02}", i + 1), [9., 8., 40., 14.], 10., k.muted.alpha(0.6))));
+            r = r.child(area(at).border(1., k.line).child(figure(format!("{:02}", i + 1), [9., 8., 40., 14.], 10., k.muted.alpha(0.6))));
             continue;
         };
         let now = run && !g.use_take && (s.g.tick / 16) as usize % n == i;
@@ -457,7 +455,7 @@ fn track(s: &Studio, k: Kit, w: f32, live: Option<&Chord>) -> (El, f32) {
             let e = k.tap(format!("cell-{c}"), format!("Borrar paso {}", c + 1), at, move |s, _| s.change(|p| {
                 p.roots_mut().tracks[i].cells.remove(&c);
             }));
-            let e = e.radius(6.).fill(k.face.blend(k.band(i), if hits.is_some() { 0.3 } else if now { 0.12 } else { 0. })).border(1., if now { k.band(i) } else { white(0.07) });
+            let e = e.fill(k.face.blend(k.band(i), if hits.is_some() { 0.3 } else if now { 0.12 } else { 0. })).border(1., if now { k.band(i) } else { k.line });
             let e = if hits.is_none() { e.disabled(true) } else { e };
             parts.push(e.center().child(text(said).font(TextStyle::new(11., 470.).family(FIGURES)).color(if hits.is_some() { k.ink } else { k.muted }).truncate()))
         }

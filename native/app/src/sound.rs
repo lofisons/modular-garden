@@ -148,10 +148,9 @@ fn voices(s: &Studio, k: Kit, w: f32, h: f32) -> El {
                     set_timbre(s, i, Timbre::Vco)
                 }
             })
-            .radius(10.)
+            
             .fill(k.screen)
-            .box_shadow(sunk(1., 3., 0.6))
-            .hover(k.screen.blend(white(1.), 0.04))
+            .border(2., k.edge).hover_border(k.ink)
             .child(label(SOURCES[i], [11., 8., wide - 20., 16.], 13., 580., tone))
             .child(rune::canvas(pen.view_box(72., 26.)).size(84., 30.).absolute((wide - 84.) / 2., 31.))
             .child(label(format!("{} ›", WAVES[on]), [11., 67., wide - 20., 16.], 11.5, 460., tone)),
@@ -196,11 +195,11 @@ fn envelope(s: &Studio, k: Kit, [x, y, w, h]: Rect) -> El {
     let mut pen = Shape::new();
     for i in 0..=8 {
         let a = at(ALL * i as f32 / 8., 0.);
-        pen = pen.line(a, [a[0], t], 1., LineCap::Butt, white(0.05))
+        pen = pen.line(a, [a[0], t], 1., LineCap::Butt, veil(0.05))
     }
     for i in 0..=4 {
         let a = at(0., 25. * i as f32);
-        pen = pen.line(a, [l + pw, a[1]], 1., LineCap::Butt, white(0.05))
+        pen = pen.line(a, [l + pw, a[1]], 1., LineCap::Butt, veil(0.05))
     }
     let end = at(ALL, 0.);
     let line: Vec<_> = [at(0., 0.)].into_iter().chain(corners).chain([end]).collect();
@@ -278,8 +277,8 @@ fn orbit(s: &Studio, k: Kit, w: f32, h: f32, lead: i32) -> El {
     let (cx, cy) = (w / 2., 46. + (h - 46. - 62.) / 2.);
     let disc = |r: f32, c: Color| area([cx - r, cy - r, r * 2., r * 2.]).radius(r).fill(c);
     r = r
-        .child(disc(d / 2., Color::srgb(0x0b0b0e)).box_shadow(sunk(2., 8., 0.8)).box_shadow(shine(1., 0.1, false)))
-        .child(disc(d * 0.38, Color::srgb(0).alpha(0.)).border(1., white(0.09)));
+        .child(disc(d / 2., k.screen))
+        .child(disc(d * 0.38, Color::srgb(0).alpha(0.)).border(1., veil(0.09)));
     let bar = s.g.tick.max(0) / 16 * 8;
     for (i, degree) in p.steps.iter().copied().enumerate() {
         let a = i as f32 * std::f32::consts::FRAC_PI_4;
@@ -309,8 +308,8 @@ fn orbit(s: &Studio, k: Kit, w: f32, h: f32, lead: i32) -> El {
                 tx.instant();
                 true
             });
-        let e = k.plane(e, Plane::Raised, size / 2.).fill(if now { k.band(0) } else { k.raised }).hover(if now { k.band(0) } else { k.raised.blend(white(1.), 0.08) });
-        let ink = if now { Color::srgb(0x17131a) } else { k.ink };
+        let e = k.plane(e, Plane::Raised, size / 2.).fill(if now { k.tone } else { k.raised }).hover_border(k.ink);
+        let ink = if now { k.over(k.tone) } else { k.ink };
         let e = e
             .child(area([0., 9., size, 20.]).center().child(words(pitch.map_or("—".into(), note), 14., 580., ink)))
             .child(area([0., 29., size, 14.]).center().child(text((i + 1).to_string()).font(TextStyle::new(10., 450.).family(FIGURES)).color(ink.alpha(0.7))));
@@ -350,7 +349,7 @@ fn leads(s: &Studio, k: Kit, w: f32, h: f32) -> El {
     };
     let (bw, bh) = (w - 28., h - 58.);
     let place = Rc::new(move |i: usize| [(i as f32 + 0.5) * bw / 8., 48.]);
-    let mut bay = area([14., 44., bw, bh]).radius(10.).fill(Color::srgb(0x0e0e11)).box_shadow(sunk(1., 5., 0.7)).box_shadow(shine(1., 0.08, false));
+    let mut bay = area([14., 44., bw, bh]).fill(k.screen).border(2., k.edge);
     const SIZE: f32 = 38.;
     for i in 0..8 {
         let source = if i < 4 { Some(i) } else { routes.iter().position(|r| *r == i as i32 - 4) };
@@ -365,7 +364,8 @@ fn leads(s: &Studio, k: Kit, w: f32, h: f32) -> El {
             .pressable(area([cx - half, 6., half * 2., cy + 24.]), format!("jack-{i}"), format!("{name} {state}"))
             .a11y_selected(on)
             .child(area([0., 0., half * 2., 16.]).center().child(text(name).font(TextStyle::new(11.5, 520.).family(FIGURES)).color(if on { k.ink } else { k.muted.blend(k.ink, 0.5) })))
-            .child(part("jack", [half - SIZE / 2., cy - 6. - SIZE / 2., SIZE, SIZE]))
+            .child(area([half - SIZE / 2., cy - 6. - SIZE / 2., SIZE, SIZE]).radius(SIZE / 2.).fill(k.raised).border(2., k.edge))
+            .child(area([half - 10., cy - 16., 20., 20.]).radius(10.).fill(k.base).border(2., k.edge))
             .children(on.then(|| area([half - 23., cy - 29., 46., 46.]).radius(23.).border(2., k.tone)))
             .on_key(move |s: &mut Studio, ev: &KeyEvent, tx: &mut Tx| {
                 if ev.key != Key::Enter {
@@ -421,17 +421,14 @@ fn leads(s: &Studio, k: Kit, w: f32, h: f32) -> El {
             })
             .collect();
         let tone = k.band(TONES[i]);
-        let moved = |by: f32| line.iter().map(|p| [p[0], p[1] + by]).collect::<Vec<_>>();
         pen = pen
-            .stroke(moved(3.), 7., Color::srgb(0).alpha(0.35))
-            .stroke(line.clone(), 6.4, tone.blend(Color::srgb(0), 0.45))
-            .stroke(line.clone(), 4.6, tone)
-            .stroke(moved(-1.2), 1.2, white(0.4));
+            .stroke(line.clone(), 8., k.base)
+            .stroke(line.clone(), 5., tone);
         for c in [a, b] {
             pen = pen
-                .fill(arc(c[0], c[1], 10., 0., 360., 32), tone.blend(Color::srgb(0), 0.35))
+                .fill(arc(c[0], c[1], 10.5, 0., 360., 32), k.base)
                 .fill(arc(c[0], c[1], 8.4, 0., 360., 32), tone)
-                .fill(arc(c[0], c[1], 3.6, 0., 360., 20), Color::srgb(0x15141a).alpha(0.75))
+                .fill(arc(c[0], c[1], 3.6, 0., 360., 20), k.base)
         }
     }
     bay = bay.child(page(pen, [0., 0., bw, bh]).inert());
@@ -457,8 +454,8 @@ fn masks(s: &Studio, k: Kit, w: f32, h: f32, playing: i32) -> El {
             let e = k
                 .tap(format!("mask-{j}-{i}"), format!("{} {}", ["Bombo", "Caja", "Hi-hat"][j], i + 1), [x, y, face, face + 9.], move |s, _| s.change(|p| p.drums[j] ^= 1 << i))
                 .a11y_selected(on)
-                .child(k.step_face(face, on, tone, false))
-                .child(area([face / 2. - 4., face + 4., 8., 2.5]).radius(1.2).fill(if lit { white(0.95) } else if on { tone } else { white(0.1) }));
+                .child(k.step_face(face, on.then_some(1.), tone, false))
+                .child(area([face / 2. - 4., face + 4., 8., 2.5]).fill(if lit { veil(0.95) } else if on { tone } else { veil(0.1) }));
             r = r.child(e)
         }
     }

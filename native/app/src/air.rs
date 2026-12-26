@@ -381,7 +381,7 @@ fn bar(s: &Studio, a: &Air, k: Kit, w: f32) -> El {
     } else {
         "Pulsa la ilustración para esconder los controles. Vuelve a tocarla para mostrarlos.".into()
     };
-    k.plane(el().size(w, BAR), Plane::Floating, 14.)
+    k.plane(el().size(w, BAR), Plane::Floating, 0.)
         .child(line.absolute(14., 11.))
         .child(row().size(w - 32., 20.).child(words(word, 12.5, 440., if clip.is_some() { k.band(0) } else { k.muted }).truncate().key("air-status")).absolute(18., 56.))
 }
@@ -391,9 +391,8 @@ fn card(s: &Studio, k: Kit, p: &'static Palette, [x, y, w]: [f32; 3]) -> El {
         .tap(format!("print-{}", p.id), p.name, [x, y, w, 46.], move |s, _| paint(s, p.id))
         .role("radio")
         .checked(on)
-        .radius(8.)
         .fill(Color::srgb(p.ground))
-        .border(if on { 2. } else { 1. }, if on { k.tone } else { white(0.12) })
+        .border(if on { 2. } else { 1. }, if on { k.tone } else { veil(0.12) })
         .child(label(p.name, [10., 5., w - 16., 18.], 12., 560., Color::srgb(p.ink)));
     for (i, c) in p.channels.iter().take(6).enumerate() {
         e = e.child(area([10. + 15. * i as f32, 27., 11., 11.]).radius(5.5).fill(Color::srgb(*c)))
@@ -413,7 +412,6 @@ fn accents(s: &Studio, k: Kit) -> El {
             })
             .role("radio")
             .checked(on)
-            .radius(14.)
             .border(2., if on { k.ink } else { Color::TRANSPARENT })
             .child(area([5., 5., 18., 18.]).radius(9.).fill(Color::srgb(c.inks(id).tone)));
         e = e.child(el().size(28., 28.).child(dot))
@@ -432,7 +430,7 @@ fn shelf(s: &Studio, a: &Air, k: Kit, w: f32) -> (El, f32) {
     const TOP: f32 = 96.;
     let h = (TOP + rows * 54. + 6.).max(if mine { TOP + 176. } else { 0. });
     let light = |dark: bool| move |s: &mut Studio, _: &mut Tx| s.air.as_mut().unwrap().dark = dark;
-    let set = |parts: Vec<El>| k.plane(row().h(34.).px(3.).py(3.).gap(2.).children(parts), Plane::Inset, 10.);
+    let set = |parts: Vec<El>| k.plane(row().h(34.).px(3.).py(3.).gap(2.).children(parts), Plane::Inset, 0.);
     let scenes = SCENES.iter().enumerate().map(|(i, (name, scene))| k.pick(&format!("scene-{i}"), name, s.sight.scene == *scene, move |s: &mut Studio, _: &mut Tx| s.sight.scene = SCENES[i].1)).collect();
     let lit = |on: bool| if on { Face::Lit } else { Face::Plain };
     let line = || row().size(w - 28., 36.).gap(12.).items_center();
@@ -450,7 +448,7 @@ fn shelf(s: &Studio, a: &Air, k: Kit, w: f32) -> (El, f32) {
         .child(set(vec![k.pick("prints-light", "Claras", !a.dark, light(false)), k.pick("prints-dark", "Oscuras", a.dark, light(true))]))
         .child(el().grow(1.))
         .child(k.push("mix", "", if c.mix == MINE { "Mezclar la tuya" } else { "Tu mezcla" }, lit(mine), false, |s, _| paint(s, OWN)));
-    let mut b = k.plane(el().size(w, h), Plane::Floating, 14.).role("radiogroup").label("Paletas de Silk").child(head.absolute(14., 11.)).child(second.absolute(14., 53.));
+    let mut b = k.plane(el().size(w, h), Plane::Floating, 0.).role("radiogroup").label("Paletas de Silk").child(head.absolute(14., 11.)).child(second.absolute(14., 53.));
     for (i, p) in cards.into_iter().enumerate() {
         let (x, y) = ((i % across as usize) as f32, (i / across as usize) as f32);
         b = b.child(card(s, k, p, [14. + x * (wide + 8.), TOP + y * 54., wide]))
@@ -475,9 +473,8 @@ fn table_of(s: &Studio, a: &Air, k: Kit) -> El {
             })
             .role("radio")
             .checked(on)
-            .radius(8.)
-            .fill(if on { k.raised } else { white(0.03) })
-            .child(area([7., 7., 18., 18.]).radius(5.).fill(Color::srgb(c)).border(1., white(0.25)))
+            .fill(if on { k.raised } else { veil(0.03) })
+            .child(area([7., 7., 18., 18.]).fill(Color::srgb(c)).border(1., k.edge))
             .child(label(name, [33., 7., 60., 18.], 12.5, 540., if on { k.ink } else { k.muted }));
         e = e.child(swatch)
     }
@@ -488,7 +485,6 @@ fn table_of(s: &Studio, a: &Air, k: Kit) -> El {
         area([4. * i as f32, 0., 4.5, ph]).gradient(top, Color::BLACK).inert()
     });
     let plane = area([110., 0., pw, ph])
-        .radius(8.)
         .clip_rounded(8.)
         .key("mix-plane")
         .role("slider")
@@ -501,7 +497,6 @@ fn table_of(s: &Studio, a: &Air, k: Kit) -> El {
         .children(columns)
         .child(area([sat * pw - 7., (1. - val) * ph - 7., 14., 14.]).radius(7.).border(2., Color::WHITE).box_shadow(rune::Shadow { blur: 3., color: Color::BLACK.alpha(0.7), ..Default::default() }).inert());
     let mut strip = area([110., 112., pw, 18.])
-        .radius(9.)
         .clip_rounded(9.)
         .key("mix-hue")
         .role("slider")
@@ -514,7 +509,7 @@ fn table_of(s: &Studio, a: &Air, k: Kit) -> El {
     for i in 0..68 {
         strip = strip.child(area([3. * i as f32, 0., 3.5, 18.]).fill(Color::srgb(rgb([i as f32 / 68., 1., 1.]))).inert())
     }
-    strip = strip.child(area([(hue * pw - 3.).clamp(0., pw - 6.), 1., 6., 16.]).radius(3.).border(2., Color::WHITE).box_shadow(rune::Shadow { blur: 3., color: Color::BLACK.alpha(0.7), ..Default::default() }).inert());
+    strip = strip.child(area([(hue * pw - 3.).clamp(0., pw - 6.), 1., 6., 16.]).border(2., Color::WHITE).box_shadow(rune::Shadow { blur: 3., color: Color::BLACK.alpha(0.7), ..Default::default() }).inert());
     e = e.child(plane).child(strip).child(k.field("mix-hex", &a.hex, "#rrggbb", [110., 138., 92., 30.], |s| &mut s.air.as_mut().unwrap().hex));
     let reads = prints::reads(mix);
     let said = if reads { "Se lee bien" } else { "Separa más el papel y la tinta para leer." };

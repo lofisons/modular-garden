@@ -261,7 +261,7 @@ pub fn view(s: &Studio, k: Kit, w: f32) -> (El, f32) {
         })))
     }
     let extra = l.extra();
-    let mut r = r.child(k.plane(tabs, Plane::Inset, 10.).absolute(14., 46.)).child(
+    let mut r = r.child(k.plane(tabs, Plane::Inset, 0.).absolute(14., 46.)).child(
         k.button("fix", if l.fleeting { "Pulsar" } else { "Fijar" }, [14. + inner - 76., 46., 76., 36.], !l.fleeting, |s, _| s.live.fleeting ^= true)
             .help(if l.fleeting { "Los modificadores duran lo que los mantienes" } else { "Los modificadores quedan puestos" }),
     );
@@ -290,7 +290,7 @@ pub fn view(s: &Studio, k: Kit, w: f32) -> (El, f32) {
 
     // Flora
     let live = chord.is_some();
-    let lamp = area([two - 92., 14., 60., 12.]).child(
+    let lamp = area([two - 70., 14., 60., 12.]).child(
         row().size(60., 12.).gap(6.).items_center().child(el().size(6., 6.).radius(3.).fill(if live { k.band(3) } else { k.muted.alpha(0.4) })).child(words(if live { "En vivo" } else { "Listo" }, 11.5, 440., k.muted)),
     );
     let screen_w = (two - 28.).min((tall - 110.) * 1.68);
@@ -385,9 +385,9 @@ pub fn view(s: &Studio, k: Kit, w: f32) -> (El, f32) {
     let heard: Vec<i32> = chord.iter().flat_map(|c| c.0.notes.iter().copied().chain(c.1)).collect();
     b = b.child(
         k.rack([0., y, w, bed], "Teclas")
-            .child(k.cap(format!("Octava {}", l.octave + 3), [w - 172., 10., 66., 20.]))
-            .child(dim(k.button("octave-down", "−", [w - 102., 7., 30., 26.], false, |s, _| s.live.octave -= 1), l.octave <= -1))
-            .child(dim(k.button("octave-up", "+", [w - 66., 7., 30., 26.], false, |s, _| s.live.octave += 1), l.octave >= 2))
+            .child(k.cap(format!("Octava {}", l.octave + 3), [w - 148., 10., 66., 20.]))
+            .child(dim(k.button("octave-down", "−", [w - 78., 7., 30., 26.], false, |s, _| s.live.octave -= 1), l.octave <= -1))
+            .child(dim(k.button("octave-up", "+", [w - 44., 7., 30., 26.], false, |s, _| s.live.octave += 1), l.octave >= 2))
             .child(wheel(k, "wheel-pitch", "Pitch", [14., 40., 48., bed - 70.], 0, s.g.wheels[0]).help("Dobla dos semitonos y vuelve solo · Z y X"))
             .child(wheel(k, "wheel-mod", "Mod", [70., 40., 48., bed - 70.], 1, s.g.wheels[1]).help("Vibrato. Doble clic lo quita"))
             .child(area([14., bed - 25., 48., 18.]).center().child(words("Pitch", 12., 470., k.muted)))
@@ -538,7 +538,7 @@ fn shared(s: &Studio, k: Kit, w: f32, chord: Option<String>) -> (El, f32) {
     let g = s.p().roots();
     let on = g.ensemble;
     let h = if on { 208. } else { 50. };
-    let button = k.button("ensemble", if on { "● Ensamble" } else { "Conectar ensamble" }, [w - 180., 9., 140., 32.], on, |s, _| {
+    let button = k.button("ensemble", if on { "● Ensamble" } else { "Conectar ensamble" }, [w - 154., 9., 140., 32.], on, |s, _| {
         s.change(|p| p.roots_mut().ensemble ^= true);
         s.live.asked = None;
         s.sing()
@@ -591,7 +591,7 @@ fn shared(s: &Studio, k: Kit, w: f32, chord: Option<String>) -> (El, f32) {
                 s.change(|p| p.roots_mut().tracks[0].division = d)
             }))
         }
-        b = b.child(k.plane(line, Plane::Inset, 10.).absolute(16., 162.))
+        b = b.child(k.plane(line, Plane::Inset, 0.).absolute(16., 162.))
     } else {
         b = b.child(k.cap("Follow sigue el acorde · Grow varía sus notas · Elige Arp en Lead para arpegiar", [16., 168., w - 32., 20.]))
     }

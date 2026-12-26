@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! What more than one page plays on: keys, pads and the flower's screen.
-use crate::{app::*, flora::lattice, kit::*, parts::*};
+use crate::{app::*, flora::lattice, kit::*};
 use rune::{Color, Drag, El, Phase, Shape, TextStyle, Tx, text};
 
 /// Black keys, by pitch class.
@@ -46,29 +46,32 @@ pub fn piano(
     let Keys { low, count, flat, .. } = keys;
     let bed = places(w - 6., low, count, flat);
     let mut b = area([x, y, w, h])
-        .radius(9.)
-        .fill(Color::srgb(0x08080a))
-        .box_shadow(sunk(1., 4., 0.8))
-        .box_shadow(shine(1., 0.09, false))
+        .fill(k.silk.side)
+        .border(2., k.edge)
         .key(keys.key)
         .role("group")
         .label("Teclado");
+    // White is the lighter of the two inks, in light and in dark.
+    let dark = k.silk.dark;
+    let (light, deep) = if dark { (k.ink, k.raised) } else { (k.raised, k.ink) };
     let mono = |v: String, size: f32, c: Color| text(v).font(TextStyle::new(size, 480.).family(FIGURES)).color(c).truncate();
     for black in [false, true] {
         for &(n, kx, kw, _) in bed.iter().filter(|p| p.3 == black) {
             let down = (keys.held)(n);
             let tall = if black { (h - 6.) * DEEP } else { h - 6. };
-            let sink = if down { if black { 2. } else { 1.5 } } else { 0. };
-            let mut e = part(if black { "ebony" } else { "ivory" }, [3. + kx + 0.5, 3. + sink, kw - 1., tall])
-                .radius(if black { 4. } else { 5. })
-                .box_shadow(if black { drop(if down { 1. } else { 3. }, 5., 0.7) } else { drop(1., 1., 0.4) })
-                .key(format!("{}-{n}", keys.key))
-                .label((keys.name)(n));
-            let ink = if black { Color::srgb(0xcfcad0) } else { Color::srgb(0x302928) };
-            if down {
-                e = e.child(area([0., 0., kw - 1., tall]).radius(4.).fill(k.band(0).alpha(if black { 0.5 } else { 0.42 })))
+            let stands = if black { 8. } else { 6. };
+            let sink = if down { stands - 2. } else { 0. };
+            let top = if down { k.tone } else if black { deep } else { light };
+            let ink = if down { k.over(k.tone) } else if black { light } else if dark { k.base } else { deep };
+            let side = if black { k.silk.side } else { k.silk.side.blend(k.ink, if dark { 0.45 } else { 0. }) };
+            let gap = if black { 0. } else { 1. };
+            let mut e = area([3. + kx + gap, 3., kw - gap * 2., tall]).fill(side).key(format!("{}-{n}", keys.key)).label((keys.name)(n));
+            if black {
+                e = e.border(2., k.edge)
             }
-            let foot = tall - if black { 24. } else { 26. };
+            let high = tall - stands + sink;
+            e = e.child(if black { area([2., 0., kw - 4., high]) } else { area([0., 0., kw - 2., high]) }.fill(top));
+            let foot = high - if black { 20. } else { 22. };
             if kw > 17. {
                 e = e.child(area([0., foot, kw - 1., 14.]).center().child(mono((keys.name)(n), if kw > 40. { 11. } else { 9. }, ink)));
                 let hint = (keys.hint)(n);
@@ -77,12 +80,12 @@ pub fn piano(
                 }
             }
             if (keys.marks)(n) {
-                e = e.child(area([kw * 0.28, tall - 7., kw * 0.42, 3.]).radius(1.5).fill(k.band(0).alpha(0.9)))
+                e = e.child(area([kw / 2. - gap - 3., if black { high * 0.2 } else { foot + 14. }, 5., 5.]).radius(2.5).fill(if down { ink } else { k.tone }))
             }
             b = b.child(e)
         }
     }
-    b.child(area([3., 2., w - 6., 2.]).fill(Color::srgb(0x7a2b26))).on_drag(move |s: &mut Studio, d: &mut Drag, tx: &mut Tx| {
+    b.on_drag(move |s: &mut Studio, d: &mut Drag, tx: &mut Tx| {
         tx.instant();
         let (kx, ky) = (d.x - 3., d.y - 3.);
         let tall = d.h - 6.;
@@ -106,8 +109,8 @@ pub fn piano(
         }
     })
 }
-/// Kinu's touch pad: a seat, a moulded cap, a slot of light and a glow around
-/// the edge while the finger is down.
+/// A pad: its lamp, its letter and its name. It is printed in its colour while
+/// the finger is down.
 #[allow(clippy::too_many_arguments)]
 pub fn pad(
     k: Kit,
@@ -135,37 +138,15 @@ pub fn drum(
     hit: bool,
     act: impl Fn(&mut Studio, &mut Tx, Option<f64>) + 'static,
 ) -> El {
-    let warm = k.is_warm();
-    let print = Color::srgb(if warm { 0x231810 } else { 0x1c1c23 });
-    let strong = light.blend(Color::srgb(0xff5a1e), 0.12);
-    let sink = if hit { h * 0.013 } else { 0. };
-    let cap = part(if warm { "pad-clay" } else { "pad-mist" }, [0., sink, w, h])
-        .child(
-            area([w * 0.15, h * 0.15, w * 0.2, 4.])
-                .radius(2.)
-                .fill(if on || hit { strong } else { Color::srgb(0x1b1a1e).blend(light, 0.4) })
-                .box_shadow(shine(1., 0.27, false)),
-        )
-        .children((on || hit).then(|| {
-            area([w * 0.09, h * 0.09, w * 0.82, h * 0.82]).radius(10.).box_shadow(rune::Shadow {
-                blur: 13.,
-                spread: 4.,
-                color: strong.alpha(if hit { 1. } else { 0.62 }),
-                inset: true,
-                ..Default::default()
-            })
-        }))
-        .child(area([4., 0., w - 8., h]).center().child(words(name.to_owned(), 14., 580., print).truncate()))
-        .child(
-            area([0., h - h * 0.13 - 13., w * 0.85, 13.]).child(
-                row_end(w * 0.85).child(text(small.to_owned()).font(TextStyle::new(10.5, 500.).family(FIGURES)).color(print.alpha(0.85))),
-            ),
-        );
-    k.pressable(area([x, y, w, h]), key, name.to_owned())
-        .radius(w * 0.14)
-        .a11y_selected(on)
-        .child(part("seat", [0., 0., w, h]))
-        .child(cap)
+    let e = k.pressable(area([x, y, w, h]), key, name.to_owned()).a11y_selected(on);
+    let e = if hit { e.fill(light).border(2., k.ink) } else { k.plane(e, Plane::Raised, 0.).hover_border(k.ink) };
+    let e = if on && !hit { e.border(2., k.ink) } else { e };
+    let ink = if hit { k.over(light) } else { k.ink };
+    let faint = if hit { ink } else { k.muted };
+    let px = (w * 0.15).min((w - 18.) / (name.chars().count().max(1) as f32 * 0.62)).clamp(9., 15.);
+    e.child(area([10., 10., (w * 0.24).min(20.), 5.]).fill(if hit { ink } else if on { light } else { k.screen }).border(1., if hit { ink } else { k.edge }))
+        .child(area([w * 0.4, 6., w * 0.6 - 9., 13.]).child(row_end(w * 0.6 - 9.).child(text(small.to_owned()).font(TextStyle::new(10.5, 500.).family(FIGURES)).color(faint).truncate())))
+        .child(text(name.to_owned()).font(silk::Silk::mono(px, 600.)).color(ink).truncate().w(w - 16.).absolute(10., h - px * 1.3 - 11.))
         .on_drag(move |s: &mut Studio, d: &mut Drag, tx: &mut Tx| {
             tx.instant();
             match d.phase {
@@ -182,37 +163,34 @@ fn row_end(w: f32) -> El {
 /// The flower on its glass.
 pub fn monitor(s: &Studio, k: Kit, [x, y, w, h]: Rect, petals: f32) -> El {
     let mut pen = lattice(Shape::new(), [0., 0., w, h], k.ink, 20.);
-    pen = s.flora.flower(pen, [w * 0.095, h * 0.02, w * 0.81, h * 0.885], petals, k.ink, k.band(1));
-    pen = s.flora.scope(pen, [0., h * 0.89, w, h * 0.1], k.band(0), k.band(1), 1.5);
+    pen = s.flora.flower(pen, [w * 0.095, h * 0.02, w * 0.81, h * 0.885], petals, k.ink, k.ink);
+    pen = s.flora.scope(pen, [0., h * 0.89, w, h * 0.1], k.ink, k.tone, 1.5);
     k.glass([x, y, w, h]).role("img").label("Flor modulada por el nivel de salida").child(page(pen, [0., 0., w, h]))
 }
 /// A block of a tape: its name, and lit while it sounds.
 pub fn tape(k: Kit, key: String, r: Rect, name: &str, on: bool, now: bool, act: impl Fn(&mut Studio, &mut Tx) + 'static) -> El {
-    let face = k.band(1);
-    let e = k.tap(key, name.to_owned(), r, act).a11y_selected(on).radius(7.);
-    let e = e
-        .fill(k.face.blend(face, if now { 0.55 } else { 0.27 }))
-        .gradient(white(0.05), white(0.))
-        .border(1., if on { k.tone } else { white(0.09) })
-        .hover(k.face.blend(face, 0.38));
-    e.child(area([8., 0., r[2] - 12., r[3]]).child(label(name, [0., 0., r[2] - 12., r[3]], 12., 520., k.ink)))
+    let e = k.tap(key, name.to_owned(), r, act).a11y_selected(on);
+    let e = k.plane(e, Plane::Raised, 0.).hover_border(k.ink);
+    let e = if on || now { e.border(2., k.ink) } else { e };
+    let e = e.children(now.then(|| area([2., r[3] - 6., r[2] - 4., 4.]).fill(k.tone)));
+    e.child(area([10., 0., r[2] - 14., r[3]]).child(label(name, [0., 0., r[2] - 14., r[3]], 12., 520., k.ink)))
 }
 pub fn dim(e: El, off: bool) -> El {
     if off { e.disabled(true).opacity(0.45) } else { e }
 }
 /// A few names in one tray, one of them chosen.
 pub fn strip(k: Kit, key: &str, [x, y, w, h]: Rect, names: &[&str], on: usize, act: impl Fn(&mut Studio, usize) + Clone + 'static) -> El {
-    let one = (w - 6.) / names.len() as f32;
-    let mut b = k.plane(area([x, y, w, h]), Plane::Inset, 10.);
+    let one = w / names.len() as f32;
+    let mut b = k.plane(area([x, y, w, h]), Plane::Inset, 0.);
     for (i, n) in names.iter().enumerate() {
         let act = act.clone();
-        b = b.child(k.segment(format!("{key}-{i}"), *n, [3. + one * i as f32, 3., one, h - 6.], on == i, move |s, _| act(s, i)))
+        b = b.child(k.segment(format!("{key}-{i}"), *n, [one * i as f32, 0., one, h], on == i, move |s, _| act(s, i)))
     }
     b
 }
 /// What a rack says at the right of its name.
 pub fn aside(k: Kit, w: f32, said: impl Into<String>) -> El {
-    area([w / 2. - 40., 11., w / 2., 18.]).child(
+    area([w / 2. - 16., 11., w / 2., 18.]).child(
         rune::row().size(w / 2., 18.).justify_end().child(text(said.into()).font(TextStyle::new(11.5, 450.).family(FIGURES)).color(k.muted).truncate()),
     )
 }
@@ -245,37 +223,32 @@ pub fn wheel(k: Kit, key: &'static str, title: &str, [x, y, w, h]: Rect, which: 
         }
         let deep = a.cos();
         ribs = ribs
-            .line([3., seat(a)], [inner - 3., seat(a)], 2.6 * deep + 0.4, rune::LineCap::Butt, Color::srgb(0).alpha(0.62))
-            .line([3., seat(a) + 1.7 * deep], [inner - 3., seat(a) + 1.7 * deep], 0.9, rune::LineCap::Butt, Color::srgb(0xffffff).alpha(0.2 * deep))
+            .line([4., seat(a)], [inner - 4., seat(a)], 0.6 + 0.8 * deep, rune::LineCap::Butt, k.edge.alpha(0.35 + 0.65 * deep))
     }
-    let light = k.band(if spring { 0 } else { 1 });
+    let light = if value == 0. { k.ink } else { k.tone };
     let mark = Shape::new()
-        .line([4., seat(angle)], [inner - 4., seat(angle)], 6., rune::LineCap::Round, Color::srgb(0).alpha(0.7))
-        .line([5., seat(angle)], [inner - 5., seat(angle)], 3., rune::LineCap::Round, light);
+        .line([2., seat(angle)], [inner - 2., seat(angle)], 8., rune::LineCap::Butt, k.raised)
+        .line([4., seat(angle)], [inner - 4., seat(angle)], 4., rune::LineCap::Butt, light);
     let said = if spring { format!("{:+.1} semitonos", value * 2.) } else { format!("{:.0} %", value * 100.) };
     let step = move |s: &mut Studio, by: f64| {
         let low = if spring { -1. } else { 0. };
         s.wheel(which, (s.g.wheels[which] + by).clamp(low, 1.))
     };
     area([x, y, w, h])
-        .radius(9.)
-        .fill(Color::srgb(0x08080a))
-        .box_shadow(sunk(1., 4., 0.8))
-        .box_shadow(shine(1., 0.09, false))
+        .fill(k.screen)
+        .border(2., k.edge)
+        .hover_border(k.ink)
         .key(key)
         .role("slider")
         .label(format!("{title} · {said}"))
         .cursor(rune::Cursor::ResizeNs)
         .focusable(true)
-        .focus_ring(2., -2., k.tone)
+        .focus_ring(2., 1., k.ink)
         .child(
             area([6., 6., inner, tall])
-                .radius(5.)
-                .clip_rounded(5.)
-                .fill(Color::srgb(0x3a3a40))
+                .clip_rounded(0.)
+                .fill(k.raised)
                 .child(page(ribs, [0., 0., inner, tall]))
-                .child(area([0., 0., inner, mid]).gradient(Color::srgb(0).alpha(0.75), Color::srgb(0).alpha(0.)))
-                .child(area([0., mid, inner, tall - mid]).gradient(Color::srgb(0).alpha(0.), Color::srgb(0).alpha(0.75)))
                 .child(page(mark, [0., 0., inner, tall])),
         )
         .on_key(move |s: &mut Studio, ev: &rune::KeyEvent, tx: &mut Tx| {

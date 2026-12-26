@@ -8,7 +8,7 @@ use crate::{
     flora::Flora,
     garden, grow,
     hands::Hands,
-    kinu, live, manual,
+    live, manual,
     parts::Menu,
     plates,
     prints::{self, Colours},
@@ -139,7 +139,11 @@ impl Shown {
 pub struct Studio {
     pub shared: Shared,
     pub g: Shown,
+    /// What the window is printed with: a palette, its accent and whether the
+    /// paper has grain.
     pub finish: String,
+    pub accent: String,
+    pub paper: bool,
     pub page: Page,
     pub menu: Option<Menu>,
     pub modal: Modal,
@@ -179,7 +183,16 @@ impl Studio {
         };
         let saved = std::fs::read_to_string(library.file("ventana.txt")).unwrap_or_default();
         let mut lines = saved.lines();
-        let finish = lines.next().filter(|f| kinu::palettes().iter().any(|p| p.id == *f)).unwrap_or("neutral");
+        let mut print = lines.next().unwrap_or_default().split_whitespace();
+        // The three finishes the window had before Silk are palettes of it.
+        let finish = match print.next().unwrap_or_default() {
+            "warm" => "orchid",
+            "cool" => "frosted",
+            id => id,
+        };
+        let known = silk::PALETTES.iter().find(|p| p.id == finish).unwrap_or(&silk::PALETTES[0]);
+        let accent = print.next().and_then(|a| known.accents.iter().find(|x| x.id == a)).unwrap_or(&known.accents[0]);
+        let paper = print.next().is_some();
         let page = lines.next().and_then(|n| Page::ALL.into_iter().find(|p| p.name() == n)).unwrap_or(Page::Bloom);
         let g = {
             let mut now = lock(&shared);
@@ -191,7 +204,9 @@ impl Studio {
             hands: Hands::new(&library),
             shared,
             g,
-            finish: finish.into(),
+            finish: known.id.into(),
+            accent: accent.id.into(),
+            paper,
             page,
             menu: None,
             modal: Modal::None,
@@ -220,7 +235,7 @@ impl Studio {
     }
     pub fn keep(&self) {
         let path = lock(&self.shared).library.file("ventana.txt");
-        let text = format!("{}\n{}\n{}\n", self.finish, self.page.name(), self.g.colours.text().join("\n"));
+        let text = format!("{} {}{}\n{}\n{}\n", self.finish, self.accent, if self.paper { " papel" } else { "" }, self.page.name(), self.g.colours.text().join("\n"));
         let _ = std::fs::write(path, text);
     }
     /// Do something with the session, then look at it again.

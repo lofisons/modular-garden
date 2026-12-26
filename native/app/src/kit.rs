@@ -1,45 +1,44 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! Kinu in Rune. Only this file turns Kinu's tokens (kinu.rs) into planes,
-//! controls and type; the views name what a thing is, never its pigment.
-//! Light comes from above: raised planes catch it on their top edge, inset
-//! ones fall into shade. Everything is in logical pixels.
-use crate::{app::Studio, icons, kinu};
+//! Silk's inks for the instrument. Only this file and parts.rs turn a palette
+//! into planes, controls and type; the views name what a thing is, never its
+//! pigment. Things have an outline and stand on a foot: nothing is lit, nothing
+//! is rounded, and what is on is printed whole. In logical pixels.
+use crate::{app::Studio, icons};
 use rune::{
-    Align, Anim, Color, El, Tx, Curve, Easing, Family, Shadow, Shape, Spring, TextEdit, TextStyle,
+    Align, Anim, Color, El, Tx, Family, Shadow, Shape, TextEdit, TextStyle,
     canvas, el, text, text_input,
 };
+use silk::{FEEL, GLYPHS, Silk};
+use std::cell::Cell;
 pub type Rect = [f32; 4];
 pub const FIGURES: Family = Family::Named("Geist Mono");
+/// How tall a button in a line is, and its words and sign.
+pub const HEIGHT: f32 = 30.;
+const WORD: f32 = 11.;
+const SIGN: f32 = 16.;
+thread_local! { static INK: Cell<Color> = const { Cell::new(Color::WHITE) }; }
 
 #[derive(Copy, Clone)]
 pub struct Kit {
-    tracks: [Color; 9],
+    pub silk: Silk,
+    tracks: [Color; 8],
     pub high: bool,
     pub motion: bool,
-    warm: bool,
-    grain: f32,
-    shine: f32,
-    shade: f32,
     /// The bottom of the window, behind every panel.
     pub base: Color,
     /// The face of a panel.
     pub face: Color,
     pub raised: Color,
-    pub inset: Color,
     /// The glass a drawing is on, and the well of a field.
     pub screen: Color,
-    pub floating: Color,
     pub ink: Color,
     pub muted: Color,
-    pub light: Color,
     /// A line between things that belong together.
     pub line: Color,
-    /// The edge of a control that has nothing else to show where it ends.
+    /// The outline of what is pressed, turned or written in.
     pub edge: Color,
-    /// The palette's own signal: focus, the playhead, what is lit.
+    /// The accent: what the hand sets, the playhead, where one is.
     pub tone: Color,
-    pub accent: Color,
-    pub on_accent: Color,
     pub alert: Color,
     pub caution: Color,
 }
@@ -57,30 +56,15 @@ pub enum Look {
     Quiet,
     Lit,
 }
-fn black(a: f32) -> Color {
-    Color::srgb(0).alpha(a)
+/// A little of the ink over whatever is under it, light or dark.
+pub fn veil(a: f32) -> Color {
+    INK.get().alpha(a)
 }
-pub fn white(a: f32) -> Color {
-    Color::srgb(0xffffff).alpha(a)
+/// What the foot of a standing thing shows: its side, and the line that ends it.
+fn foot(side: Color, edge: Color) -> [Shadow; 2] {
+    [(3., side), (4.5, edge)].map(|(y, color)| Shadow { y: -y, color, inset: true, ..Shadow::default() })
 }
-fn cast(y: f32, blur: f32, color: Color, inset: bool) -> Shadow {
-    Shadow {
-        y,
-        blur,
-        color,
-        inset,
-        ..Shadow::default()
-    }
-}
-fn ring(spread: f32, color: Color, inset: bool) -> Shadow {
-    Shadow {
-        spread,
-        color,
-        inset,
-        ..Shadow::default()
-    }
-}
-/// Kinu mixes in sRGB, as CSS does. Rune's own `mix` is linear, which would
+/// Silk mixes in sRGB, as CSS does. Rune's own `mix` is linear, which would
 /// turn 5.9 per cent of light into a grey.
 pub trait Blend {
     fn blend(self, other: Color, t: f32) -> Color;
@@ -106,122 +90,65 @@ impl Blend for Color {
     }
 }
 impl Kit {
-    /// `high` and `still` are what the system asks for; the person's own
-    /// choice can add to them, never take them away.
-    pub fn new(finish: &str, high: bool, still: bool) -> Self {
-        let all = kinu::palettes();
-        let p = all.iter().find(|p| finish == p.id).unwrap_or(&all[0]);
-        let (mint, lilac, amber) = (kinu::signal_mint(), kinu::signal_lilac(), kinu::signal_amber());
-        let (peach, ice) = (kinu::signal_peach(), kinu::signal_ice());
+    /// `high` and `still` are what the system asks for.
+    pub fn new(palette: &str, accent: &str, high: bool, still: bool) -> Self {
+        let mut silk = Silk::new(palette, accent, still);
+        if high {
+            silk.edge = silk.ink;
+            silk.soft = silk.ink
+        }
+        INK.set(silk.ink);
         Self {
-            // Five signals over nine strips. Alert is kept for what went wrong.
-            tracks: [
-                peach,
-                ice,
-                lilac,
-                mint,
-                amber,
-                peach.blend(lilac, 0.5),
-                mint.blend(ice, 0.5),
-                amber.blend(mint, 0.5),
-                ice.blend(lilac, 0.5),
-            ],
+            silk,
+            tracks: silk.channels,
             high,
             motion: !still,
-            warm: p.id == "warm",
-            grain: if high {
-                kinu::HIGH_GRAIN
-            } else {
-                p.grain
-            },
-            shine: p.shine,
-            shade: p.shade * kinu::SHADOW,
-            base: p.base,
-            face: p.face,
-            raised: p.face.blend(p.light, kinu::RAISED),
-            inset: p.face.blend(black(1.), kinu::INSET),
-            screen: p.screen,
-            floating: p.face.blend(p.light, kinu::FLOATING),
-            ink: if high { kinu::high_ink() } else { p.ink },
-            muted: if high { kinu::high_mute() } else { p.mute },
-            light: p.light,
-            line: if high {
-                kinu::high_divider()
-            } else {
-                kinu::feedback_divider()
-            },
-            edge: if high {
-                kinu::high_edge()
-            } else {
-                kinu::feedback_edge()
-            },
-            tone: p.tone,
-            accent: p.accent,
-            on_accent: kinu::feedback_on_accent(),
-            alert: kinu::feedback_critical(),
-            caution: kinu::feedback_caution(),
+            base: silk.ground,
+            face: silk.plate,
+            raised: silk.cap,
+            screen: silk.well,
+            ink: silk.ink,
+            muted: silk.soft,
+            line: silk.hair,
+            edge: silk.edge,
+            tone: silk.tone,
+            alert: silk.stop,
+            caution: silk.channels[3],
         }
-    }
-    /// Orchid is a warm finish: its pads are of clay.
-    pub fn is_warm(self) -> bool {
-        self.warm
     }
     pub fn band(self, i: usize) -> Color {
-        self.tracks[i % 9]
+        self.tracks[i % 8]
     }
-    pub fn ease(self, seconds: f32) -> Anim {
-        if self.motion {
-            let [a, b, c, d] = kinu::EASE_FEEDBACK;
-            Curve::Tween {
-                duration: seconds,
-                easing: Easing::cubic(a, b, c, d),
-            }
-            .into()
-        } else {
-            Anim::INSTANT
-        }
-    }
-    /// Kinu's three planes over a face: `raised`, `inset` and `floating`.
-    pub fn plane(self, e: El, plane: Plane, radius: f32) -> El {
-        let (rim, drop) = (self.light.alpha(self.shine), black(self.shade));
-        let e = e.radius(radius);
-        let e = match plane {
-            Plane::Inset => e
-                .fill(self.inset)
-                .box_shadow(cast(1., 3., drop, true))
-                .box_shadow(cast(0.5, 0., rim, false)),
-            _ => {
-                let [low, high] = if plane == Plane::Raised {
-                    [kinu::ELEVATION[0], kinu::ELEVATION[1]]
-                } else {
-                    [kinu::ELEVATION[2], kinu::ELEVATION[3]]
-                };
-                e.fill(if plane == Plane::Raised {
-                    self.raised
-                } else {
-                    self.floating
-                })
-                .box_shadow(cast(1., 0., rim, true))
-                .box_shadow(ring(0.5, white(0.078), false))
-                .box_shadow(cast(low.0, low.1, drop, false))
-                .box_shadow(cast(high.0, high.1, drop, false))
-            }
+    /// The ink that is read over a colour.
+    pub fn over(self, c: Color) -> Color {
+        let light = |c: Color| 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+        let far = |a: Color| {
+            let (a, b) = (light(a) + 0.05, light(c) + 0.05);
+            a.max(b) / a.min(b)
         };
-        if self.high {
-            e.border(1., self.edge)
-        } else {
-            e
+        if far(self.base) >= far(self.ink) { self.base } else { self.ink }
+    }
+    /// `Raised` stands on its foot, `Inset` is a well and `Floating` a sheet.
+    pub fn plane(self, e: El, plane: Plane, radius: f32) -> El {
+        let e = e.radius(radius).border(2., self.edge);
+        match plane {
+            Plane::Inset => e.fill(self.screen),
+            Plane::Floating => e.fill(self.face),
+            Plane::Raised => {
+                let [side, line] = foot(self.silk.side, self.edge);
+                e.fill(self.raised).box_shadow(line).box_shadow(side)
+            }
         }
     }
     pub fn label(self, v: impl Into<String>, r: Rect) -> El {
-        label(v, r, kinu::TEXT_LABEL, 450., self.ink)
+        label(v, r, 13., 450., self.ink)
     }
     pub fn cap(self, v: impl Into<String>, r: Rect) -> El {
-        label(v, r, kinu::TEXT_CAPTION, 450., self.muted)
+        label(v, r, 12., 450., self.muted)
     }
     pub fn loud(self, v: impl Into<String>, [x, y, w, h]: Rect, size: f32) -> El {
         text(v.into())
-            .font(TextStyle::new(size, kinu::WEIGHT_TITLE).tracking(-0.025 * size))
+            .font(TextStyle::new(size, 620.))
             .color(self.ink)
             .truncate()
             .size(w, h)
@@ -229,7 +156,24 @@ impl Kit {
             .absolute(x, y)
     }
     pub fn glyph(self, name: &str, size: f32, color: Color) -> El {
-        rune::icon(icons::find(name), size).color(color)
+        // Silk's own sign, where it has one.
+        let own = match name {
+            "record" => "rec",
+            "settings" => "gear",
+            "left" => "back",
+            "right" => "next",
+            "down" => "open",
+            "up" => "shut",
+            "add" => "plus",
+            "tick" => "check",
+            "pencil" | "edit" => "pen",
+            "headphones" => "phones",
+            "scissors" => "cut",
+            "download" => "out",
+            name => name,
+        };
+        let sign = GLYPHS.iter().find(|g| g.name == own);
+        rune::icon(sign.unwrap_or_else(|| icons::find(name)), size).color(color)
     }
     pub fn tap(
         self,
@@ -264,26 +208,25 @@ impl Kit {
             .label(name.into())
             .role("button")
             .focusable(true)
-            .focus_ring(kinu::STROKE_FOCUS, 1., self.tone)
-            .radius(kinu::RADIUS_FIELD)
-            .hover_motion(self.ease(kinu::MOTION_EDGE), self.ease(kinu::MOTION_FILL))
-            .press_motion(self.ease(kinu::MOTION_PRESS), self.ease(kinu::MOTION_RELEASE));
-        if self.motion {
-            e.press_scale(0.98).press_offset(0., 1.)
-        } else {
-            e
-        }
+            .focus_ring(2., 2., self.ink)
+            .hover_motion(Anim::INSTANT, Anim::INSTANT)
+            .press_motion(self.silk.go(FEEL.press), self.silk.go(FEEL.release));
+        if self.motion { e.press_offset(0., 2.) } else { e }
     }
-    pub fn face(self, e: El, fill: Color, h: f32) -> El {
-        self.plane(e, Plane::Raised, corner(h))
+    pub fn face(self, e: El, fill: Color) -> El {
+        self.plane(e, Plane::Raised, 0.)
             .fill(fill)
-            .gradient(white(0.035), white(0.))
-            .hover(fill.blend(white(1.), 0.09))
-            .press_fill(fill.blend(black(1.), 0.18))
+            .hover_border(self.ink)
+            .press_fill(fill.blend(self.ink, 0.12))
+            .pb(3.)
             .center()
     }
-    /// A raised button. `on` says that what it switches is on: it stays down
-    /// and lit, so colour is never the only sign.
+    /// Printed whole, a pixel over its foot: what is on, and what a group is for.
+    fn whole(self, e: El) -> El {
+        e.radius(0.).fill(self.ink).border(2., self.ink).hover(self.ink.blend(self.base, 0.12)).center()
+    }
+    /// A button on its foot. `on` says that what it switches is on: it lies
+    /// flat and is printed whole.
     pub fn button(
         self,
         key: impl Into<String>,
@@ -293,23 +236,8 @@ impl Kit {
         act: impl Fn(&mut Studio, &mut Tx) + 'static,
     ) -> El {
         let caption = name.into();
-        let (fg, b) = if on {
-            let e = self
-                .plane(
-                    self.tap(key, spoken(&caption), r, act),
-                    Plane::Inset,
-                    corner(r[3]),
-                )
-                .fill(self.inset.blend(self.tone, 0.16))
-                .hover(self.inset.blend(self.tone, 0.23))
-                .box_shadow(ring(1., self.tone.alpha(0.55), true))
-                .a11y_selected(true)
-                .center();
-            (self.tone.blend(self.ink, 0.35), e)
-        } else {
-            let e = self.tap(key, spoken(&caption), r, act);
-            (self.ink, self.face(e, self.raised, r[3]))
-        };
+        let e = self.tap(key, spoken(&caption), r, act);
+        let (fg, b) = if on { (self.base, self.whole(e).a11y_selected(true)) } else { (self.ink, self.face(e, self.raised)) };
         b.child(self.caption(&caption, r, fg))
     }
     /// The one action a group is for.
@@ -321,8 +249,10 @@ impl Kit {
         act: impl Fn(&mut Studio, &mut Tx) + 'static,
     ) -> El {
         let caption = name.into();
-        self.face(self.tap(key, spoken(&caption), r, act), self.accent, r[3])
-            .child(self.caption(&caption, r, self.on_accent))
+        self.whole(self.tap(key, spoken(&caption), r, act))
+            .box_shadow(foot(self.muted.blend(self.base, 0.5), self.base)[0])
+            .pb(3.)
+            .child(self.caption(&caption, r, self.base))
     }
     /// One of several, on the well they share. The chosen one is raised.
     pub fn segment(
@@ -335,12 +265,8 @@ impl Kit {
     ) -> El {
         let caption = name.into();
         let b = self.tap(key, spoken(&caption), r, act).role("tab").a11y_selected(on);
-        let b = if on {
-            self.face(b, self.raised, r[3])
-        } else {
-            b.radius(corner(r[3])).hover(white(0.05)).center()
-        };
-        b.child(self.caption(&caption, r, if on { self.ink } else { self.muted }))
+        let b = if on { self.whole(b) } else { b.hover(veil(0.08)).center() };
+        b.child(self.caption(&caption, r, if on { self.base } else { self.muted }))
     }
     /// A button in a line of its own words: as wide as they are.
     pub fn push(
@@ -352,32 +278,20 @@ impl Kit {
         off: bool,
         act: impl Fn(&mut Studio, &mut Tx) + 'static,
     ) -> El {
-        let h = kinu::COMPACT_HEIGHT;
+        let h = HEIGHT;
         let e = rune::row().h(h).gap(6.).center();
         let e = if caption.is_empty() { e.w(h) } else { e.px(11.) };
         let e = self.pressable(e, key, caption);
         let (e, fg) = match look {
-            Look::Plain => (self.face(e, self.raised, h), self.ink),
-            Look::Primary => (self.face(e, self.accent, h), self.on_accent),
-            Look::Quiet => (
-                e.hover(white(0.07)).press_fill(white(0.03)),
-                self.muted.blend(self.ink, 0.45),
-            ),
-            Look::Lit => (
-                self.plane(e, Plane::Inset, corner(h))
-                    .fill(self.inset.blend(self.tone, 0.16))
-                    .box_shadow(ring(1., self.tone.alpha(0.55), true))
-                    .a11y_selected(true),
-                self.tone.blend(self.ink, 0.35),
-            ),
+            Look::Plain => (self.face(e, self.raised), self.ink),
+            Look::Primary => (self.whole(e), self.base),
+            Look::Quiet => (e.hover(veil(0.08)).press_fill(veil(0.04)), self.muted),
+            Look::Lit => (self.whole(e).a11y_selected(true), self.base),
         };
         let e = e
-            .children((!icon.is_empty()).then(|| self.glyph(icon, kinu::COMPACT_ICON, fg)))
+            .children((!icon.is_empty()).then(|| self.glyph(icon, SIGN, fg)))
             .children((!caption.is_empty()).then(|| {
-                text(caption.to_owned())
-                    .color(fg)
-                    .font(TextStyle::new(kinu::COMPACT_TEXT, kinu::WEIGHT_LABEL))
-                    .truncate()
+                word(caption, WORD, fg)
             }));
         if off {
             e.disabled(true).opacity(0.45)
@@ -398,18 +312,10 @@ impl Kit {
             .role("tab")
             .a11y_selected(on)
             .on_press(move |s: &mut Studio, tx: &mut Tx| act(s, tx));
-        let e = if on {
-            self.face(e, self.raised, 26.)
-        } else {
-            e.radius(6.).hover(white(0.05))
-        };
-        e.child(
-            text(caption.to_owned())
-                .color(if on { self.ink } else { self.muted })
-                .font(TextStyle::new(kinu::TEXT_CAPTION, kinu::WEIGHT_LABEL)),
-        )
+        let e = if on { self.whole(e) } else { e.hover(veil(0.08)) };
+        e.child(word(caption, WORD, if on { self.base } else { self.muted }))
     }
-    /// A switch, 46 by 26. The thumb moves; its place says the state.
+    /// A switch, 46 by 26. The block moves; its place says the state.
     pub fn switch(
         self,
         key: impl Into<String>,
@@ -419,35 +325,21 @@ impl Kit {
         act: impl Fn(&mut Studio, &mut Tx) + 'static,
     ) -> El {
         let track = self
-            .plane(area([x, y, 46., 26.]), Plane::Inset, 13.)
+            .plane(area([x, y, 46., 26.]), Plane::Inset, 0.)
             .key(key.into())
             .label(name.into())
             .role("switch")
             .checked(on)
             .focusable(true)
-            .focus_ring(kinu::STROKE_FOCUS, 2., self.tone)
-            .motion_of(self)
+            .focus_ring(2., 2., self.ink)
+            .hover_border(self.ink)
             .on_press(move |s: &mut Studio, tx: &mut Tx| act(s, tx));
-        let track = if on {
-            track.fill(self.accent).hover(self.accent.blend(white(1.), 0.1))
-        } else {
-            track.hover(self.inset.blend(white(1.), 0.06))
-        };
-        track.child(
-            self.plane(
-                area([if on { 23. } else { 3. }, 3., 20., 20.]).key("thumb"),
-                Plane::Raised,
-                10.,
-            )
-            .fill(if on { self.on_accent } else { self.muted }),
-        )
+        let ribs = (0..3).fold(Shape::new(), |s, i| s.rect([8. + i as f32 * 4., 7., 1., 9.], self.edge));
+        let thumb = self.plane(area([if on { 21. } else { 0. }, 0., 25., 26.]).key("thumb"), Plane::Raised, 0.);
+        let thumb = if self.motion { thumb.motion(FEEL.travel) } else { thumb };
+        track.children(on.then(|| area([2., 2., 22., 22.]).fill(self.silk.live))).child(thumb.child(page(ribs, [0., 0., 25., 26.])))
     }
     fn caption(self, name: &str, r: Rect, fg: Color) -> El {
-        let size = if r[3] < 28. {
-            kinu::TEXT_CAPTION
-        } else {
-            kinu::COMPACT_TEXT
-        };
         let glyph = match name {
             "<" => "left",
             ">" => "right",
@@ -455,29 +347,30 @@ impl Kit {
             _ => "",
         };
         if !glyph.is_empty() {
-            return self.glyph(glyph, kinu::COMPACT_ICON, fg);
+            return self.glyph(glyph, SIGN, fg);
         }
-        let line = |v: &str| {
-            text(v.to_owned())
-                .color(fg)
-                .font(TextStyle::new(size, kinu::WEIGHT_LABEL))
-                .truncate()
+        // The sign that some words start with is Silk's, not a letter.
+        let (sign, rest) = match name.split_once(' ') {
+            Some(("+", rest)) => ("add", rest),
+            Some(("▶", rest)) => ("play", rest),
+            Some(("■", rest)) => ("stop", rest),
+            Some(("●", rest)) => ("record", rest),
+            Some(("↓", rest)) => ("download", rest),
+            _ => ("", name),
         };
-        if let Some(rest) = name.strip_prefix("+ ") {
-            rune::row()
-                .gap(5.)
-                .items_center()
-                .child(self.glyph("add", size + 1., fg))
-                .child(line(rest))
-        } else {
-            line(name)
-        }
+        let room = r[2] - 12. - if sign.is_empty() { 0. } else { SIGN + 5. };
+        let size = (room / (rest.chars().count().max(1) as f32 * 0.645)).clamp(8.5, WORD);
+        rune::row().gap(6.).items_center().children((!sign.is_empty()).then(|| self.glyph(sign, 14., fg))).child(word(rest, size, fg))
     }
-    /// Paragraphs for a box: they wrap, and keep Kinu's reading height.
+    /// The word over a control.
+    pub fn legend(self, v: &str, size: f32) -> El {
+        text(v.to_uppercase()).font(Silk::mono(size, 600.).tracking(size * 0.06)).color(self.muted).truncate()
+    }
+    /// Paragraphs for a box: they wrap, and keep their reading height.
     pub fn story(self, v: impl Into<String>, [x, y, w, h]: Rect, size: f32) -> El {
         area([x, y, w, h]).clip_rounded(0.).child(
             text(v.into())
-                .font(TextStyle::new(size, kinu::WEIGHT_BODY).lh(size * kinu::LEADING_BODY))
+                .font(TextStyle::new(size, 420.).lh(size * 1.5))
                 .color(self.muted)
                 .wrap()
                 .w(w),
@@ -486,12 +379,10 @@ impl Kit {
     /// A meter's well and how much of it is lit, on one clock with the rest.
     pub fn meter(self, r: Rect, amount: f32, upright: bool, key: String) -> El {
         let amount = amount.clamp(0., 1.);
-        let lit = if amount >= 0.9999 { self.alert } else { self.tone };
+        let lit = if amount >= 0.9999 { self.alert } else { self.silk.live };
         let [_, _, w, h] = r;
         area(r)
-            .radius(w.min(h) / 2.)
-            .clip_rounded(w.min(h) / 2.)
-            .fill(black(0.55))
+            .fill(self.line)
             .child(
                 if upright {
                     area([0., h * (1. - amount), w, h * amount])
@@ -510,7 +401,7 @@ impl Kit {
         r: Rect,
         get: fn(&mut Studio) -> &mut TextEdit,
     ) -> El {
-        let input = text_input(edit, TextStyle::new(kinu::COMPACT_TEXT, 450.))
+        let input = text_input(edit, TextStyle::new(13., 450.))
             .key(key)
             .label(hint.to_owned())
             .single_line()
@@ -520,27 +411,21 @@ impl Kit {
             .placeholder(hint.to_owned(), self.muted)
             .on_edit(get)
             .size(r[2], r[3]);
-        self.plane(input, Plane::Inset, corner(r[3]))
-            .border(1., if self.high { self.edge } else { white(0.09) })
+        self.plane(input, Plane::Inset, 0.)
             .focus_border(self.tone)
-            .focus_ring(1., 0., self.tone)
             .absolute(r[0], r[1])
     }
 }
-trait Moving {
-    fn motion_of(self, k: Kit) -> Self;
+/// A word on a key. Chords keep their letters: Dm7 is not DM7.
+fn word(v: &str, size: f32, c: Color) -> El {
+    let v = if is_chord(v) { v.to_owned() } else { v.to_uppercase() };
+    text(v).font(Silk::mono(size, 600.).tracking(0.3)).color(c).truncate()
 }
-impl Moving for El {
-    fn motion_of(self, k: Kit) -> El {
-        if k.motion {
-            self.motion(Spring::from_omega_zeta(
-                kinu::SPRING_OMEGA,
-                kinu::SPRING_ZETA,
-            ))
-        } else {
-            self
-        }
-    }
+fn is_chord(v: &str) -> bool {
+    let Some(rest) = v.strip_prefix(|c| ('A'..='G').contains(&c)) else { return false };
+    let rest = rest.trim_start_matches(['♯', '♭', '#']);
+    let rest = ["maj", "min", "dim", "sus", "add", "aug", "m"].iter().find_map(|k| rest.strip_prefix(k)).unwrap_or(rest);
+    !rest.starts_with(|c: char| c.is_lowercase() || c == ' ')
 }
 /// Icons that stand for words keep the words for whoever listens.
 fn spoken(caption: &str) -> String {
@@ -552,23 +437,14 @@ fn spoken(caption: &str) -> String {
     }
     .to_owned()
 }
-pub fn corner(h: f32) -> f32 {
-    if h < 28. {
-        6.
-    } else if h < kinu::NORMAL_HEIGHT {
-        kinu::COMPACT_RADIUS
-    } else {
-        kinu::NORMAL_RADIUS
-    }
-}
 pub fn area([x, y, w, h]: Rect) -> El {
     el().size(w.max(0.), h.max(0.)).absolute(x, y)
 }
 pub fn label(v: impl Into<String>, r: Rect, size: f32, weight: f32, c: Color) -> El {
     text(v.into())
         .font(TextStyle::new(
-            size.max(kinu::TEXT_SCALE),
-            weight.clamp(kinu::WEIGHT_BODY, kinu::WEIGHT_CONTROL),
+            size.max(11.),
+            weight.clamp(420., 640.),
         ))
         .color(c)
         .truncate()
@@ -599,7 +475,7 @@ pub fn page(s: Shape, r: Rect) -> El {
         .absolute(r[0], r[1])
 }
 
-/// Kinu's grain: a neutral, still tooth over every plane.
+/// The grain of the paper, for who wants it: still, and over everything.
 fn tooth() -> rune::Pixels {
     const N: usize = 256;
     let mut seed = 0xa26114c7u32;
@@ -615,13 +491,13 @@ fn tooth() -> rune::Pixels {
 }
 thread_local! { static TOOTH: rune::Pixels = tooth(); }
 pub fn grain(k: Kit, w: f32, h: f32) -> Option<El> {
-    (k.grain > 0.).then(|| {
+    (!k.high).then(|| {
         TOOTH.with(|tile| {
             area([0., 0., w, h])
                 .key("grain")
                 .a11y_hidden()
                 .pixels_wrap(tile, [0., 0., 256., 256.], rune::PixelsWrap::Repeat)
-                .opacity(k.grain * 0.3)
+                .opacity(if k.silk.dark { 0.045 } else { 0.07 })
         })
     })
 }

@@ -146,15 +146,15 @@ pub fn view(s: &Studio, k: Kit, w: f32) -> (El, f32) {
     let (one, lane) = (fw / 64., fh / 5.);
     let mut pen = Shape::new();
     for i in 0..=64 {
-        pen = pen.rect([one * i as f32, 0., 1., fh], white(if i % 16 == 0 { 0.26 } else if i % 4 == 0 { 0.11 } else { 0.035 }))
+        pen = pen.rect([one * i as f32, 0., 1., fh], veil(if i % 16 == 0 { 0.26 } else if i % 4 == 0 { 0.11 } else { 0.035 }))
     }
     for i in 1..5 {
-        pen = pen.rect([0., lane * i as f32, fw, 1.], white(0.1))
+        pen = pen.rect([0., lane * i as f32, fw, 1.], veil(0.1))
     }
     for (i, e) in events.iter() {
         let high = if e.id == 3 { e.n as f32 / 7. } else { e.n.rem_euclid(24) as f32 / 23. };
         let r = [one * (*i as f32 + e.at as f32), lane * e.id as f32 + 5. + (lane - 16.) * (1. - high), (one * e.len as f32 - 1.).max(2.5), 5.];
-        pen = pen.rounded_rect(r, 2., k.band(e.id).alpha(0.5 + 0.5 * e.v as f32))
+        pen = pen.rect(r, k.band(e.id).alpha(0.5 + 0.5 * e.v as f32))
     }
     if s.g.tick >= 0 {
         pen = pen.rect([one * (s.g.position as f32 % 64.), 0., 2., fh], k.ink)
@@ -223,7 +223,7 @@ fn links(s: &Studio, k: Kit, w: f32) -> (El, f32) {
         let from = FROM.iter().find(|x| x.0 == l.source).unwrap();
         let to = TO.iter().find(|x| x.0 == l.target).unwrap();
         let (cw, ch) = ((inner - 730.).max(170.), 56.);
-        let mut pen = Shape::new().rect([0., ch / 2., cw, 1.], white(0.2));
+        let mut pen = Shape::new().rect([0., ch / 2., cw, 1.], veil(0.2));
         let from_tick = (at - 32).max(0);
         let line: Vec<[f32; 2]> = (0..=64)
             .map(|j| {
@@ -326,7 +326,7 @@ fn stroke(s: &Studio, k: Kit, w: f32) -> (El, f32) {
         "Arrastra el punto hacia la derecha para abrir el filtro y hacia arriba para sumar eco. Graba el recorrido para repetirlo al tempo de tu sesión."
     };
     let gh = 84.;
-    let mut pen = Shape::new().rect([0., gh / 2., room, 1.], white(0.2));
+    let mut pen = Shape::new().rect([0., gh / 2., room, 1.], veil(0.2));
     if let Some(done) = recording {
         pen = pen.rect([0., 0., room * done, gh], k.band(0).alpha(0.7))
     } else if let Some(m) = m {

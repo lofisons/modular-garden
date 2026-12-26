@@ -4,7 +4,9 @@ import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const lessons = desktop
-  ? JSON.parse(readFileSync("src/lessons.json", "utf8"))
+  ? JSON.parse(readFileSync("src/lessons.json", "utf8")).filter(
+      (l) => l.panel !== "Platos",
+    )
   : webBook();
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM,

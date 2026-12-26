@@ -238,6 +238,42 @@ function figure(id: string) {
       </g>
     ));
   }
+  if (id === "plates") {
+    return (
+      <>
+        {[82, 518].map((x, i) => (
+          <g key={x}>
+            <circle cx={x} cy="61" r="54" fill={paper} />
+            {times(56, (j) => {
+              const t = (j / 56) * Math.PI * 2,
+                far = 40 + 10 * Math.abs(Math.sin(t * 7 + i)),
+                lit = j < [22, 39][i];
+              return (
+                <line
+                  x1={x + 38 * Math.sin(t)}
+                  y1={61 - 38 * Math.cos(t)}
+                  x2={x + far * Math.sin(t)}
+                  y2={61 - far * Math.cos(t)}
+                  strokeWidth={1.8}
+                  stroke={lit ? [accent, blue][i] : ink}
+                  opacity={lit ? 1 : 0.35}
+                />
+              );
+            })}
+            <circle cx={x} cy="61" r="20" fill="none" />
+            <circle cx={x} cy="61" r="5" fill="none" />
+            {tag([165, 435][i], 68, "AB"[i], 20)}
+          </g>
+        ))}
+        <path d="M200 61H400" strokeWidth={5} />
+        {times(5, (i) => (
+          <path d={"M" + (200 + 50 * i) + " 80v" + (i % 2 ? 6 : 10)} />
+        ))}
+        <rect x="246" y="42" width="26" height="38" fill={paper} />
+        <path d="M259 46v30" stroke={accent} strokeWidth={2.5} />
+      </>
+    );
+  }
   if (id === "harvest") {
     return (
       <>

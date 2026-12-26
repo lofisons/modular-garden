@@ -182,6 +182,32 @@
     "tip": "If the beat is missing, check Drums in Garden. Use Grow, raise its level and turn off M and any solo on another track."
   },
   {
+    "title": "Put a record on",
+    "panel": "Platos",
+    "key": "plates",
+    "intro": "Two decks turn in time with the garden. Put on a house loop or any audio of yours, blend them with the crossfader and play them by hand.",
+    "items": [
+      [
+        "The crate",
+        "Choose an audio and press **To deck A** or **To deck B**. **Load audio** brings your own, up to ninety seconds each. They stay in the crate on this device and also travel in your seed."
+      ],
+      [
+        "The decks",
+        "**In time** fits the speed to the tempo and comes in on the beat. Without it, **Speed** is free and changes the pitch. Turn the disc by hand to scratch. **Filter** to the left takes highs away and to the right takes lows away."
+      ],
+      [
+        "The editor",
+        "Drag the ends to mark the part that turns. **Beats** says how long that part lasts, and its tempo comes from there. **Slice to 8 pads** spreads it over Rhythm so you can play it with your fingers."
+      ]
+    ],
+    "steps": [
+      "Put **Tostador** on deck A and **Cafetera** on B. Start both and move the crossfader from one side to the other.",
+      "On B turn **Filter** to the right until its lows are gone. Then turn the disc on A backwards and let it go on.",
+      "Mark one bar in the editor, press **Slice to 8 pads** and write a new beat with those slices."
+    ],
+    "tip": "If your audio does not land in time, correct **Beats** or try ½ and ×2. If the file name says its tempo, like **drums 90bpm**, that one is used."
+  },
+  {
     "title": "Shape the sound",
     "panel": "Panel de sonido",
     "key": "sound",

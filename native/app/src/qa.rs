@@ -114,7 +114,7 @@ fn look(palette: &str, shape: usize, light: bool) -> Look {
     let print = Colours { palette: palette.into(), ..Default::default() }.print();
     Look { print, layout: LAYOUTS[shape].1, light, scene: Scene::Garden, camera: true, still: false }
 }
-/// Every page draws, in every finish, with music in it.
+/// Every page draws, in several palettes, with music in it.
 #[test]
 fn shows_every_page() {
     let mut h = Hand::new("pages", 1440, 1640);
@@ -125,8 +125,8 @@ fn shows_every_page() {
         h.go(page);
         h.picture(&format!("{}", page as usize))
     }
-    for look in ["warm", "cool"] {
-        h.click(&format!("look-{look}"));
+    for look in ["orchid", "lofisons-light"] {
+        h.rt.update(|s, _| s.finish = look.into());
         for page in [Page::Bloom, Page::Garden, Page::Drums, Page::Sound] {
             h.go(page);
             h.picture(&format!("{look}-{}", page as usize))

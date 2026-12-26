@@ -148,9 +148,9 @@ Categories=AudioVideo;Audio;Music;
 StartupWMClass={ID}
 Terminal=false
 """)
-    # Goes up with every package of the same version. Plain 0.10.0 was Electron.
+    # Goes up with every package of the same version.
     (root / "DEBIAN/control").write_text(f"""Package: modular-garden
-Version: {VERSION}-6
+Version: {VERSION}-1
 Architecture: amd64
 Maintainer: lofisons <noreply@lofisons.com>
 Section: sound

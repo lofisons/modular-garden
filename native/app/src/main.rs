@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! Modular Garden, native. The instrument is drawn with Kinu; what an
+//! Modular Garden, native. The instrument is drawn with Silk; what an
 //! audience sees, with Silk.
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 mod air;
@@ -18,7 +18,6 @@ mod grow;
 mod hands;
 mod icons;
 mod kana;
-mod kinu;
 mod kit;
 mod library;
 mod links;

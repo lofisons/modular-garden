@@ -218,11 +218,11 @@ pub fn view(s: &Studio, k: Kit, w: f32) -> (El, f32) {
         let n = top - i;
         let inside = !drum(id) && scale.contains(&(n - p.root).rem_euclid(12));
         let shade = if drum(id) { i % 2 == 0 } else { !is_black(n) };
-        pen = pen.rect([0., y(n), field, tall], white(if shade { 0.03 } else { 0. }));
+        pen = pen.rect([0., y(n), field, tall], veil(if shade { 0.03 } else { 0. }));
         if inside {
             pen = pen.rect([0., y(n) + tall - 1., field, 1.], ink.alpha(0.2))
         } else {
-            pen = pen.rect([0., y(n) + tall - 1., field, 1.], white(0.035))
+            pen = pen.rect([0., y(n) + tall - 1., field, 1.], veil(0.035))
         }
     }
     let lines = (total / grid).round() as i32;
@@ -233,7 +233,7 @@ pub fn view(s: &Studio, k: Kit, w: f32) -> (El, f32) {
             continue;
         }
         let strong = if (at / 4.).fract() < 1e-6 { 0.24 } else if at.fract() < 1e-6 { 0.12 } else { 0.05 };
-        pen = pen.rect([px, if strong > 0.1 { 4. } else { HEAD }, 1., h], white(strong))
+        pen = pen.rect([px, if strong > 0.1 { 4. } else { HEAD }, 1., h], veil(strong))
     }
     let mut surface = area([KEYS, 0., field, h]).clip_rounded(0.);
     let mut names = vec![];
@@ -249,8 +249,8 @@ pub fn view(s: &Studio, k: Kit, w: f32) -> (El, f32) {
             return pen;
         }
         let r = [a + 0.5, y(n.pitch) + 1., (b - a - 1.5).max(4.), tall - 3.];
-        let pen = pen.rounded_rect(r, 3.5, c);
-        if lit { pen.stroke_with(vec![[r[0], r[1]], [r[0] + r[2], r[1]], [r[0] + r[2], r[1] + r[3]], [r[0], r[1] + r[3]]], true, 1.5, LineCap::Butt, white(0.9)) } else { pen }
+        let pen = pen.rect(r, c);
+        if lit { pen.stroke_with(vec![[r[0], r[1]], [r[0] + r[2], r[1]], [r[0] + r[2], r[1] + r[3]], [r[0], r[1] + r[3]]], true, 1.5, LineCap::Butt, veil(0.9)) } else { pen }
     };
     if !r.hide && !drum(id) {
         for other in (0..5).filter(|&i| i != id && i != 3) {
@@ -270,13 +270,13 @@ pub fn view(s: &Studio, k: Kit, w: f32) -> (El, f32) {
         let px = x(n.start);
         if (0. ..field).contains(&px) {
             let v = n.velocity as f32 * (LANE - 10.);
-            pen = pen.rounded_rect([px + 1., h - v, 5., v], 2., if lit { white(0.9) } else { ink })
+            pen = pen.rect([px + 1., h - v, 5., v], if lit { veil(0.9) } else { ink })
         }
     }
-    pen = pen.rect([0., HEAD + body, field, 1.], white(0.16));
+    pen = pen.rect([0., HEAD + body, field, 1.], veil(0.16));
     if s.g.tick >= 0 {
         let at = if print { (s.g.position / 4.) % total } else { cell_at(t, s.g.tick / t.division as i64) as f64 * unit };
-        pen = pen.rect([x(at), 0., 1.5, h], white(0.75))
+        pen = pen.rect([x(at), 0., 1.5, h], veil(0.75))
     }
     surface = surface.child(page(pen, [0., 0., field, h])).children(names);
     let hand = {
@@ -369,6 +369,7 @@ pub fn view(s: &Studio, k: Kit, w: f32) -> (El, f32) {
         true
     });
     let mut keys = area([0., HEAD, KEYS, body]);
+    let (white, black) = if k.silk.dark { (k.ink, k.raised) } else { (k.raised, k.ink) };
     for i in 0..rows {
         let n = top - i;
         let dark = !drum(id) && is_black(n);
@@ -378,9 +379,8 @@ pub fn view(s: &Studio, k: Kit, w: f32) -> (El, f32) {
             .tap(format!("roll-key-{n}"), name.clone(), [0., i as f32 * tall, KEYS - 3., tall - 1.], move |s, _| {
                 s.with(|g| g.touch(|r, now| r.audition(id, if drum(id) { n - 36 } else { n }, now)))
             })
-            .radius(2.)
-            .fill(if drum(id) { k.raised } else if dark { Color::srgb(0x232127) } else { Color::srgb(0xd6cfc7) });
-        let c = if drum(id) { k.ink } else if dark { Color::srgb(0xcfcad0) } else { Color::srgb(0x302928) };
+            .fill(if drum(id) { k.raised } else if dark { black } else { white });
+        let c = if drum(id) { k.ink } else if dark { white } else if k.silk.dark { k.base } else { black };
         keys = keys.child(e.children(show.then(|| {
             text(name).font(TextStyle::new(10., 480.).family(FIGURES)).color(c).truncate().size(KEYS - 10., tall - 1.).align_y(rune::Align::Center).absolute(6., 0.)
         })))

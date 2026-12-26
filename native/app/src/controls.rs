@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! Values under a hand: a knob, a fader or a rail, by drag, wheel and keys.
-use crate::{app::*, kinu, kit::*};
-use rune::{Drag, El, Key, KeyEvent, LineCap, Phase, Shape, TextEdit, TextStyle, Tx, text};
+use crate::{app::*, kit::*};
+use rune::{Drag, El, Key, KeyEvent, Phase, TextEdit, Tx, text};
 use std::rc::Rc;
 
 /// A value, the way it goes and what turning it does.
@@ -137,7 +137,7 @@ pub fn gestures(s: &Studio, k: Kit, b: El, id: &str, title: &str, a: Range, trav
         .role("slider")
         .label(format!("{title} · {}", a.text()))
         .focusable(true)
-        .focus_ring(2., -2., k.tone)
+        .focus_ring(2., 1., k.ink)
         .on_key(move |s: &mut Studio, ev: &KeyEvent, tx: &mut Tx| {
             let jump = if ev.mods.shift { 10. } else { 1. };
             let a = &turned;
@@ -207,77 +207,25 @@ pub fn gestures(s: &Studio, k: Kit, b: El, id: &str, title: &str, a: Range, trav
             }
         })
 }
-/// Kinu's knob: its scale, what is dialled in as an arc, and a machined cap
-/// whose mark is the channel's colour. Bright metal is the song's own.
+/// The knob: its scale, how far it went in the channel's colour, and a cap
+/// whose needle is the value.
 pub fn dial(s: &Studio, k: Kit, id: &str, title: &str, r: Rect, a: Range, signal: rune::Color) -> El {
-    dial_in(s, k, id, title, r, a, "cap-satin", signal)
-}
-pub fn dial_in(
-    s: &Studio,
-    k: Kit,
-    id: &str,
-    title: &str,
-    r: Rect,
-    a: Range,
-    cap: &'static str,
-    signal: rune::Color,
-) -> El {
     let [_, _, w, h] = r;
     let size = (h - 36.).min(w - 4.).clamp(26., 84.);
-    let rad = size / 2.;
-    let frac = a.place(a.value);
-    let angle = 135. + frac * 270.;
-    // What can go both ways is drawn from its middle.
-    let both = a.both;
-    let origin = if both { 270. } else { 135. };
+    let mut ink = k.silk;
+    ink.tone = signal;
     let held = s.held == id;
-    let point = |d: f32, f: f32| {
-        [
-            rad + rad * f * d.to_radians().cos(),
-            rad + rad * f * d.to_radians().sin(),
-        ]
-    };
-    let mut pen = Shape::new();
-    let marks = if size < 40. { 10 } else { 30 };
-    for i in 0..=marks {
-        let theta = 135. + 270. * i as f32 / marks as f32;
-        let main = i % 5 == 0;
-        pen = pen.line(
-            point(theta, if main { 0.9 } else { 0.95 }),
-            point(theta, 1.),
-            1.,
-            LineCap::Butt,
-            k.muted.alpha(if main { 1. } else { 0.58 }),
-        );
-    }
-    pen = pen.stroke(arc(rad, rad, rad * 0.82, 135., 405., 60), 2., white(if k.high { 0.4 } else { 0.13 }));
-    if (angle - origin).abs() > 0.1 {
-        pen = pen.stroke(arc(rad, rad, rad * 0.82, origin, angle, 60), 2., signal)
-    }
-    let cr = rad * 0.72;
-    let mut index = Shape::new();
-    let (from, to) = (point(angle, 0.3), point(angle, 0.55));
-    index = index
-        .line(from, to, (rad * 0.075).max(2.) + 1.5, LineCap::Round, rune::Color::srgb(0).alpha(0.55))
-        .line(from, to, (rad * 0.075).max(2.), LineCap::Round, signal);
+    // What can go both ways is drawn from its middle.
+    let from = if a.both { 0.5 } else { 0. };
     let left = (w - size) / 2.;
-    let name = text(title.to_owned())
-        .font(TextStyle::new(kinu::TEXT_CAPTION, 470.))
-        .color(k.muted)
-        .truncate();
+    let fit = (w / (title.chars().count().max(1) as f32 * 0.67)).clamp(8.5, 10.5);
     let readout = a.text();
-    let top = 16.;
     let hit = gestures(s, k, area([0., 0., w, h - 18.]), id, title, a.clone(), Travel::Turn)
         .cursor(rune::Cursor::ResizeNs)
-        .child(area([0., 0., w, 15.]).center().child(name))
-        .child(page(pen, [left, top, size, size]))
-        .child(
-            crate::parts::part(cap, [left + rad - cr, top + rad - cr, cr * 2., cr * 2.])
-                .radius(cr)
-                .box_shadow(crate::parts::drop(if held { 1. } else { 3. }, if held { 2. } else { 6. }, 0.6))
-                .scale(if held { 0.975 } else { 1. }),
-        )
-        .child(page(index, [left, top, size, size]).scale(if held { 0.975 } else { 1. }));
+        .press_group()
+        .hover_group()
+        .child(area([0., 0., w, 15.]).center().child(k.legend(title, fit)))
+        .child(ink.dial(size, a.place(a.value), from, None, held).absolute(left, 16.));
     area(r).child(hit).child(
         k.tap(
             format!("{id}-value"),
@@ -288,14 +236,8 @@ pub fn dial_in(
                 move |s, t| typed(s, &title, a.clone(), t)
             },
         )
-        .radius(6.)
         .center()
         .hover(k.screen)
-        .child(
-            text(readout)
-                .font(TextStyle::new(12., 500.).family(FIGURES))
-                .color(k.ink)
-                .truncate(),
-        ),
+        .child(text(readout).font(silk::Silk::pixel(14.)).color(k.ink).truncate()),
     )
 }

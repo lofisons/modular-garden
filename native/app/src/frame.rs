@@ -3,7 +3,7 @@
 use crate::{
     app::*,
     controls::{self, Range},
-    drums, garden, grow, kinu,
+    drums, garden, grow,
     kit::*,
     live, manual,
     parts::{Item, menu, words},
@@ -15,6 +15,7 @@ use garden_core::{
     music::{NOTES, Scale, presets},
     project::RELEASE,
 };
+use silk::PALETTES;
 use rune::{Align, Color, Cx, El, Family, Key, KeyEvent, ScrollSpec, TextStyle, Tx, el, row, text};
 
 pub const DELA: Family = Family::Named("Dela Gothic One");
@@ -23,7 +24,7 @@ pub const GAP: f32 = 13.;
 
 pub fn view(s: &Studio, cx: &mut Cx<Studio>) -> El {
     let (w, h) = cx.window_size();
-    let k = Kit::new(&s.finish, cx.system_increased_contrast(), cx.system_reduced_motion());
+    let k = Kit::new(&s.finish, &s.accent, cx.system_increased_contrast(), cx.system_reduced_motion());
     if s.air.is_some() {
         return crate::air::view(s, w, h, k, cx.system_reduced_motion());
     }
@@ -31,7 +32,8 @@ pub fn view(s: &Studio, cx: &mut Cx<Studio>) -> El {
     let left = ((w - wide) / 2.).max(0.).round();
     let mut b = area([0., 0., w, h]).fill(k.base).clip_rounded(0.);
     b = b.child(area([left, 12., wide, 48.]).children(header(s, k, wide)));
-    let mut top = 68.;
+    b = b.child(area([0., 60., w, 2.]).fill(k.edge));
+    let mut top = 74.;
     let (shelf, tall) = shelf::view(s, k, wide);
     b = b.child(shelf.absolute(left, top));
     top += tall + GAP;
@@ -77,7 +79,7 @@ pub fn view(s: &Studio, cx: &mut Cx<Studio>) -> El {
         ),
     );
     b = b.child(footer(s, k, wide).absolute(left, h - foot + 4.));
-    b = b.children(grain(k, w, h).map(|e| e.inert()));
+    b = b.children(s.paper.then(|| grain(k, w, h)).flatten().map(|e| e.inert()));
     b = b.children(manual::view(s, k, w, h));
     b = b.children(modal(s, k, w, h));
     b = b.children(menu(s, k));
@@ -116,7 +118,7 @@ fn notices(s: &Studio, k: Kit, w: f32) -> Vec<El> {
     all
 }
 fn notice(k: Kit, w: f32, said: &str, acts: Vec<El>) -> El {
-    k.plane(el().size(w, 46.), Plane::Inset, 12.).child(
+    k.plane(el().size(w, 46.), Plane::Inset, 0.).child(
         row()
             .size(w, 46.)
             .px(16.)
@@ -128,19 +130,34 @@ fn notice(k: Kit, w: f32, said: &str, acts: Vec<El>) -> El {
 }
 fn header(s: &Studio, k: Kit, w: f32) -> Vec<El> {
     let dela = |v: &str, size: f32, c: Color| text(v.to_owned()).font(TextStyle::new(size, 400.).family(DELA)).color(c);
-    let mut tabs = row().h(34.).px(3.).py(3.).gap(2.).items_center();
-    for p in Page::ALL {
-        tabs = tabs.child(k.pick(&format!("page-{}", p as usize), p.name(), s.page == p, move |s, _| s.go(p)))
+    let roomy = w > 1300.;
+    let tab = |key: String, sign: &str, name: &str, on: bool| {
+        let ink = if on { k.ink } else { k.muted };
+        k.pressable(row().h(49.).px(if roomy { 11. } else { 9. }).gap(7.).items_center(), key, name)
+            .role("tab")
+            .a11y_selected(on)
+            .hover(veil(0.06))
+            .children(roomy.then(|| k.glyph(sign, 17., ink)))
+            .child(words(name, 13.5, 580., ink))
+            .children(on.then(|| el().absolute(0., 46.).w_full().h(3.).fill(k.tone)))
+    };
+    let mut tabs = row().h(49.).items_center();
+    for (p, sign) in Page::ALL.into_iter().zip(["keys", "roll", "drum", "disc", "knob", "spark", "song"]) {
+        let name = p.name().split(' ').next_back().filter(|n| *n == "sonido").map_or(p.name().split(' ').next().unwrap_or_default(), |_| "Sonido");
+        tabs = tabs.child(tab(format!("page-{}", p as usize), sign, name, s.page == p).on_press(move |s: &mut Studio, tx: &mut Tx| {
+            tx.instant();
+            s.go(p)
+        }))
     }
-    tabs = tabs.child(k.pick("page-air", "Invernadero", false, crate::air::open));
+    tabs = tabs.child(tab("page-air".into(), "screen", "Invernadero", false).on_press(crate::air::open));
     let bars = s.g.bars;
     let list = move |_: &Studio| (1..=32).map(|n| Item::new(format!("{n} comp.")).on(n == bars)).collect();
     let busy = !s.g.busy.is_empty();
     let said = if busy { s.g.busy.clone() } else { "↓ WAV".into() };
     vec![
-        dela("Modular Garden", 21., k.ink).absolute(0., 0.),
-        dela("モジュラーガーデン", 9., k.muted).absolute(1., 30.),
-        row().size(w - 460., 44.).center().child(k.plane(tabs, Plane::Inset, 10.)).absolute(210., 0.),
+        dela("Modular Garden", 19., k.ink).absolute(0., 3.),
+        dela("モジュラーガーデン", 9., k.muted).absolute(1., 29.),
+        tabs.absolute(202., 0.),
         k.select("bars", "Compases para exportar", format!("{bars} comp."), [w - 246., 5., 104., 34.], list, |s, _, i| {
             s.with(|g| g.bars = i as i32 + 1)
         }),
@@ -169,7 +186,7 @@ pub fn pick_in(
     let e = el().size(w, 34.).child(k.select(key, name, value, [0., 0., w, 34.], list, move |s, _, i| act(s, i)));
     let e = if off { e.disabled(true).opacity(0.45) } else { e };
     let e = row().gap(8.).items_center().child(e);
-    if word.is_empty() { e } else { row().gap(8.).items_center().child(words(word.to_owned(), 13., 450., k.muted)).child(e) }
+    if word.is_empty() { e } else { row().gap(8.).items_center().child(k.legend(word, 11.)).child(e) }
 }
 fn transport(s: &Studio, k: Kit, w: f32) -> El {
     let p = s.p();
@@ -207,7 +224,7 @@ fn transport(s: &Studio, k: Kit, w: f32) -> El {
     });
     let patches = el().size(160., 34.).child(patches);
     let patches = if off { patches.disabled(true).opacity(0.45) } else { patches };
-    let patches = row().gap(8.).items_center().child(words("Patch", 13., 450., k.muted)).child(patches);
+    let patches = row().gap(8.).items_center().child(k.legend("Patch", 11.)).child(patches);
     let roots = pick_in(k, "tonic", "Raíz", "Raíz", NOTES[p.root as usize % 12], 66., all(&NOTES), off, |s, i| {
         s.change(|p| p.root = i as i32)
     });
@@ -217,9 +234,9 @@ fn transport(s: &Studio, k: Kit, w: f32) -> El {
     });
     let count = area([0., 0., 122., 36.]).child(
         k.glass([0., 0., 122., 36.]).child(
-            text(format!("{:03} · {:02}", tick / 16 + 1, tick % 16 + 1))
-                .font(TextStyle::new(17., 500.).family(FIGURES))
-                .color(k.band(0))
+            text(format!("{:03}·{:02}", tick / 16 + 1, tick % 16 + 1))
+                .font(silk::Silk::pixel(20.))
+                .color(if s.g.running { k.tone } else { k.ink })
                 .size(122., 36.)
                 .align_y(Align::Center)
                 .pl(16.)
@@ -238,7 +255,7 @@ fn transport(s: &Studio, k: Kit, w: f32) -> El {
             row()
                 .gap(8.)
                 .items_center()
-                .child(words("BPM", 13., 450., k.muted))
+                .child(k.legend("BPM", 11.))
                 .child(if off { tempo.disabled(true).opacity(0.45) } else { tempo }),
         )
         .child(
@@ -252,20 +269,37 @@ fn transport(s: &Studio, k: Kit, w: f32) -> El {
 }
 fn footer(s: &Studio, k: Kit, w: f32) -> El {
     let said = if !s.g.filming.is_empty() { s.g.filming.clone() } else if s.g.status.is_empty() { s.page.guide().to_owned() } else { s.g.status.clone() };
-    let mut looks = row().h(30.).px(3.).py(3.).gap(2.).items_center();
-    for p in kinu::palettes() {
-        looks = looks.child(k.pick(&format!("look-{}", p.id), p.name, s.finish == p.id, move |s, _| {
-            s.finish = p.id.into();
-            s.keep()
-        }))
-    }
+    let now = PALETTES.iter().find(|p| p.id == s.finish).unwrap_or(&PALETTES[0]);
+    let accent = now.accents.iter().find(|a| a.id == s.accent).unwrap_or(&now.accents[0]);
+    let all = |s: &Studio| PALETTES.iter().map(|p| Item::new(p.name).on(p.id == s.finish).dot(Color::srgb(p.accents[0].tone))).collect();
+    let palettes = k.select("look", "Paleta de la ventana", now.name, [0., 0., 158., 30.], all, |s, _, i| {
+        let p = &PALETTES[i];
+        s.finish = p.id.into();
+        // An accent this palette has not is its first.
+        if !p.accents.iter().any(|a| a.id == s.accent) {
+            s.accent = p.accents[0].id.into()
+        }
+        s.keep()
+    });
+    let tones = move |s: &Studio| now.accents.iter().map(|a| Item::new(a.name).on(a.id == s.accent).dot(Color::srgb(a.tone))).collect();
+    let dot = el().size(10., 10.).fill(k.tone);
+    let accents = k.select_with("accent", "Acento", accent.name, [0., 0., 132., 30.], Some(dot), tones, move |s, _, i| {
+        s.accent = now.accents[i].id.into();
+        s.keep()
+    });
+    let grain = k.push("paper", "", "Papel", if s.paper { Look::Lit } else { Look::Quiet }, false, |s, _| {
+        s.paper ^= true;
+        s.keep()
+    });
     row()
         .size(w, 34.)
         .gap(14.)
         .items_center()
         .child(words(said, 12.5, 440., k.muted).truncate().shrink().grow(1.).key("status"))
         .child(k.push("manual", "", "Manual", Look::Quiet, false, manual::open).help("Manual y ejercicios · ?"))
-        .child(k.plane(looks, Plane::Inset, 9.))
+        .child(grain.help("Grano de papel en la ventana"))
+        .child(el().size(158., 30.).child(palettes))
+        .child(el().size(132., 30.).child(accents))
         .child(text(format!("RUNE / {RELEASE}")).font(TextStyle::new(11., 450.).family(FIGURES)).color(k.muted))
 }
 fn modal(s: &Studio, k: Kit, w: f32, h: f32) -> Option<El> {
@@ -288,7 +322,7 @@ fn modal(s: &Studio, k: Kit, w: f32, h: f32) -> Option<El> {
     };
     let asks = matches!(s.modal, Modal::Remove(_));
     let mut b = k
-        .plane(area([(w - 380.) / 2., (h - 190.) / 2., 380., 190.]), Plane::Floating, kinu::RADIUS_RACK)
+        .plane(area([(w - 380.) / 2., (h - 190.) / 2., 380., 190.]), Plane::Floating, 0.)
         .role("dialog")
         .label(title.clone())
         .child(k.loud(title, [22., 16., 330., 26.], 17.));

@@ -1,6 +1,6 @@
 # Claude Code · Modular Garden
 
-Empieza por [la brújula y la hoja de ruta](ROADMAP.md), el [manual](MANUAL.md) y el [historial](CHANGELOG.md). La edición de este repo es la 0.10.0. Hay una edición publicada en [lofisons.com](https://lofisons.com/modular-garden/app/). Algunas secciones del roadmap describen versiones anteriores o propuestas. Verifica el código antes de implementar una función desde cero.
+Empieza por [la brújula y la hoja de ruta](ROADMAP.md), el [manual](MANUAL.md) y el [historial](CHANGELOG.md). La edición de este repo es la 0.11.0. Hay una edición publicada en [lofisons.com](https://lofisons.com/modular-garden/app/). Algunas secciones del roadmap describen versiones anteriores o propuestas. Verifica el código antes de implementar una función desde cero.
 
 ## Antes de editar
 

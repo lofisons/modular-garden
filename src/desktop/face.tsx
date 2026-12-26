@@ -17,7 +17,8 @@ const here: Record<string, string> = {
   "Piano roll":
     "Con **Escribir**, toca un espacio y arrastra para darle duración a la nota. Muévela con el dedo o alarga su borde derecho. En **VEL** ajustas la fuerza. **Borrar** o Supr elimina la elegida.",
 };
-const pages = book.map((lesson) => ({
+// The turntables are in the web and in the application, not in this reference.
+const pages = book.filter((l) => l.panel !== "Platos").map((lesson) => ({
   ...lesson,
   items: lesson.items.map(([name, text]) => [name, here[name] ?? text]),
 }));

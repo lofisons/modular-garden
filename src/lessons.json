@@ -182,6 +182,32 @@
     "tip": "Si falta el ritmo, revisa Drums en Jardín. Usa Grow, sube su nivel y apaga M y cualquier solo de otra pista."
   },
   {
+    "title": "Pon un disco",
+    "panel": "Platos",
+    "key": "plates",
+    "intro": "Dos platos giran a tiempo con el jardín. Pon un loop de la casa o cualquier audio tuyo, mézclalos con el crossfader y tócalos con la mano.",
+    "items": [
+      [
+        "La caja",
+        "Elige un audio y pulsa **Al plato A** o **Al plato B**. **Cargar audio** trae los tuyos, hasta noventa segundos cada uno. Se quedan en la caja de este equipo y también viajan en tu semilla."
+      ],
+      [
+        "Los platos",
+        "**A tiempo** ajusta la velocidad al tempo y entra en el pulso. Sin él, **Velocidad** queda libre y cambia el tono. Gira el disco con la mano para scratchear. **Filtro** a la izquierda quita agudos y a la derecha quita graves."
+      ],
+      [
+        "El editor",
+        "Arrastra los extremos para marcar lo que gira. **Pulsos** dice cuánto dura esa parte y de ahí sale su tempo. **Cortar en 8 pads** la reparte en Ritmo para tocarla con los dedos."
+      ]
+    ],
+    "steps": [
+      "Pon **Tostador** en el plato A y **Cafetera** en el B. Lanza los dos y mueve el crossfader de un lado al otro.",
+      "En B lleva **Filtro** a la derecha hasta quitarle los graves. Suelta A, gira su disco hacia atrás y déjalo seguir.",
+      "Marca un compás en el editor, pulsa **Cortar en 8 pads** y escribe un ritmo nuevo con esos cortes."
+    ],
+    "tip": "Si un audio tuyo no cae a tiempo, corrige **Pulsos** o prueba ½ y ×2. Si el nombre del archivo dice su tempo, como **batería 90bpm**, se usa ese."
+  },
+  {
     "title": "Dale forma al sonido",
     "panel": "Panel de sonido",
     "key": "sound",

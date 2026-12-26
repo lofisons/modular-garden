@@ -24,10 +24,14 @@ pub struct Lesson {
 }
 /// What only a browser has, and what it is called here.
 pub const HERE: &[(&str, &str)] = &[
+    (
+        "Elige un audio y pulsa **Al plato A** o **Al plato B**. **Cargar audio** trae los tuyos, hasta noventa segundos cada uno. Se quedan en la caja de este equipo y también viajan en tu semilla.",
+        "Pulsa **A** o **B** junto a un audio para ponerlo en ese plato. **Cargar audio** trae los tuyos, hasta noventa segundos cada uno, o suéltalos aquí. Se quedan en la caja, donde también los encuentran los agentes, y viajan en tu semilla.",
+    ),
     ("solo necesitas un navegador y algo de volumen", "solo necesitas algo de volumen"),
     (
         "Para cambiar la tinta pulsa la muestra de color al pie. **Seguir a lofisons** recupera el tema del sitio.",
-        "Al pie eliges el acabado del instrumento, **Plata**, **Orchid** o **Frosted**.",
+        "Al pie eliges la paleta de la ventana, su acento y el grano de **Papel**.",
     ),
     ("Pulsa **Enfocar** para reunir las teclas, los acordes y **Grabar**. Desliza el dedo", "Desliza la mano"),
     (
@@ -128,7 +132,7 @@ fn page(k: Kit, i: usize, w: f32) -> El {
         .child(words(format!("{:02} / {}", i + 1, l.panel), 12.5, 520., k.tone))
         .child(title)
         .child(said(k, &l.intro, 15., w, k.muted.blend(k.ink, 0.5)))
-        .child(k.plane(el().size(w, w * 122. / 600. + 24.), Plane::Inset, 12.).child(diagram(&l.key, k, w - 24.).absolute(12., 12.)));
+        .child(k.plane(el().size(w, w * 122. / 600. + 24.), Plane::Inset, 0.).child(diagram(&l.key, k, w - 24.).absolute(12., 12.)));
     let half = (w - 28.) / 3.;
     let mut three = row().w(w).gap(14.).items_start();
     for [name, v] in &l.items {
@@ -139,7 +143,7 @@ fn page(k: Kit, i: usize, w: f32) -> El {
         let number = text(format!("{}", n + 1)).font(TextStyle::new(13., 560.).family(FIGURES)).color(k.tone).w(18.).pt(2.);
         steps = steps.child(row().w(w - 40.).items_start().child(number).child(said(k, step, 14., w - 58., k.muted.blend(k.ink, 0.6))))
     }
-    e = e.child(three).child(k.plane(el().w(w).px(20.).py(16.), Plane::Inset, 12.).child(steps));
+    e = e.child(three).child(k.plane(el().w(w).px(20.).py(16.), Plane::Inset, 0.).child(steps));
     e.child(said(k, &l.tip, 13.5, w, k.muted)).child(el().h(8.))
 }
 pub fn view(s: &Studio, k: Kit, w: f32, h: f32) -> Option<El> {
@@ -162,7 +166,7 @@ pub fn view(s: &Studio, k: Kit, w: f32, h: f32) -> Option<El> {
                 s.lesson = Some(n);
                 tx.instant()
             });
-        let e = if on { k.face(e, k.raised, 34.).justify_start() } else { e.radius(8.).hover(white(0.05)) };
+        let e = if on { e.fill(k.raised) } else { e.hover(veil(0.06)) };
         let number = text(format!("{:02}", n + 1)).font(TextStyle::new(11., 500.).family(FIGURES)).color(if on { k.tone } else { k.muted });
         list = list.child(e.child(number).child(words(l.title.clone(), 13., 500., if on { k.ink } else { k.muted }).truncate()))
     }
@@ -183,7 +187,7 @@ pub fn view(s: &Studio, k: Kit, w: f32, h: f32) -> Option<El> {
         .child(k.push("lesson-go", "", &format!("Ir a {}", all[i].panel), Look::Primary, false, visit));
     let room = bw - side - 48.;
     let b = k
-        .plane(area([(w - bw) / 2., (h - bh) / 2., bw, bh]), Plane::Floating, 18.)
+        .plane(area([(w - bw) / 2., (h - bh) / 2., bw, bh]), Plane::Floating, 0.)
         .role("dialog")
         .label("Manual de Modular Garden")
         .child(k.loud("Manual", [24., 18., 150., 28.], 19.))
@@ -237,7 +241,7 @@ pub fn exercise(s: &Studio, k: Kit, w: f32) -> Option<El> {
         .child(k.push("exercise-back", "left", "", Look::Plain, step == 0, to(step.saturating_sub(1))).label("Paso anterior"))
         .child(next)
         .child(k.push("exercise-close", "close", "", Look::Quiet, false, close).label("Cerrar ejercicio"));
-    Some(k.plane(el().size(w, 58.), Plane::Inset, 12.).role("region").label("Ejercicio del manual").child(line))
+    Some(k.plane(el().size(w, 58.), Plane::Inset, 0.).role("region").label("Ejercicio del manual").child(line))
 }
 
 // ---- The drawings, on a sheet of 600 by 122 ----
@@ -248,7 +252,7 @@ fn diagram(id: &str, k: Kit, w: f32) -> El {
     let g = &mut pen;
     let (ink, paper) = (k.ink.alpha(0.92), k.face);
     let [accent, pink, blue, green, amber] = [0, 1, 2, 3, 4].map(|i| k.band(i));
-    let on = Color::srgb(0x17171a);
+    let on = k.over(k.tone);
     let tag = |g: &mut Pen, x: f32, y: f32, v: &str, size: f32, c: Color| g.label(v, x, y, size, MONO, c);
     let boxed = |g: &mut Pen, x: f32, y: f32, w: f32, h: f32, fill: Color| {
         g.quad(x, y, w, h, fill);
@@ -287,6 +291,28 @@ fn diagram(id: &str, k: Kit, w: f32) -> El {
             }
             g.line(565., 61., 565., 85., 2., on);
             g.line(573., 61., 573., 85., 2., on)
+        }
+        "plates" => {
+            for (i, x) in [82f32, 518.].into_iter().enumerate() {
+                let tone = [accent, blue][i];
+                g.dot(x, 61., 54., Some(paper), Some((ink, 1.8)));
+                for j in 0..56 {
+                    let t = j as f32 / 56. * std::f32::consts::TAU;
+                    let far = 40. + 10. * (t * 7. + i as f32).sin().abs();
+                    let c = if j < [22, 39][i] { tone } else { ink.alpha(0.35) };
+                    g.line(x + 38. * t.sin(), 61. - 38. * t.cos(), x + far * t.sin(), 61. - far * t.cos(), 1.8, c)
+                }
+                g.dot(x, 61., 20., None, Some((ink, 1.5)));
+                g.dot(x, 61., 5., None, Some((ink, 1.5)));
+                tag(g, [165., 435.][i], 68., ["A", "B"][i], 20., ink)
+            }
+            g.line(200., 61., 400., 61., 5., ink);
+            for i in 0..5 {
+                let x = 200. + 50. * i as f32;
+                g.line(x, 80., x, if i % 2 == 0 { 90. } else { 86. }, 1.5, ink)
+            }
+            boxed(g, 246., 42., 26., 38., paper);
+            g.line(259., 46., 259., 76., 2.5, accent)
         }
         "growth" | "midi" => {
             let all: &[(&str, f32)] = if id == "growth" {

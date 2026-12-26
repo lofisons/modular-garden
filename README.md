@@ -1,6 +1,6 @@
 # Modular Garden
 
-**Sintetizador web de lofisons · 0.10.0**
+**Sintetizador web de lofisons · 0.11.0**
 
 Toca un acorde y escucha cómo lo siguen el bajo y el arpegio. Graba dos compases, cambia el ritmo o deja que una pista invente pequeñas variaciones. Si sonó algo que te gustó, puedes rescatarlo aunque se te haya olvidado pulsar Grabar.
 

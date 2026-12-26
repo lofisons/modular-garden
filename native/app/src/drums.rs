@@ -15,7 +15,7 @@ use garden_core::{
     roots::Mode,
     score::cell_at,
 };
-use rune::{Color, Drag, El, Key, KeyEvent, LineCap, Phase, Shape, TextStyle, Tx, el, row, text};
+use rune::{Drag, El, Key, KeyEvent, LineCap, Phase, Shape, TextStyle, Tx, el, row, text};
 use std::{path::Path, sync::Arc, time::Instant};
 
 #[derive(Clone, Copy)]
@@ -228,7 +228,7 @@ pub fn view(s: &Studio, k: Kit, w: f32) -> (El, f32) {
         for j in 0..size {
             let hit = line.steps.get(&j).copied();
             let level = hit.map_or(0., |h| h.level) as f32;
-            let light = Color::srgb(0x1b1a1e).blend(tone, 0.35 + 0.65 * level);
+            let light = tone;
             let maybe = hit.is_some_and(|h| h.chance < 100. || h.every > 1);
             let mut said = format!("{} {}", line.name, j + 1);
             if let Some(h) = hit {
@@ -247,21 +247,21 @@ pub fn view(s: &Studio, k: Kit, w: f32) -> (El, f32) {
                 .label(said)
                 .a11y_selected(hit.is_some())
                 .focusable(true)
-                .focus_ring(2., -2., k.tone)
-                .radius(8.);
+                .focus_ring(2., -2., k.ink)
+                ;
             if lane == i && step == j {
                 e = e.fill(tone.alpha(0.14))
             }
             if playing == j {
-                e = e.fill(white(0.13))
+                e = e.fill(veil(0.13))
             }
-            e = e.child(k.step_face(face, hit.is_some(), light, maybe).absolute(left, (TALL - 9. - face) / 2.));
+            e = e.child(k.step_face(face, hit.map(|_| level), light, maybe).absolute(left, (TALL - 9. - face) / 2.));
             let lamps = hit.map_or(1, |h| h.repeat);
             for n in 0..lamps {
                 let w = 5.;
                 let from = one / 2. - (w + 2.) * lamps as f32 / 2. + 1.;
                 let lit = playing == j && hit.is_some();
-                e = e.child(area([from + (w + 2.) * n as f32, TALL - 7., w, 2.5]).radius(1.2).fill(if hit.is_none() { white(0.09) } else if lit { white(0.95) } else { tone.alpha(0.75) }))
+                e = e.child(area([from + (w + 2.) * n as f32, TALL - 7., w, 2.5]).fill(if hit.is_none() { veil(0.09) } else if lit { veil(0.95) } else { tone.alpha(0.75) }))
             }
             e = e
                 .on_drag(move |s: &mut Studio, d: &mut Drag, tx: &mut Tx| {
@@ -324,9 +324,8 @@ pub fn view(s: &Studio, k: Kit, w: f32) -> (El, f32) {
         let wide = one - 4.;
         bars = bars.child(
             area([x(j) + 2., 0., wide, 54.])
-                .radius(4.)
-                .clip_rounded(4.)
-                .fill(if playing == j { white(0.12) } else { k.screen })
+                .clip_rounded(0.)
+                .fill(if playing == j { veil(0.12) } else { k.screen })
                 .child(area([0., 54. * (1. - v), wide, 54. * v]).fill(tone.alpha(if step == j { 1. } else { 0.72 }))),
         )
     }
@@ -486,7 +485,7 @@ fn one_hit(s: &Studio, k: Kit, w: f32, h: f32, kit: &Beat, step: i32, hit: Optio
     ];
     let mut e = k
         .rack([0., 0., w, h], &format!("{} · paso {}", r.name, step + 1))
-        .child(k.button("hit-flip", if hit.is_some() { "Quitar golpe" } else { "Añadir golpe" }, [w - 142., 7., 104., 27.], false, move |s, _| {
+        .child(k.button("hit-flip", if hit.is_some() { "Quitar golpe" } else { "Añadir golpe" }, [w - 118., 7., 104., 27.], false, move |s, _| {
             let lane = s.drums.lane;
             s.flip(lane, step)
         }));

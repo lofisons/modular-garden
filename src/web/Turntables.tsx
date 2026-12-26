@@ -199,7 +199,7 @@ function Plate({
           />
           <Dial
             {...gestures}
-            label="Tono"
+            label="Filtro"
             value={side.tone}
             lo={-100}
             home={0}

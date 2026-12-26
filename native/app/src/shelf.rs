@@ -52,8 +52,7 @@ pub fn view(s: &Studio, k: Kit, w: f32) -> (El, f32) {
         Some(dj) => dj,
         None => "Nadie en los platos",
     };
-    let lamp = el().size(9., 9.).radius(4.5).fill(if on { k.band(0) } else { white(0.14) });
-    let lamp = if on { lamp.box_shadow(rune::Shadow { blur: 8., color: k.band(0).alpha(0.8), ..Default::default() }) } else { lamp };
+    let lamp = el().size(9., 9.).radius(4.5).fill(if on { k.tone } else { veil(0.14) });
     let mut line = row().size(w - 28., 48.).gap(11.).items_center().child(lamp).child(words(who.to_owned(), 14., 580., k.ink).truncate().key("who"));
     if !d.queue.is_empty() {
         line = line.child(words(format!("En la fila · {}", d.queue.join(", ")), 12.5, 440., k.muted).truncate().shrink())

@@ -330,7 +330,7 @@ fn plate(s: &Studio, k: Kit, i: usize, side: &Side, w: f32, h: f32) -> El {
     let pace = (side.pace(bpm) * 100.).clamp(25., 200.);
     let dials = [
         ("Nivel", Range::new(side.level, [0., 100.], 80., set(|x, v| x.level = v))),
-        ("Tono", Range::new(side.tone, [-100., 100.], 0., set(|x, v| x.tone = v)).both().said(both)),
+        ("Filtro", Range::new(side.tone, [-100., 100.], 0., set(|x, v| x.tone = v)).both().said(both)),
         ("Eco", Range::new(side.echo, [0., 100.], 0., set(|x, v| x.echo = v))),
         (
             "Velocidad",
@@ -364,7 +364,7 @@ fn plate(s: &Studio, k: Kit, i: usize, side: &Side, w: f32, h: f32) -> El {
         r = r.child(dial(s, k, &format!("plate-{i}-{j}"), name, at, a, tone))
     }
     let r = r.key(format!("plate-{i}"));
-    let r = if s.plates.chosen == i { r.border(1., tone.alpha(0.45)) } else { r };
+    let r = if s.plates.chosen == i { r.border(2., tone) } else { r };
     r.on_drop_files(move |s: &mut Studio, files: &[PathBuf], tx: &mut Tx| {
         tx.instant();
         if let Some(f) = files.first() {
@@ -423,8 +423,7 @@ fn platter(s: &Studio, k: Kit, i: usize, disc: Option<&Disc>, r: Rect, tone: Col
         .label(format!("Disco del plato {}{place}", NAMES[i]))
         .radius(c)
         .fill(k.screen)
-        .box_shadow(sunk(1., 4., 0.7))
-        .box_shadow(shine(1., 0.1, false))
+        .border(2., k.edge)
         .cursor(if held { rune::Cursor::Grabbing } else { rune::Cursor::Grab })
         .child(canvas(pen.view_box(size, size)).size(size, size).absolute(0., 0.))
         .child(round(title, TextStyle::new(big, 600.).family(FIGURES).tracking(big * 0.08), 27.5, true))
@@ -456,13 +455,18 @@ fn cross(s: &Studio, k: Kit, value: f64, w: f32) -> El {
         let long = if i % 10 == 0 { 8. } else { 5. };
         marks = marks.line([px, 5.], [px, 5. + long], 1., LineCap::Butt, k.muted.alpha(if i % 10 == 0 { 0.9 } else { 0.4 }))
     }
-    let slot = area([8., 28., wide - 16., 8.]).radius(4.).fill(Color::srgb(0x131315)).box_shadow(sunk(2., 2., 1.)).box_shadow(shine(1., 0.22, false));
-    let cap = part("fader-metal", [cx - 21., 11., 42., 42.])
-        .rotate(FRAC_PI_2)
-        .radius(6.)
-        .box_shadow(if held { drop(2., 3., 0.6) } else { drop(4., 7., 0.65) })
-        .child(area([6., 20., 30., 2.]).radius(1.).fill(k.ink));
-    let letter = |i: usize, x: f32| label(NAMES[i], [x, 0., 30., 64.], 17., 590., k.band(HUES[i]));
+    let slot = area([8., 29., wide - 16., 7.]).fill(k.screen).border(1., k.edge);
+    // Foot and cap, as on every fader, but on their side.
+    let mut ribs = Shape::new();
+    for i in 0..3 {
+        for from in [6., 21.] {
+            ribs = ribs.rect([from + i as f32 * 3., 2., 1., 34.], k.edge)
+        }
+    }
+    let ribs = ribs.rect([15.5, 2., 4., 34.], k.ink);
+    let line = if held { k.ink } else { k.edge };
+    let cap = area([cx - 17.5, 12., 35., 44.]).fill(k.silk.side).border(2., line).child(area([0., if held { 3. } else { 0. }, 35., 39.]).fill(k.raised).border(2., line).child(page(ribs, [0., 0., 35., 39.])));
+    let letter = |i: usize, x: f32| k.loud(NAMES[i], [x, 0., 30., 64.], 18.).color(k.ink);
     let e = controls::gestures(s, k, area([x, 0., wide, 64.]), "cross", "Crossfader", a, Travel::Along).cursor(rune::Cursor::ResizeEw);
     area([0., 0., w, 64.]).child(letter(0, x - 28.)).child(letter(1, x + wide + 14.)).child(e.child(page(marks, [0., 0., wide, 20.])).child(slot).child(cap))
 }
@@ -508,7 +512,7 @@ fn shelf(s: &Studio, k: Kit, w: f32, h: f32) -> El {
                 s.plates.picked = Some(a.clone());
                 tx.instant()
             });
-        let line = if on { line.fill(k.inset.blend(k.tone, 0.16)) } else { line.hover(white(0.05)) };
+        let line = if on { line.fill(k.raised) } else { line.hover(veil(0.05)) };
         let ear = k.push(&format!("hear-{n}"), if hears { "stop" } else { "headphones" }, "", Look::Quiet, false, move |s, _| {
             let same = s.plates.hearing.as_ref().is_some_and(|h| h.0 == b);
             s.hear((!same).then(|| b.clone()))
@@ -558,7 +562,7 @@ fn shelf(s: &Studio, k: Kit, w: f32, h: f32) -> El {
 fn editor(s: &Studio, k: Kit, w: f32, h: f32, decks: &Decks) -> El {
     let i = s.plates.chosen;
     let tone = k.band(HUES[i]);
-    let tabs = crate::pieces::strip(k, "edit-side", [w - 118., 7., 76., 28.], &NAMES, i, |s, i| s.plates.chosen = i);
+    let tabs = crate::pieces::strip(k, "edit-side", [w - 90., 7., 76., 28.], &NAMES, i, |s, i| s.plates.chosen = i);
     let r = k.rack([0., 0., w, h], &format!("Editor · {}", decks.sides[i].clip.as_ref().map_or("sin disco", |d| &d.name))).child(tabs);
     let Some(d) = &decks.sides[i].clip else {
         return r.child(k.story("Pon un disco en este plato para recortarlo, darle la vuelta o repartirlo en los pads.", [16., 52., w - 32., 60.], 13.5));
@@ -619,7 +623,7 @@ fn marks(s: &Studio, k: Kit, [x, y, w, h]: Rect, d: &Disc, i: usize, tone: Color
     if d.beats <= 128 {
         for j in 1..d.beats {
             let px = at(from + (to - from) * j as f64 / d.beats as f64);
-            pen = pen.line([px, 0.], [px, h], 1., LineCap::Butt, white(if j % 4 == 0 { 0.2 } else { 0.08 }))
+            pen = pen.line([px, 0.], [px, h], 1., LineCap::Butt, veil(if j % 4 == 0 { 0.2 } else { 0.08 }))
         }
     }
     for (j, [lo, hi]) in peaks.iter().enumerate() {
