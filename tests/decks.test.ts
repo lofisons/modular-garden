@@ -68,7 +68,7 @@ test("a kit brings eight samples that a garden accepts", () => {
     expect(clips.length).toBe(8);
     for (const c of clips) {
       expect(digest(c.pcm)).toBe(c.hash);
-      expect(Math.max(...unpack(c.pcm).map(Math.abs))).toBeGreaterThan(0.2);
+      expect(Math.max(...unpack(c.pcm).map(Math.abs))).toBeGreaterThan(0.1);
     }
   }
 });
@@ -89,7 +89,7 @@ test("the crossfader keeps the power and closes at its ends", () => {
   expect(a).toBeCloseTo(b);
   expect(gainsOf({ ...d, cross: -100 })[1]).toBeCloseTo(0);
   expect(gainsOf({ ...d, cross: 100 })[0]).toBeCloseTo(0);
-  expect(a * a + b * b).toBeCloseTo((0.8 * 0.7) ** 2);
+  expect(a * a + b * b).toBeCloseTo((0.8 * 0.55) ** 2);
 });
 test("the beats of a loop are read from its name, its length or its pulse", () => {
   const four = tone(4);

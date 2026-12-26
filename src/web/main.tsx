@@ -23,6 +23,7 @@ import { GardenPanel } from "./Bloom";
 import { Instrument } from "./Instrument";
 import { Sound } from "./Sound";
 import { Drums } from "./Drums";
+import { Turntables } from "./Turntables";
 import { Cultivate } from "./Cultivate";
 import { Session } from "./Session";
 import { notes, presets, scales, type Patch } from "../music";
@@ -36,6 +37,7 @@ const glyphs: Record<(typeof views)[number], [GlyphName, short: string]> = {
   "Bloom en vivo": ["keys", "Bloom"],
   Jardín: ["roll", "Jardín"],
   Ritmo: ["drum", "Ritmo"],
+  Platos: ["disc", "Platos"],
   "Panel de sonido": ["knob", "Sonido"],
   Cultivo: ["spark", "Cultivo"],
   Sesión: ["song", "Sesión"],
@@ -299,6 +301,8 @@ function App() {
           <GardenPanel {...props} />
         ) : page === "Ritmo" ? (
           <Drums {...props} />
+        ) : page === "Platos" ? (
+          <Turntables {...props} />
         ) : page === "Panel de sonido" ? (
           <Sound {...props} openDrums={() => go("Ritmo")} />
         ) : page === "Cultivo" ? (

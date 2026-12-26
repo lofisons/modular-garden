@@ -146,7 +146,7 @@ export function rack(
       // A recording, at the pitch of the note. Softer strikes are darker.
       const { zone, buffer } = note,
         lpf = c.createBiquadFilter(),
-        level = gain(zone.gain * 1.3);
+        level = gain(zone.gain * 2.4);
       osc = c.createBufferSource();
       osc.buffer = buffer;
       osc.playbackRate.value = hz(pitch) / hz(zone.root);

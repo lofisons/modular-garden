@@ -219,7 +219,33 @@ export function platters(
       lay(i, s.clip!, pos, paceOf(s, 0), now);
     }
   }
+  // One of the crate, tried by ear before it goes on a side.
+  let trial: { source: AudioBufferSourceNode; at: number; long: number } | undefined;
+  function hear(disc?: Disc, done?: () => void) {
+    trial?.source.stop();
+    trial = undefined;
+    if (!disc) return;
+    const source = c.createBufferSource(),
+      out = c.createGain(),
+      long = disc.to - disc.from;
+    source.buffer = pressed(disc).buffer;
+    out.gain.value = 0.55;
+    source.connect(out).connect(dry);
+    source.start(0, disc.from, long);
+    const own = (trial = { source, at: c.currentTime, long });
+    source.onended = () => {
+      out.disconnect();
+      if (trial === own) {
+        trial = undefined;
+        done?.();
+      }
+    };
+  }
   return {
+    hear,
+    /** From 0 to 1, how much of it has been heard. */
+    heard: () =>
+      trial ? Math.min(1, (c.currentTime - trial.at) / trial.long) : null,
     update,
     schedule,
     grab,

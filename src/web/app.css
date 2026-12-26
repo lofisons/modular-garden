@@ -315,6 +315,10 @@ body {
   grid-template: "pattern pattern pattern" auto "pads hit lane" auto / minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1fr);
   padding-bottom: 20px;
 }
+[data-page="plates"] {
+  grid-template: "plates plates" auto "crate editor" 1fr / minmax(0, 0.8fr) minmax(0, 1.2fr);
+  padding-bottom: 20px;
+}
 [data-page="sound"] {
   grid-template: "voices visor sequence" auto "filter filter sequence" auto "patch patch beats" auto "keys keys keys" 1fr / minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
 }
@@ -325,6 +329,64 @@ body {
 [data-page="session"] {
   grid-template: "seeds scenes" auto "harvest exports" auto / minmax(0, 1fr) minmax(0, 1.2fr);
   padding-bottom: 20px;
+}
+
+/* the turntables */
+.plates-of {
+  display: grid;
+  grid-template: "a b" auto "cross cross" auto / minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px 28px;
+}
+.plate-of {
+  display: grid;
+  grid-template-columns: minmax(140px, min(236px, 20dvh)) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px 22px;
+  min-width: 0;
+}
+.plate-disc {
+  touch-action: none;
+  cursor: grab;
+}
+.plate-disc .cd-of {
+  width: 100%;
+}
+.plate-side {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.plate-side .dials {
+  gap: 12px;
+}
+.plate-of[data-chosen] .plate-says {
+  color: var(--ink);
+}
+.plate-of[data-chosen] .cd-rings > :first-child {
+  stroke: var(--tone);
+}
+.cross-of {
+  grid-area: cross;
+  display: grid;
+  grid-template-columns: auto minmax(0, 460px) auto;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  color: var(--soft);
+  font: 400 20px/1 var(--display);
+}
+.crate-of {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 12px;
+  min-height: 0;
+}
+.crate-list {
+  min-height: 130px;
+  height: 100%;
+}
+.part-of[data-part="crate"] {
+  grid-template-rows: auto minmax(0, 1fr);
 }
 
 /* what sounds */
@@ -1032,7 +1094,7 @@ dialog.greenhouse[open] {
   .pages-of {
     grid-row: 5;
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 0;
     padding-bottom: env(safe-area-inset-bottom);
     border-top: 2px solid var(--edge);
@@ -1415,5 +1477,58 @@ dialog.greenhouse[open] {
   }
   .deck-more .block {
     flex: none;
+  }
+}
+@media (max-width: 760px), (max-height: 520px) {
+  /* The two discs, and the dials of the one that was touched last. */
+  .plates-of {
+    grid-template: "disc-a disc-b" auto "keys-a keys-b" auto "dials dials" auto "cross cross" auto / minmax(0, 1fr) minmax(0, 1fr);
+    justify-items: center;
+    gap: 10px 12px;
+  }
+  .plate-of,
+  .plate-side {
+    display: contents;
+  }
+  .plate-disc {
+    grid-area: disc-a;
+    width: min(100%, 21dvh);
+  }
+  .plate-side .keys-row {
+    grid-area: keys-a;
+    justify-content: center;
+    gap: 8px;
+  }
+  .plate-of:nth-child(2) .plate-disc {
+    grid-area: disc-b;
+  }
+  .plate-of:nth-child(2) .keys-row {
+    grid-area: keys-b;
+  }
+  .part-of .plate-side .dials {
+    grid-area: dials;
+    width: 100%;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .plate-of:not([data-chosen]) .dials,
+  .plate-says,
+  [data-part="plates"] .part-head {
+    display: none !important;
+  }
+  .cross-of {
+    width: 100%;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+}
+@media (max-height: 520px) {
+  .plates-of {
+    grid-template: "disc-a keys-a keys-b disc-b" auto "disc-a dials dials disc-b" auto "disc-a cross cross disc-b" auto / minmax(0, 1fr) auto auto minmax(0, 1fr);
+    align-items: center;
+    gap: 6px 14px;
+  }
+  .plate-disc {
+    width: min(100%, 52dvh);
   }
 }

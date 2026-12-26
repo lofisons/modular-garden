@@ -61,7 +61,7 @@ export function placeOf(d: Disc, tick: number) {
 export function gainsOf(d: Decks) {
   const lean = ((d.cross / 100 + 1) * Math.PI) / 4;
   return [Math.cos(lean), Math.sin(lean)].map(
-    (x, i) => (x * d.sides[i].level * 0.7) / 100,
+    (x, i) => (x * d.sides[i].level * 0.55) / 100,
   );
 }
 /** The two filters of a side, in hertz. */

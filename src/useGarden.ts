@@ -2,6 +2,7 @@ import { tr } from "./language";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { seedByName, examples } from "./examples";
 import { exportMusic } from "./bounce";
+import { loadBank } from "./bank";
 import { presets, type Patch } from "./music";
 import { empty } from "./roots";
 import { lengthOf, titleOf, type Book } from "./project";
@@ -24,6 +25,7 @@ export const views = [
   "Bloom en vivo",
   "Jardín",
   "Ritmo",
+  "Platos",
   "Panel de sonido",
   "Cultivo",
   "Sesión",
@@ -38,6 +40,8 @@ export const guides: Record<View, string> = {
     "Pulsa Capturar → 6 · 4 · 1 · 5 → Terminar → Tocar. Elige una pista en el mezclador para tocar encima.",
   Ritmo:
     "Pulsa un paso, ajusta su acento o repártelo con Giro. Z X C V y A S D F tocan los pads.",
+  Platos:
+    "Pon un disco en cada lado y muévelos con la mano. Van a tiempo con el jardín y el crossfader los mezcla.",
   "Panel de sonido":
     "Conecta dos jacks o arrastra desde una fuente. Clic sube la nota del círculo, Mayús la baja.",
   Cultivo:
@@ -162,6 +166,12 @@ export function useGarden() {
       window.removeEventListener("pagehide", write);
     };
   }, [ready, book]);
+  useEffect(() => {
+    // Until it arrives, a recorded sound is played by an oscillator.
+    loadBank().catch(() =>
+      say(tr("No se cargaron los sonidos grabados. Revisa la conexión y recarga.")),
+    );
+  }, []);
   useEffect(() => {
     player.onAudioPause = pause;
     player.onOverload = () =>

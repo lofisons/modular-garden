@@ -1,7 +1,16 @@
 import { tr } from "../language";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { gm } from "../rhythm";
-import { Key, Pads, Steps, View, Wave, type Cut } from "../components/silk/react";
+import {
+  Key,
+  Pads,
+  Picker,
+  Steps,
+  View,
+  Wave,
+  type Cut,
+} from "../components/silk/react";
+import { kitClips, kits, loadBank } from "../bank";
 import {
   Dial,
   list,
@@ -169,6 +178,20 @@ export function Drums({
       load(false);
     }
   }
+  /** A kit that comes with the instrument. The pattern stays. */
+  async function dress(name: string) {
+    try {
+      await loadBank();
+    } catch {
+      return;
+    }
+    const clips = kitClips(name),
+      latest = player.patch.kit ?? kit;
+    edit({ rows: latest.rows.map((r, i) => ({ ...r, clip: clips[i] })) });
+  }
+  const worn = kits.find((k) =>
+    kit.rows.every((r) => r.clip?.name.startsWith(k.name + " · ")),
+  );
   const now = useLive(playing < 0 ? null : playing);
   const hits = useHits(
     player
@@ -292,7 +315,21 @@ export function Drums({
           id: "pads",
           short: "Pads",
           title: "PADS",
-          aside: <span className="says">Z X C V · A S D F</span>,
+          aside: (
+            <Picker
+              label="Kit"
+              legend={false}
+              value={
+                worn?.name ?? (kit.rows.some((r) => r.clip) ? "" : "Síntesis")
+              }
+              options={[
+                { value: "", label: tr("Kit propio"), disabled: true },
+                { value: "Síntesis", label: tr("Síntesis") },
+                ...kits.map((k) => ({ value: k.name, label: tr(k.name) })),
+              ]}
+              onValueChange={dress}
+            />
+          ),
           body: (
             <Pads
               label={tr("Pads de batería")}

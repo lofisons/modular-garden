@@ -106,7 +106,7 @@ export function App({
           </div>
         </div>
         <nav className="pages ka-segments" aria-label="Paneles">
-          {views.map((n) => (
+          {views.filter((n) => n !== "Platos").map((n) => (
             <Segment key={n} aria-pressed={n === page} onClick={() => go(n)}>
               {n}
             </Segment>
