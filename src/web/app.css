@@ -68,7 +68,7 @@ body {
   min-width: 0;
   padding: 0 4px;
 }
-.ka-select {
+.select-of {
   appearance: none;
   min-height: 40px;
   max-width: 100%;
@@ -85,7 +85,7 @@ body {
   font: 500 14px/1.2 var(--read);
   cursor: pointer;
 }
-.ka-select :is(option, optgroup) {
+.select-of :is(option, optgroup) {
   background: var(--plate);
   color: var(--ink);
 }
@@ -1038,14 +1038,17 @@ dialog.greenhouse[open] {
     grid-template-areas: "voices visor" "filter sequence" "patch patch" "beats beats" "keys keys";
   }
   .topbar {
-    gap: 12px;
-    padding: 0 12px;
+    gap: 8px;
+    padding: 0 10px;
   }
   .app-name {
-    font-size: 18px;
+    font-size: 15px;
   }
   .pages-of button {
-    padding: 0 6px;
+    padding: 0 5px;
+  }
+  .tools-row {
+    gap: 0;
   }
   .deck {
     flex-wrap: wrap;

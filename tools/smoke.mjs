@@ -1,4 +1,4 @@
-import { html, by, desktop, pick, chosen, patch, wav, dress, jack as socket, unplug } from "./face.mjs";
+import { html, pick, chosen, patch, wav, dress, jack as socket, unplug } from "./face.mjs";
 import { chromium } from "playwright";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
@@ -31,9 +31,8 @@ try {
     page.getByRole("button", { name: re }).first().click();
   // On the web the bars are beside the key that saves them.
   const bars = async (n) => {
-    if (!desktop) await click(/^Guardar WAV$/);
+    await click(/^Guardar WAV$/);
     await pick(page, "Compases para exportar", n);
-    if (desktop) return;
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "↓ WAV" }).waitFor({ state: "hidden" });
   };
@@ -41,7 +40,7 @@ try {
   await click(/Capturar/);
   for (const key of "6415") await page.keyboard.press(key);
   await click(/Terminar/);
-  assert.equal(await page.locator(by(".progression-of .chord-face", ".slots button:enabled")).count(), 4);
+  assert.equal(await page.locator(".progression-of .chord-face").count(), 4);
   await click(/^Bajo$/);
   await click(/Tocar$/);
   await page.waitForTimeout(900);
@@ -60,7 +59,7 @@ try {
   );
   await page.setViewportSize({ width: 1320, height: 960 });
   await page.reload();
-  assert.equal(await page.locator(by(".progression-of .chord-face", ".slots button:enabled")).count(), 4);
+  assert.equal(await page.locator(".progression-of .chord-face").count(), 4);
   await click(/^Bajo$/);
   assert.equal(await page.locator(".sequenceCells button:enabled").count(), 1);
   await click(/Tocar$/);
@@ -107,7 +106,7 @@ try {
   assert.match(await jack(0).getAttribute("aria-label"), /SALA/);
   await page.keyboard.press("a");
   await patch(page, "Nubes de papel");
-  await dress(page, /^lofisons oscuro/, "Orchid");
+  await dress(page, /^lofisons oscuro/);
   await page.setViewportSize({ width: 390, height: 800 });
   await page.screenshot({ path: "dist/mobile.png", fullPage: true });
   assert.equal(

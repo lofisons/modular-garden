@@ -9,19 +9,17 @@
   },
   "scripts": {
     "dev": "vite",
-    "dev:desktop": "vite --mode desktop --open /desktop.html",
     "build": "tsc --noEmit && vite build && node standalone.mjs",
     "test": "vitest run --dir tests",
     "build:web": "tsc --noEmit && vite build --mode web && node tools/web.mjs",
-    "build:desktop": "tsc --noEmit && vite build --mode desktop && node standalone.mjs desktop",
     "guide": "pnpm build && node tools/manual.mjs",
     "package": "sh tools/package.sh",
     "test:browser": "node tools/check.mjs",
-    "test:desktop": "FACE=desktop node tools/check.mjs",
-    "test:ui": "node --test src/components/lofisounds/core/*.test.mjs"
+    "test:ui": "node --test src/components/lofisounds/core/*.test.mjs",
+    "agents": "node lab/run.mjs",
+    "test:agents": "vitest run --dir lab"
   },
   "dependencies": {
-    "@lofisons/kinu": "file:vendor/lofisons-kinu-0.3.1.tgz",
     "@ui-sdk/core": "0.1.0-beta.17",
     "@ui-sdk/react": "0.1.0-beta.17",
     "react": "19.3.1",

@@ -1,4 +1,4 @@
-import { html, by, desktop, named, chord, key, tempo } from "./face.mjs";
+import { html, named, chord, key, tempo } from "./face.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({
@@ -54,7 +54,7 @@ try {
   await click("Capturar 0/16");
   await click("Soltar");
   await check("—");
-  await (desktop ? click("Nota") : page.getByRole("radio", { name: "Nota" }).click());
+  await page.getByRole("radio", { name: "Nota" }).click();
   await click("MIDI");
   await page.getByText("MIDI · 1").waitFor();
   await page.evaluate(() => window.send([144, 64, 110]));
@@ -110,7 +110,7 @@ try {
     390,
   );
   await click("Jardín");
-  assert.equal(await page.locator(by(".progression-of .chord-face", ".slots button:enabled")).count(), 1);
+  assert.equal(await page.locator(".progression-of .chord-face").count(), 1);
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

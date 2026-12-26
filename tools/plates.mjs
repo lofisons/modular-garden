@@ -3,8 +3,8 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { desktop, html } from "./face.mjs";
-if (desktop) process.exit(0);
+import { html } from "./face.mjs";
+
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM,
   args: ["--no-sandbox", "--autoplay-policy=no-user-gesture-required"],

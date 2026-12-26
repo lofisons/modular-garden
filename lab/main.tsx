@@ -1,5 +1,5 @@
 import { createRoot } from "react-dom/client";
-import { App } from "../src/desktop/App";
+import { App } from "../src/web/App";
 import { Desk } from "./Desk";
 import "./desk.css";
 

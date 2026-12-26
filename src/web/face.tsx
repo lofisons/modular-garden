@@ -6,13 +6,21 @@ import watch from "./watch.json";
 import here from "./here.json";
 import type { Movies } from "../film";
 import type { usePrint } from "../Prints";
-import type { ChooseProps } from "../desktop/Shelf";
 import { language, tr } from "../language";
 import { Colouring } from "./Ink";
 
 /* What Greenhouse, Hands, Manual and Christmas take from the face they are in.
-   vite.config.ts points "#face" at this file or at desktop/face.tsx, and both
-   export the same names. */
+   vite.config.ts points "#face" at this file. The laboratory adds films to it
+   in lab/face.tsx. */
+
+type ChooseProps<T extends string> = {
+  label: string;
+  title?: string;
+  value: T;
+  options: readonly (readonly [T, string])[];
+  onChange: (value: T) => void;
+  disabled?: boolean;
+};
 
 type ButtonProps = Omit<ComponentProps<typeof Key>, "voice" | "size"> & {
   variant?: "primary";
@@ -64,7 +72,7 @@ export function Shelf({ colours, choose }: ReturnType<typeof usePrint>) {
   );
 }
 export { Diagram } from "./Diagram";
-/** The web saves pictures. Films belong to the desktop. */
+/** The web saves pictures. The laboratory and the desktop also film. */
 export const movies: Movies | undefined = undefined;
 // The manual is one. here.json puts it in the words of this face, as HERE does
 // in native/app/src/manual.rs.

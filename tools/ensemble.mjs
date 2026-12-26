@@ -1,4 +1,4 @@
-import { html, by, desktop, named, key, pick, chosen } from "./face.mjs";
+import { html, named, key, pick, chosen } from "./face.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({
@@ -42,15 +42,10 @@ try {
   await click("Conectar ensamble");
   await mode("Lead", "Arp");
   await mode("Aire", "Follow");
-  if (desktop) {
-    await click("Ida y vuelta");
-    await click("1/16");
-  } else {
-    await pick(page, "Dirección del arpegio", "↕");
+  await pick(page, "Dirección del arpegio", "↕");
     await pick(page, "Velocidad del arpegio", "1/16");
-  }
   await click("Hold");
-  await page.locator(by(".kind-of", ".modifiers button")).nth(2).click();
+  await page.locator(".kind-of").nth(2).click();
   await page.locator(key(48)).click();
   await wait(0, "C3 E3 G3");
   await wait(1, "C2");

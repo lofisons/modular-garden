@@ -1,5 +1,5 @@
 import { useEffect, useReducer, useRef, useState } from "react";
-import { Button } from "#face";
+import { Key } from "../src/components/silk/react";
 import { examples, seedByName } from "../src/examples";
 import { loadBank } from "../src/bank";
 import { browse, take, type Sleeve } from "../src/crate";
@@ -146,10 +146,10 @@ export function Desk({ garden }: { garden: GardenSession }) {
   const { onAir, queue, open } = deck;
   const bar = deck.bar();
   return (
-    <section className="ka-rack desk" aria-label="Agentes">
-      <div className="line">
-        <span className="deskLamp" data-on={(open && !!onAir) || undefined} />
-        <b className="who">
+    <section className="agents" aria-label="Agentes">
+      <div className="agents-line">
+        <span className="agents-lamp" data-on={(open && !!onAir) || undefined} />
+        <b className="agents-who">
           {!open
             ? "El jardín es tuyo"
             : onAir
@@ -159,25 +159,25 @@ export function Desk({ garden }: { garden: GardenSession }) {
         {queue.length > 0 && (
           <span>En la fila · {queue.map((q) => q.dj).join(", ")}</span>
         )}
-        <span className="push" />
+        <span className="agents-push" />
         {onAir && open && (
-          <Button onClick={() => deck.dismiss()}>Bajar de los platos</Button>
+          <Key onClick={() => deck.dismiss()}>Bajar de los platos</Key>
         )}
-        <Button aria-pressed={!open} onClick={() => deck.lend(!open)}>
+        <Key pressed={!open} onClick={() => deck.lend(!open)}>
           {open ? "Tomar el control" : "Devolver a los agentes"}
-        </Button>
-        <Button variant="primary" onClick={() => show(true)}>
+        </Key>
+        <Key voice="primary" onClick={() => show(true)}>
           Al aire
-        </Button>
+        </Key>
       </div>
-      <div className="line">
+      <div className="agents-line">
         {line.state === "open" ? (
           <>
             <span>
               Puerta MCP <code>{line.url}</code>
             </span>
-            <Button
-              size="sm"
+            <Key
+              size="compact"
               onClick={() =>
                 void navigator.clipboard.writeText(line.url).then(() => {
                   copy(true);
@@ -186,21 +186,21 @@ export function Desk({ garden }: { garden: GardenSession }) {
               }
             >
               {copied ? "Copiado" : "Copiar"}
-            </Button>
+            </Key>
           </>
         ) : replaced ? (
           <>
             <span role="status">Los agentes tocan en otra ventana.</span>
-            <Button size="sm" onClick={() => phone.current?.take()}>
+            <Key size="compact" onClick={() => phone.current?.take()}>
               Usar esta
-            </Button>
+            </Key>
           </>
         ) : (
           <span role="status">Buscando la puerta de los agentes.</span>
         )}
       </div>
       {(deck.plans.length > 0 || deck.log.length > 0) && (
-        <div className="deskLists">
+        <div className="agents-lists">
           <ol aria-label="Lo que viene">
             {deck.plans.slice(0, 4).map((p) => (
               <li key={p.id}>

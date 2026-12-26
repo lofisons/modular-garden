@@ -27,7 +27,7 @@ export function VoicePick({
     <label className="voicePick">
       {tr(names[id])}
       <select
-        className="ka-select"
+        className="select-of"
         aria-label={tr("Timbre ") + tr(names[id])}
         value={voices[id]}
         title={tr(descriptions[sounds.indexOf(voices[id])])}

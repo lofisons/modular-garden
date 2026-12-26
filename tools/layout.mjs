@@ -1,4 +1,4 @@
-import { desktop, html, named, dress } from "./face.mjs";
+import { html, named, dress } from "./face.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({
@@ -11,7 +11,7 @@ try {
     "Bloom en vivo",
     "Jardín",
     "Ritmo",
-    ...(desktop ? [] : ["Platos"]),
+    "Platos",
     "Panel de sonido",
     "Cultivo",
     "Sesión",
@@ -34,7 +34,7 @@ try {
     const click = (name) =>
       page.getByRole("button", { name: named(name), exact: true }).click();
     if (width === 412 || width === 1024)
-      await dress(page, /^lofisons oscuro/, width === 412 ? "Orchid" : "Frosted");
+      await dress(page, /^lofisons oscuro/);
     await click("Sesión");
     await click("Café al sol");
     for (const [i, label] of pages.entries()) {

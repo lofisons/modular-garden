@@ -1,6 +1,7 @@
 // node lab/check.mjs · two DJs play a short set through the door, in a browser.
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
+import { stat } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { openDoor } from "./dist/door/door.js";
 import { call } from "./mg.mjs";
@@ -105,6 +106,20 @@ try {
   });
   assert.equal(same, false, "the picture does not move");
 
+  // Two records, a new kit and the crossfader, on their bar.
+  const spin = await say("plan", {
+    dj: "YORU",
+    actions: [
+      { op: "kit.set", name: "Asfalto" },
+      { op: "disc.load", side: "a", name: "Tostador" },
+      { op: "disc.load", side: "b", name: "Cafetera" },
+      { op: "disc.set", side: "b", tone: 40 },
+      { op: "disc.cross", to: 60, bars: 1 },
+    ],
+  });
+  g = await say("wait", { dj: "YORU", untilBar: spin.atBar + 1 });
+  assert.match(JSON.stringify(g.garden), /Tostador.*Cafetera/);
+
   // The person takes the garden back, plays, and lends it again.
   await p.keyboard.press("Escape");
   await say("plan", {
@@ -131,13 +146,22 @@ try {
     .locator("b", { hasText: "Antes de los agentes" })
     .waitFor({ state: "attached" });
 
+  // The laboratory films Greenhouse with its sound.
+  await p.getByRole("button", { name: "Invernadero" }).click();
+  await p.getByRole("button", { name: "● Grabar vídeo" }).click();
+  await p.waitForTimeout(2500);
+  const film = p.waitForEvent("download");
+  await p.getByRole("button", { name: "■ Guardar vídeo" }).click();
+  assert.ok((await stat(await (await film).path())).size > 25000);
+  await p.keyboard.press("Escape");
+
   // A second window never plays on top of the first.
   const other = await browser.newPage();
   await other.goto(door.page);
   await other.getByText("otra ventana").waitFor();
   await other.getByRole("button", { name: "Usar esta" }).click();
   await p.getByText("otra ventana").waitFor();
-  await p.getByRole("button", { name: "▶ Tocar", exact: true }).waitFor();
+  await p.getByRole("button", { name: "Tocar", exact: true }).waitFor();
   g = await say("get_garden");
   assert.equal(g.transport.playing, false);
 

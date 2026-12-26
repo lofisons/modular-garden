@@ -1,73 +1,73 @@
-/* The shelf is Kinu, as the instrument under it. What goes on air is Silk. */
-.desk {
+/* The strip of the agents, over the panels. Drawn in Silk like the rest. */
+.agents {
   display: grid;
   gap: 10px;
-  padding: 14px;
+  padding: 10px 20px;
+  border-bottom: 2px solid var(--edge);
+  background: var(--plate);
 }
-.desk .line {
+.agents-line {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
 }
-.deskLamp {
+.agents-lamp {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: var(--mute);
-  opacity: 0.5;
+  background: var(--hair);
 }
-.deskLamp[data-on] {
-  background: var(--peach);
-  opacity: 1;
-  box-shadow: 0 0 10px var(--peach);
+.agents-lamp[data-on] {
+  background: var(--tone);
 }
-.desk .who {
-  font-size: 17px;
-  font-weight: 600;
+.agents-who {
+  font-size: 16px;
+  font-weight: 620;
 }
-.desk .push {
+.agents-push {
   flex: 1;
 }
-.desk .line > span:not(.deskLamp),
-.deskLists {
-  color: var(--mute);
+.agents-line > span:not(.agents-lamp),
+.agents-lists {
+  color: var(--soft);
 }
-.desk code {
+.agents code {
   color: var(--ink);
-  font: 12px var(--font-mono, monospace);
+  font: 12px var(--mono);
   user-select: all;
 }
-.deskLists {
+.agents-lists {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 4px 24px;
+  font-size: 13px;
 }
-.deskLists ol {
+.agents-lists ol {
   margin: 0;
   padding: 0;
   list-style: none;
   min-width: 0;
 }
-.deskLists li {
+.agents-lists li {
   display: flex;
   gap: 10px;
 }
-.deskLists b {
+.agents-lists b {
   color: var(--ink);
-  font: 600 12px/1.6 var(--font-mono, monospace);
+  font: 600 12px/1.6 var(--mono);
 }
-.deskLists span {
+.agents-lists span {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.deskLists [data-failed] span {
+.agents-lists [data-failed] span {
   white-space: normal;
 }
 @media (max-width: 760px) {
-  .deskLists {
+  .agents-lists {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -97,6 +97,6 @@ dialog.onAir[open] {
   padding: 14px;
   background: #0e0e0e;
   color: #fff;
-  font: 600 16px var(--font-ui);
+  font: 600 16px var(--read);
   text-align: center;
 }

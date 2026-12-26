@@ -1,13 +1,9 @@
 import { webBook } from "./book.mjs";
-import { desktop, html, by, named } from "./face.mjs";
+import { html, named } from "./face.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-const lessons = desktop
-  ? JSON.parse(readFileSync("src/lessons.json", "utf8")).filter(
-      (l) => l.panel !== "Platos",
-    )
-  : webBook();
+const lessons = webBook();
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM,
   args: ["--no-sandbox"],
@@ -41,7 +37,7 @@ try {
       await strip.waitFor();
       assert.equal(
         await p
-          .locator(by(".pages-of", ".pages") + " [aria-pressed=true]")
+          .locator(".pages-of [aria-pressed=true]")
           .evaluate((e) => e.ariaLabel ?? e.textContent),
         lesson.panel,
       );

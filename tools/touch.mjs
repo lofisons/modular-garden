@@ -1,4 +1,4 @@
-import { show, html, by, desktop, named, chord, key } from "./face.mjs";
+import { show, html, named, chord, key } from "./face.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const browser = await chromium.launch({
@@ -24,7 +24,7 @@ try {
     page.getByRole("button", { name: named(name), exact: true }).first().tap();
   const read = () => page.locator(chord).first().textContent();
   // On a phone of the web it is under the dots.
-  if (!desktop) await click("Más controles");
+  await click("Más controles");
   await click("Enfocar");
   const sizes = [
     [390, 844],
@@ -49,7 +49,7 @@ try {
           .filter((b) => b.clientWidth > 0 && b.clientWidth < b.scrollWidth - 3)
           .map((b) => b.innerText),
       };
-    }, by(".live-keys", ".liveKeys"));
+    }, ".live-keys");
     console.log(width, metrics);
     assert.ok(metrics.right <= width);
     assert.ok(metrics.record <= height);
@@ -71,10 +71,10 @@ try {
     await session.send("Input.dispatchTouchEvent", { type, touchPoints });
     await page.waitForTimeout(80);
   };
-  const modifier = await finger(page.locator(by(".kind-of", ".modifiers button")).nth(2), 1),
+  const modifier = await finger(page.locator(".kind-of").nth(2), 1),
     c = await finger(page.locator(key(48)), 2),
     f = await finger(page.locator(key(53)), 2),
-    ninth = await finger(page.locator(by(".kind-of", ".modifiers button")).last(), 3);
+    ninth = await finger(page.locator(".kind-of").last(), 3);
   await touch("touchStart", modifier);
   await touch("touchStart", modifier, c);
   assert.equal(await read(), "C");

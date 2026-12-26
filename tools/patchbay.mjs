@@ -1,14 +1,6 @@
 // The patch bay in both faces. HTML=<file> compares another build and
 // SHOTS=<dir> keeps the screenshots.
-import {
-  by,
-  desktop as kinu,
-  html as built,
-  jack as socket,
-  patch,
-  show,
-  unplug,
-} from "./face.mjs";
+import { html as built, jack as socket, patch, show, unplug } from "./face.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
@@ -41,7 +33,7 @@ async function open(options) {
   await patch(page, "Jardín de lluvia");
   // On a phone they leave the panel its room.
   const dots = page.getByRole("button", { name: "Más controles" });
-  if (!kinu && (await dots.isVisible())) await dots.click();
+  if (await dots.isVisible()) await dots.click();
   await page
     .getByRole("button", { name: /Panel de sonido/ })
     .first()
@@ -53,37 +45,18 @@ async function open(options) {
     page
       .locator("[data-jack]")
       .evaluateAll((all) => all.map((n) => n.getAttribute("aria-label")));
-  // Kinu paints every lead on one canvas, Silk draws one group for each.
-  // In both, a lead has two plugs.
+  // There is one group for each lead, and it has two plugs. One in the hand is
+  // a cable more, and one let go falls out of sight.
   const leads = async (held = 0) => {
     const routed = (await labels()).slice(0, 4).filter((s) => !/libre/.test(s));
-    if (!kinu) {
-      // One in the hand is a cable more, and one let go falls out of sight.
-      const cables = routed.length + held;
-      await page.waitForFunction(
-        (n) =>
-          document.querySelectorAll(".cords .wire").length === n &&
-          document.querySelectorAll(".cords .plug").length === n * 2,
-        cables,
-      );
-      const targets = routed.map((s) => s.split("con cable a").pop());
-      assert.equal(new Set(targets).size, routed.length);
-      return;
-    }
-    const painted = await page.locator(".jacks canvas").evaluate((c) =>
-          c
-            .getContext("2d")
-            .getImageData(0, 0, c.width, c.height)
-            .data.some((v) => v),
-        );
-    assert.equal(painted, routed.length > 0);
-    const ends = await page
-      .locator('.kh-socket[data-connected="true"]')
-      .count();
-    const targets = new Set(
-      routed.map((s) => s.split(/conectado a|·|→/).pop()),
+    await page.waitForFunction(
+      (n) =>
+        document.querySelectorAll(".cords .wire").length === n &&
+        document.querySelectorAll(".cords .plug").length === n * 2,
+      routed.length + held,
     );
-    assert.equal(ends, routed.length + targets.size);
+    const targets = routed.map((s) => s.split("con cable a").pop());
+    assert.equal(new Set(targets).size, routed.length);
   };
   const shot = (name) =>
     page.locator(".bay").screenshot({ path: `${shots}/${name}.png` });
@@ -91,10 +64,10 @@ async function open(options) {
 }
 const centre = async (jack) => {
   const b = await jack.boundingBox();
-  return [b.x + b.width / 2, b.y + by(b.height - 22, 45)];
+  return [b.x + b.width / 2, b.y + b.height - 22];
 };
 
-const taken = by(".bay[data-carrying]", '.jacks [aria-pressed="true"]');
+const taken = ".bay[data-carrying]";
 async function desktop() {
   const t = await open({
     viewport: { width: 1320, height: 960 },
@@ -106,9 +79,8 @@ async function desktop() {
   await leads();
   await shot("reposo");
 
-  // Pick one end, then the other. Occupied jacks trade leads. Kinu begins at
-  // either. In Silk an occupied destination gives its cable to the hand.
-  const [one, other] = by([0, 6], [6, 0]);
+  // Pick one end, then the other. An occupied destination gives its cable to the hand.
+  const [one, other] = [0, 6];
   await jack(one).click();
   assert.equal(await page.locator(taken).count(), 1);
   await shot("eleccion");
@@ -126,7 +98,7 @@ async function desktop() {
   // Keyboard only.
   await jack(0).focus();
   await page.keyboard.press("Enter");
-  assert.match(await page.locator(by(".bay-word", ".bay [aria-live]")).innerText(), /elige/i);
+  assert.match(await page.locator(".bay-word").innerText(), /elige/i);
   await jack(5).focus();
   await shot("foco");
   await page.keyboard.press("Space");
@@ -163,44 +135,10 @@ async function desktop() {
   await undo.click();
   assert.deepEqual(await labels(), start);
 
-  if (kinu) {
-    // The painted lead reaches the centre of both sockets.
-    const ends = await page.evaluate(() => {
-      const c = document.querySelector(".jacks canvas");
-      const r = c.getBoundingClientRect();
-      const g = c.getContext("2d");
-      return [...document.querySelectorAll(".jacks .kh-socket")]
-        .filter((n) => n.dataset.connected === "true")
-        .map((n) => {
-          const b = n.getBoundingClientRect();
-          const k = c.width / r.width;
-          return g.getImageData(
-            (b.x + b.width / 2 - r.x) * k,
-            (b.y + b.height / 2 - r.y) * k + 2,
-            1,
-            1,
-          ).data[3];
-        });
-    });
-    assert(ends.length >= 2);
-    assert(
-      ends.every((a) => a > 0),
-      "lead misses a socket: " + ends,
-    );
-    // Kinu's art is inside the document.
-    assert.match(
-      await page
-        .locator(".jacks .kh-socket")
-        .first()
-        .evaluate((n) => getComputedStyle(n).backgroundImage),
-      /^url\("data:image\/webp/,
-    );
-  }
-
   // Replug in the middle of the performance.
   await page.getByRole("button", { name: /Tocar$/ }).first().click();
   await page.waitForTimeout(700);
-  const flower = page.locator(by(".monitor-of canvas", ".display canvas"));
+  const flower = page.locator(".monitor-of canvas");
   const picture = () =>
     flower.evaluate((c) => {
       const d = c.getContext("2d").getImageData(0, 0, 900, 540).data;
@@ -240,8 +178,8 @@ async function desktop() {
   console.log("frames", JSON.stringify(await frames));
   assert(seen.size > 4, "the flower stopped");
   assert.match(
-    await page.locator(by('[data-part="visor"]', ".display")).innerText(),
-    by(/PLAY/i, /Sonando/),
+    await page.locator('[data-part="visor"]').innerText(),
+    /PLAY/i,
   );
   await page.getByRole("button", { name: /Detener$/ }).first().click();
   assert.deepEqual(t.errors, []);

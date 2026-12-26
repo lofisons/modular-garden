@@ -50,7 +50,7 @@ export function Carols({
       <b>{tr("Navidad")}</b>
       <Button onClick={festive}>{tr("❄ Modo Navidad")}</Button>
       <select
-        className="ka-select"
+        className="select-of"
         aria-label={tr("Villancicos")}
         value=""
         onChange={(e) => {

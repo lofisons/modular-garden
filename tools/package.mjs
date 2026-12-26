@@ -95,7 +95,7 @@ function allow(path) {
       const next = path + "/" + child;
       if (
         lstatSync(next).isDirectory() ||
-        /\.(?:ts|tsx|css|json|js|mjs|svg|woff2|png|md|txt|sh|webmanifest|tgz|webp)$/.test(
+        /\.(?:ts|tsx|css|json|js|mjs|svg|woff2|png|md|txt|sh|webmanifest|webp|bin)$/.test(
           next,
         )
       )
@@ -118,7 +118,6 @@ for (const f of [
   ".gitignore",
   "LICENSE",
   "index.html",
-  "desktop.html",
   "package.json",
   "pnpm-lock.yaml",
   "vite.config.ts",
@@ -127,8 +126,7 @@ for (const f of [
   "src",
   "tests",
   "tools",
-  "vendor",
-  "docs/kinu.md",
+  "docs/silk.md",
 ])
   allow(f);
 zip(src, name + "-source.zip");

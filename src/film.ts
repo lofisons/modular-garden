@@ -2,7 +2,7 @@ import { finishWebM } from "./webm";
 import { download } from "./files";
 import type { Player } from "./player";
 
-/* Films Greenhouse with the sound of the master. Only the desktop face offers
+/* Films Greenhouse with the sound of the master. Only the laboratory offers
    it, through "movies" in #face, so its texts are in Spanish. */
 
 const movieTypes = [

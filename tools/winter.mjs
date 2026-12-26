@@ -1,4 +1,4 @@
-import { by, chosen, html, named, patch, pick } from "./face.mjs";
+import { chosen, html, named, patch, pick } from "./face.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 // Christmas: the link, the snow in every format, a round of carols, the looks.
@@ -43,7 +43,7 @@ try {
   await frame("16:9");
   await click("Paletas");
   await root
-    .getByRole(by("radio", "button"), { name: /^Nochebuena/ })
+    .getByRole("radio", { name: /^Nochebuena/ })
     .click();
   await p.waitForTimeout(350);
   await p.screenshot({ path: "dist/winter-night.png" });

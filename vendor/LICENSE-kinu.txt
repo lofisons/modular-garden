@@ -1,3 +1,0 @@
-Kinu 0.3.1, the lofisons design system. https://github.com/lofisons/ui
-Included by its owner as part of Modular Garden.
-The package is marked UNLICENSED. It has no open source license of its own.

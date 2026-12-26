@@ -79,7 +79,7 @@ export function Manual({
       <div className="guideTop">
         <h2>{tr("Manual")}</h2>
         <select
-          className="ka-select"
+          className="select-of"
           aria-label={tr("Tema del manual")}
           value={index}
           onChange={(e) => choose(+e.target.value)}

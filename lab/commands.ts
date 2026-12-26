@@ -780,7 +780,7 @@ export const orders: Record<string, Order> = {
     touches: () => [],
     run: (p, a) => {
       const i = sideOf(a),
-        es = { level: "nivel", tone: "tono", echo: "eco" },
+        es = { level: "nivel", tone: "filtro", echo: "eco" },
         glides = (["level", "tone", "echo"] as const).flatMap((k) =>
           a[k] === undefined
             ? []

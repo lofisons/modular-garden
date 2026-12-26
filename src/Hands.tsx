@@ -260,7 +260,7 @@ export function Hands(props: PanelProps & { locked: boolean }) {
             <label>
               {tr("Destino")}
               <select
-                className="ka-select"
+                className="select-of"
                 value={target}
                 onChange={(e) => {
                   pick(e.target.value as Target);

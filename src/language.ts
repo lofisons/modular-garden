@@ -33,8 +33,8 @@ export function speak(next: Language, keep = true) {
     /* A portable HTML can have no storage. */
   }
 }
-/** ?lang=en in the link, then the last choice, then the browser. Only the web
-    brings a dictionary, so the desktop edition stays in Spanish. */
+/** ?lang=en in the link, then the last choice, then the browser. The
+    laboratory brings no dictionary, so it stays in Spanish. */
 export function greet(dictionary: Record<string, string>) {
   words = dictionary;
   const known = (s: string | null | undefined): s is Language =>

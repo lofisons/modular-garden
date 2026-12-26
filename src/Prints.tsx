@@ -12,9 +12,8 @@ import {
 import { inksOf, type Inks } from "./components/silk/film/pen";
 
 /* Invernadero is what an audience sees: films, stills, and a performance that
-   nobody is holding. It is always printed by Silk, in any of its palettes. On
-   the web a film starts in the colours of the instrument. A finish of Kinu
-   never reaches it. */
+   nobody is holding. It is always printed by Silk, in any of its palettes. It
+   starts in the colours of the instrument. */
 
 export type Print = {
   inks: Inks;

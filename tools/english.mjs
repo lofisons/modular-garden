@@ -133,7 +133,7 @@ async function visit(width, height) {
   while (await button("Previous topic").isEnabled())
     await click("Previous topic");
   const topics = await p.getByLabel("Guide topic").locator("option").count();
-  assert.equal(topics, 14);
+  assert.equal(topics, 15);
   for (let i = 1; i <= topics; i++) {
     await read("Guide " + i);
     if (i < topics) await click("Next topic");

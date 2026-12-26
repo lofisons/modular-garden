@@ -1,4 +1,4 @@
-import { html, by, named, key, pick, tempo, wav } from "./face.mjs";
+import { html, named, key, pick, tempo, wav } from "./face.mjs";
 import { chromium } from "playwright";
 import { readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -125,13 +125,13 @@ try {
   await click("■ Detener");
   await click("Ritmo");
   await page
-    .locator(by('[data-page="rhythm"] input[type=file]', ".rhythm input[type=file]"))
+    .locator('[data-page="rhythm"] input[type=file]')
     .setInputFiles("dist/harvest.wav");
   await page.getByLabel("Recortar muestra", { exact: true }).first().waitFor();
   await page
-    .locator(by(".lanes .lane", ".beatGrid .kps-steps"))
+    .locator(".lanes .lane")
     .last()
-    .locator(by(".step", ".kps-step"))
+    .locator(".step")
     .first()
     .click();
   await pick(page, "Condición del golpe", "4", "4 comp.");

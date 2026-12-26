@@ -1010,7 +1010,7 @@ fn run(from: &Patch, a: &Action, bar: i64) -> Read<Step> {
             let mut said = vec![];
             for (dial, key, name) in [
                 (Dial::DiscLevel(i), "level", "nivel"),
-                (Dial::DiscTone(i), "tone", "tono"),
+                (Dial::DiscTone(i), "tone", "filtro"),
                 (Dial::DiscEcho(i), "echo", "eco"),
             ] {
                 if let Some(to) = a.some(key) {

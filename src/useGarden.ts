@@ -18,8 +18,8 @@ import { Player } from "./player";
 import { carolBook, carols, round } from "./carols";
 import { dress } from "./Prints";
 
-/* The session behind both faces: the web in Silk (web/) and the desktop
-   in Kinu (desktop/). Each face only draws it. */
+/* The session behind the instrument. web/ only draws it, and the laboratory
+   lends it to the agents. */
 
 export const views = [
   "Bloom en vivo",
