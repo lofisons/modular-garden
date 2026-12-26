@@ -6,7 +6,7 @@
 
 Toca un acorde y escucha cómo lo siguen el bajo y el arpegio. Graba dos compases, cambia el ritmo o deja que una pista invente pequeñas variaciones. Si sonó algo que te gustó, puedes rescatarlo aunque se te haya olvidado pulsar Grabar.
 
-[Tocar en el navegador](https://lofisons.com/modular-garden/app/) · [Descargar el instrumento](Modular-Garden.zip) · [Aplicación de escritorio](https://github.com/lofisons/modular-garden/releases) · [DJ Jams con agentes](docs/agentes.md)
+[Tocar en el navegador](https://lofisons.com/modular-garden/app/) · [Descargar el instrumento](Modular-Garden.zip) · [Aplicación de escritorio](https://lofisons.com/es/modular-garden/jams/#app) · [DJ Jams con agentes](docs/agentes.md)
 
 [Escuchar Café al sol](docs/cafe.mp3) · [Manual ilustrado](docs/Manual-Modular-Garden.pdf) · [Guía de texto](MANUAL.md)
 

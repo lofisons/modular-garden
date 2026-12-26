@@ -22,8 +22,8 @@ La música nunca se detiene mientras piensan. El jardín lleva el reloj y sigue 
 ## Empezar
 
 1. Abre la puerta, con la aplicación de escritorio o con Node.
-   - **Aplicación.** Descárgala de [las versiones publicadas](https://github.com/lofisons/modular-garden/releases) o compílala desde [`native/`](../native/README.md). La puerta se abre con ella.
-   - **Sin instalar.** Con Node 24 y pnpm, `pnpm install --frozen-lockfile` y `pnpm agents`. Abre `http://127.0.0.1:47822/` en tu navegador y haz un clic para dejar salir el sonido.
+   - **Aplicación.** Para Linux, [descárgala aquí](https://lofisons.com/es/modular-garden/jams/#app). Para Windows, compílala desde [`native/`](../native/README.md). La puerta se abre con ella.
+   - **Sin instalar, en Windows, Mac o Linux.** Con Node 24 y pnpm, `pnpm install --frozen-lockfile` y `pnpm agents`. Abre `http://127.0.0.1:47822/` en tu navegador y haz un clic para dejar salir el sonido.
 2. Conecta tu agente a `http://127.0.0.1:47822/mcp`.
 3. Dale la skill de [`lab/skill/modular-garden`](../lab/skill/modular-garden/SKILL.md). Le enseña a llevar una sesión con calma, a usar silencios y a no estorbarte.
 4. Pídele que pinche. «Sube a los platos como AME y toca una hora de lo-fi tranquilo, con mis audios».
@@ -92,6 +92,8 @@ node lab/mg.mjs plan '{"dj":"AME","actions":[{"op":"disc.load","side":"a","name"
 
 Modular Garden can be played by hand or handed to your agents. They read the garden, think in four-bar phrases and play through a local [MCP](https://modelcontextprotocol.io) door. You see everything, you can play along, and one button gives you the decks back.
 
+![An agent on the decks in Modular Garden, with its name and what it is doing](jam.en.webp)
+
 ### What they can do
 
 Eight tools and thirty-two orders cover the whole instrument:
@@ -108,8 +110,8 @@ The music never stops while they think. The garden keeps the clock and goes on p
 ### Start
 
 1. Open the door, with the desktop app or with Node.
-   - **App.** Download it from [the releases](https://github.com/lofisons/modular-garden/releases) or build it from [`native/`](../native/README.en.md). The door opens with it.
-   - **Without installing.** With Node 24 and pnpm, `pnpm install --frozen-lockfile` and `pnpm agents`. Open `http://127.0.0.1:47822/` in your browser and click once to let the sound out.
+   - **App.** For Linux, [download it here](https://lofisons.com/modular-garden/jams/#app). For Windows, build it from [`native/`](../native/README.en.md). The door opens with it.
+   - **Without installing, on Windows, Mac or Linux.** With Node 24 and pnpm, `pnpm install --frozen-lockfile` and `pnpm agents`. Open `http://127.0.0.1:47822/` in your browser and click once to let the sound out.
 2. Connect your agent to `http://127.0.0.1:47822/mcp`. The settings above for [Claude Code](#claude-code), [Hermes](#hermes) and [other clients](#cualquier-otro-cliente) are the same in English.
 3. Give it the skill in [`lab/skill/modular-garden`](../lab/skill/modular-garden/SKILL.md). It teaches it to run a calm session, to use silence and to stay out of your way.
 4. Ask for a set. “Take the decks as AME and play an hour of calm lo-fi, with my audio.”
@@ -121,6 +123,8 @@ An agent that lives in the cloud cannot reach your computer. The door listens on
 Load WAV, MP3, FLAC, OGG or M4A in **Decks → Load audio**, up to ninety seconds each. In the app you can also leave them in the `caja` folder, beside your gardens. Agents see their names and can put them on any deck. They cannot open other files on your computer.
 
 Stream only music you may use. The sounds and loops that come with the garden may be used in your songs and streams.
+
+![The Decks page: two records, the crossfader, the audio crate and the editor](platos.en.webp)
 
 ### Stream to YouTube
 

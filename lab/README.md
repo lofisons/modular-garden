@@ -29,7 +29,7 @@ node lab/mg.mjs plan '{"dj":"AME","actions":[{"op":"filter.set","cutoff":600,"ba
 
 ## La aplicación para Windows y Linux
 
-Es nativa, en Rust y [Rune](https://github.com/anomalyco/rune), y vive en [`native/`](../native/README.md). Se descarga de [las versiones publicadas](https://github.com/lofisons/modular-garden/releases). Tiene el mismo jardín, la misma puerta y la misma vista al aire. No necesita Node ni navegador. La puerta usa el mismo 47822, así que solo una de las dos puede estar abierta.
+Es nativa, en Rust y [Rune](https://github.com/anomalyco/rune), y vive en [`native/`](../native/README.md). La edición para Linux [se descarga aquí](https://lofisons.com/es/modular-garden/jams/#app). La de Windows se compila. Tiene el mismo jardín, la misma puerta y la misma vista al aire. No necesita Node ni navegador. La puerta usa el mismo 47822, así que solo una de las dos puede estar abierta.
 
 ## Hermes
 

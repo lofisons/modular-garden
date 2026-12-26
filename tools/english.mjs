@@ -142,8 +142,8 @@ async function visit(width, height) {
   await click("Go to Live Bloom");
   await read("Exercise");
   await click("Close exercise");
-  await click("Colours");
-  await read("Colours");
+  await click("Colors");
+  await read("Colors");
   await click("Done");
   await p.getByRole("dialog").waitFor({ state: "detached" });
   await click("Greenhouse");

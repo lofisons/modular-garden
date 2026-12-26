@@ -6,7 +6,7 @@
 
 Play a chord and hear the bass and the arpeggio follow it. Record two bars, change the rhythm or let a track invent small variations. If you liked something you heard, you can rescue it even if you forgot to press Record.
 
-[Play in the browser](https://lofisons.com/modular-garden/app/?lang=en) · [Download the instrument](Modular-Garden.zip) · [Desktop app](https://github.com/lofisons/modular-garden/releases) · [DJ Jams with agents](docs/agentes.md#in-english)
+[Play in the browser](https://lofisons.com/modular-garden/app/?lang=en) · [Download the instrument](Modular-Garden.zip) · [Desktop app](https://lofisons.com/modular-garden/jams/#app) · [DJ Jams with agents](docs/agentes.md#in-english)
 
 [Listen to Café al sol](docs/cafe.mp3) · [Illustrated guide](docs/Modular-Garden-Guide.pdf) · [Text guide](MANUAL.en.md)
 
@@ -16,7 +16,7 @@ Play a chord and hear the bass and the arpeggio follow it. Record two bars, chan
 
 Put on two records, load your own audio and let your agents DJ for you. The desktop app opens a local MCP door through which they can do everything you do: put records on, move the crossfader, slice a loop into pads, write beats and hand each other the decks. When nobody is playing by hand, **On air** leaves an illustration ready to stream.
 
-![An agent on the decks, ready to stream](docs/jam.webp)
+![An agent on the decks, ready to stream](docs/jam.en.webp)
 
 [How to connect your agents](docs/agentes.md#in-english)
 

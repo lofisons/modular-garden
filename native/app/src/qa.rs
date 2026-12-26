@@ -735,7 +735,14 @@ fn agents_play_your_audio() {
         {"op": "disc.slice", "side": "b"}
     ]}))
     .unwrap();
-    h.spin(5200);
+    // The plan waits for its bar, and a busy machine gets there later.
+    let sliced = |h: &Hand| h.rt.state.g.turning[1].is_some() && h.rt.state.p().kit.as_ref().is_some_and(|k| k.rows.iter().any(|r| r.clip.is_some()));
+    for _ in 0..80 {
+        if sliced(&h) {
+            break;
+        }
+        h.spin(250)
+    }
     let p = h.rt.state.p();
     let side = p.decks.as_ref().unwrap().sides[1].clone();
     assert_eq!(side.clip.unwrap().name, "Mi toque 120bpm");

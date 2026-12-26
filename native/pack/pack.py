@@ -127,8 +127,8 @@ def linux(exe: Path, out: Path) -> list[Path]:
         return info
 
     # Any distribution: unpack, and install.sh puts it in the home folder.
-    tar = out / f"Modular-Garden-{VERSION}-linux-x64.tar.gz"
-    with tarfile.open(tar, "w:gz") as t:
+    tar = out / f"Modular-Garden-{VERSION}-linux-x64.tar.xz"
+    with tarfile.open(tar, "w:xz") as t:
         t.add(app, "modular-garden", filter=owned)
         t.add(HERE / "install.sh", "modular-garden/install.sh", filter=owned)
     icons = root / "usr/share/icons/hicolor/512x512/apps"

@@ -258,7 +258,7 @@ mod tests {
             ("SESIÓN", "SESSION"),
             ("▶ Tocar", "▶ Play"),
             ("Vídeo guardado en /a/b · 3 MB", "Video saved in /a/b · 3 MB"),
-            ("batería entra en 4 compases", "drums comes in over 4 bars"),
+            ("batería entra en 4 compases", "bring in drums over 4 bars"),
             ("batería Polvo", "drums Dust"),
             ("no se hizo · plato A gira", "not done · deck A spins"),
             ("«Sesión» se acerca", "“Sesión” draws near"),

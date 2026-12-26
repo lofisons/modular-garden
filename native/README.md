@@ -14,7 +14,17 @@ La aplicación para Windows y Linux, en Rust y [Rune](https://github.com/anomaly
 
 `core`, `engine` y `agents` son MIT. `app` es GPL-3.0.
 
-## Abrir
+## Instalar en Linux
+
+Descarga [el paquete](https://lofisons.com/es/modular-garden/jams/#app). En Debian, Ubuntu o Mint usa el `.deb`. En otra distribución, el `.tar.xz` se instala solo para tu usuario.
+
+```sh
+sudo apt install ./Modular-Garden-0.11.0-amd64.deb
+# o
+tar xf Modular-Garden-0.11.0-linux-x64.tar.xz && ./modular-garden/install.sh
+```
+
+## Desde el código
 
 ```sh
 cd native

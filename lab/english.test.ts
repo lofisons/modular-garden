@@ -10,7 +10,7 @@ beforeAll(async () => {
 afterAll(() => vi.unstubAllGlobals());
 test("the log speaks English, and leaves names alone", () => {
   for (const [es, en] of [
-    ["batería entra en 4 compases", "drums comes in over 4 bars"],
+    ["batería entra en 4 compases", "bring in drums over 4 bars"],
     [
       "filtro cierra a 900 Hz en 1 compás",
       "filter closes to 900 Hz over 1 bar",
