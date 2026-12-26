@@ -115,6 +115,13 @@ try {
   await click("Seguir a lofisons");
   await click("Listo");
   assert.equal(await paper(), evening);
+  // What is chosen in another page of the site, in Silk, comes before the old scheme.
+  await p.evaluate(() => {
+    const newValue = JSON.stringify({ palette: "ume", accent: "menta" });
+    localStorage.setItem("lofisons-silk", newValue);
+    dispatchEvent(new StorageEvent("storage", { key: "lofisons-silk", newValue }));
+  });
+  await p.locator("html[data-palette=ume]").waitFor();
   assert.deepEqual(issues, []);
   console.log(
     "Site theme, system mode, recording palette, custom paper and independent override",

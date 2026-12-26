@@ -26,7 +26,13 @@ import { worldKey } from "../Prints";
    and the accent over it. They are kept with their paints, so that the first
    script of index.html dresses the page before any module loads. */
 
-const site = "lofisons-scheme";
+/** What the site of lofisons keeps: its choice in Silk, or the scheme of before. */
+const sites = ["lofisons-silk", "lofisons-scheme"];
+function ofSite(dark: boolean): Colours {
+  const kept = stored(sites[0]) as { palette?: string; tint?: unknown } | null;
+  if (kept?.palette) return readColours({ ...kept, custom: kept.tint });
+  return fromScheme(stored(sites[1]), dark) ?? plain;
+}
 const BANDS = Math.max(...PALETTES.map((p) => p.bands.length));
 
 /** The tokens of Silk, by their names on the page. */
@@ -59,7 +65,7 @@ function readKept(dark: boolean): Kept {
     return { colours: readColours(kept), mine: true };
   const before = fromScheme(stored("mg-ink"), dark);
   if (before) return { colours: before, mine: true };
-  return { colours: fromScheme(stored(site), dark) ?? plain, mine: false };
+  return { colours: ofSite(dark), mine: false };
 }
 export function useInk() {
   const [media] = useState(() => matchMedia("(prefers-color-scheme: dark)"));
@@ -70,7 +76,7 @@ export function useInk() {
     // The site's setting is followed until the instrument has its own.
     const again = () => set(readKept(media.matches));
     const storage = (e: StorageEvent) => {
-      if (!e.key || e.key === site || e.key === worldKey) again();
+      if (!e.key || sites.includes(e.key) || e.key === worldKey) again();
     };
     media.addEventListener("change", again);
     window.addEventListener("storage", storage);
@@ -101,10 +107,7 @@ export function useInk() {
     follow() {
       keep("mg-ink", undefined);
       keep(worldKey, undefined);
-      set({
-        colours: fromScheme(stored(site), media.matches) ?? plain,
-        mine: false,
-      });
+      set({ colours: ofSite(media.matches), mine: false });
     },
   };
 }
