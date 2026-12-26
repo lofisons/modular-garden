@@ -1,3 +1,4 @@
+import { zonesOf } from "./bank";
 export const sounds = [
   "VCO",
   "Junco",
@@ -9,6 +10,35 @@ export const sounds = [
   "Cajita",
   "Lana",
   "Fuelle",
+  "Hondo",
+  "Riel",
+  "Latido",
+  "Turbina",
+  "Farol",
+  "Muro",
+  "Filamento",
+  "Acero",
+  "Ocaso",
+  "Casete",
+  "Velo",
+  "Herrumbre",
+  "Gamuza",
+  "Alba",
+  "Brasa",
+  "Carrete",
+  "Vibra",
+  "Panal",
+  "Alambre",
+  "Resina",
+  "Capilla",
+  "Fosa",
+  "Neblina",
+  "Escarcha",
+  "Astro",
+  "Trole",
+  "Linterna",
+  "Espina",
+  "Rizoma",
 ] as const;
 export type Timbre = (typeof sounds)[number];
 export const original: Timbre[] = ["VCO", "VCO", "VCO", "VCO", "VCO"];
@@ -24,6 +54,35 @@ export const descriptions = [
   "Caja de música. Una lámina pequeña que brilla al golpe y se queda sonando.",
   "Cuerdas suaves. Dos arcos que se separan y se juntan despacio.",
   "Armonio de fuelle, con una segunda lámina una octava arriba.",
+  "Bajo profundo y redondo. Casi todo es fundamental.",
+  "Bajo metálico que muerde al principio y se queda firme.",
+  "Sintetizador pulsante, claro y con filo.",
+  "Bajo ancho y rugoso, para dejarlo sostenido.",
+  "Sintetizador nocturno, brillante y con aire.",
+  "Pared de sierras. Llena todo el espacio.",
+  "Voz eléctrica delgada que se enciende poco a poco.",
+  "Golpe brillante de metal pulido.",
+  "Colchón cálido que se abre despacio.",
+  "Teclas con el vaivén y el polvo de una cinta vieja.",
+  "Colchón muy suave, casi sin ataque.",
+  "Teclas gastadas, con grano y poco brillo.",
+  "Piano apagado y cercano, de martillo blando.",
+  "Colchón luminoso, abierto en los agudos.",
+  "Piano eléctrico tibio, que se apaga lento.",
+  "Cuerdas de cinta, con una afinación que respira.",
+  "Láminas de vibráfono con un trémolo leve.",
+  "Pluck dulce y corto, con un eco de madera.",
+  "Cuerda fina pulsada, brillante al inicio.",
+  "Pad espeso, de color ámbar.",
+  "Órgano de una sala pequeña.",
+  "Fondo oscuro y ancho, para notas largas.",
+  "Aire con tono. Más textura que nota.",
+  "Pad frío, con cristales en los agudos.",
+  "Campanas lejanas que se quedan flotando.",
+  "Acorde eléctrico de ciudad, con vibración lenta.",
+  "Tono claro que gira alrededor de la nota.",
+  "Bajo corto y seco, con punta.",
+  "Bajo grave que se extiende por debajo de todo.",
 ];
 /** Struck or blown: they speak sooner than a tape or a pad. */
 export const quick: Partial<Record<Timbre, number>> = {
@@ -33,6 +92,11 @@ export const quick: Partial<Record<Timbre, number>> = {
   Fieltro: 0.32,
   Cajita: 0.16,
 };
+/** A recorded sound that dies by itself was struck. */
+export const haste = (t: Timbre) =>
+  quick[t] ?? (zonesOf(t)?.every((z) => !z.loop) ? 0.16 : 0.95);
+/** The first ones are made while they sound. The rest are recorded. */
+export const recordedFrom = sounds.indexOf("Hondo");
 
 export function voicesFor(c: BaseAudioContext) {
   const cache = new Map<Timbre, PeriodicWave>();

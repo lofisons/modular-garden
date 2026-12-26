@@ -16,6 +16,7 @@ export default defineConfig(({ mode }) => ({
   plugins: [react()],
   resolve: { alias: { "#face": face(mode) } },
   base: "./",
+  assetsInclude: ["**/*.bin"],
   build: {
     // Silk names a colour for a light and a dark palette with light-dark().
     ...(mode !== "desktop" && {
@@ -42,6 +43,6 @@ export default defineConfig(({ mode }) => ({
       },
     },
     // The hosted site allows self-hosted fonts. The portable file has no network.
-    assetsInlineLimit: mode === "web" ? 0 : 2000000,
+    assetsInlineLimit: mode === "web" ? 0 : 8000000,
   },
 }));

@@ -1,5 +1,6 @@
 import { tr } from "./language";
 import {
+  carriesAudio,
   decode,
   encode,
   initial,
@@ -139,8 +140,8 @@ export async function readBook(file: File) {
 }
 export async function shareURL(book: Book) {
   if (
-    book.patch.kit?.rows.some((r) => r.clip) ||
-    book.scenes.some((s) => s.patch.kit?.rows.some((r) => r.clip))
+    carriesAudio(book.patch) ||
+    book.scenes.some((s) => carriesAudio(s.patch))
   )
     throw Error(
       tr("Hay muestras locales. Exporta un .garden si tienes permiso para compartirlas."),

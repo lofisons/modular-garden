@@ -92,7 +92,7 @@ export function useGarden() {
   const p = scene >= 0 ? (book.scenes[scene]?.patch ?? book.patch) : book.patch;
   const patchPreset = useMemo(
     () =>
-      p.kit || p.garden || p.print
+      p.kit || p.garden || p.print || p.decks
         ? undefined
         : presets.find(
             (x) =>

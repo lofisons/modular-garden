@@ -2,6 +2,7 @@ import type { Motion } from "./motion";
 import { house, type Timbre } from "./instruments";
 import { gainFor, type Garden } from "./roots";
 import type { Kit } from "./rhythm";
+import type { Decks } from "./decks";
 export const waves = ["sine", "triangle", "sawtooth", "square"] as const;
 export const notes = [
   "C",
@@ -70,6 +71,7 @@ export type Patch = typeof defaults & {
   growth?: Growth;
   links?: Link[];
   kit?: Kit;
+  decks?: Decks;
   // Notes printed from a take. Time is measured in sixteenths.
   print?: { bars: number; events: Printed[] };
 };

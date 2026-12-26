@@ -11,6 +11,7 @@ import {
   type Kit,
   type Strike,
 } from "./rhythm";
+import { maxDisc, type Decks, type Disc } from "./decks";
 import { modesFor } from "./harmony";
 import { MAX_BARS, MAX_EVENTS } from "./take";
 
@@ -231,6 +232,56 @@ function readClip(x: unknown, bank: Dict): Clip {
     to: num(c.to, from + 0.001, length / sampleRate),
   };
 }
+function readDisc(x: unknown, bank: Dict): Disc {
+  const d = object(x),
+    hash = word(d.hash, 8),
+    rate = int(d.rate, 8000, 48000),
+    n = int(d.n, 1, maxDisc * rate),
+    size = 2 * ((n + 1) >> 1),
+    pcm = word(bank[hash] ?? d.pcm, Math.ceil(size / 3) * 4);
+  if (
+    pcm.length !== Math.ceil(size / 3) * 4 ||
+    !/^[A-Za-z0-9+/]+={0,2}$/.test(pcm) ||
+    pcm.length - pcm.replace(/=+$/, "").length !== (3 - (size % 3)) % 3 ||
+    digest(pcm) !== hash
+  )
+    invalid("disco dañado");
+  const end = n / rate,
+    from = num(d.from, 0, end);
+  return {
+    name: word(d.name),
+    hash,
+    pcm,
+    rate,
+    n,
+    from,
+    to: num(d.to, from + 0.02, end),
+    beats: int(d.beats, 1, 512),
+  };
+}
+function readDecks(x: unknown, bank: Dict): Decks {
+  const d = object(x);
+  return {
+    cross: num(d.cross, -100, 100),
+    sides: list(
+      d.sides,
+      (x) => {
+        const s = object(x);
+        return {
+          clip: s.clip ? readDisc(s.clip, bank) : undefined,
+          on: flag(s.on),
+          level: percent(s.level),
+          sync: flag(s.sync),
+          speed: num(s.speed, 25, 200),
+          tone: num(s.tone, -100, 100),
+          echo: percent(s.echo),
+        };
+      },
+      2,
+      2,
+    ),
+  };
+}
 function readKit(x: unknown, bank: Dict): Kit {
   const k = object(x);
   return {
@@ -289,6 +340,7 @@ export function readPatch(x: unknown, bank: Dict = {}): Patch {
     patch.timbres = list(p.timbres, (n) => choice(n, sounds), 5, 5);
   if (p.garden) patch.garden = readGarden(p.garden);
   if (p.kit) patch.kit = readKit(p.kit, bank);
+  if (p.decks) patch.decks = readDecks(p.decks, bank);
   if (p.growth) {
     const g = object(p.growth);
     patch.growth = {
@@ -416,10 +468,16 @@ export function decode(text: string): Book {
     ),
   };
 }
+/** Audio of the player, or a kit: too much for a link. */
+export const carriesAudio = (p: Patch) =>
+  !!p.kit?.rows.some((r) => r.clip) || !!p.decks?.sides.some((s) => s.clip);
+export const turntables = 5;
+/** One track alone. The one after the last is the turntables. */
 export function renderable(p: Patch, id: number) {
   const g = p.garden ?? empty();
   return {
     ...p,
+    decks: id === turntables ? p.decks : undefined,
     garden: {
       ...g,
       tracks: g.tracks.map((t, index) => ({

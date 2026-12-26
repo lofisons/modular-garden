@@ -1,6 +1,12 @@
 import { tr } from "./language";
 import { rack, waveMix } from "./engine";
-import { type Scene, duration, renderable, sceneBars } from "./project";
+import {
+  type Scene,
+  duration,
+  renderable,
+  sceneBars,
+} from "./project";
+import { loadBank, zonesOf } from "./bank";
 import { audible, type Patch } from "./music";
 import { plan, type Voice } from "./score";
 import { VoiceBudget } from "./polyphony";
@@ -140,6 +146,8 @@ export async function render(
     track === undefined
       ? scenes
       : scenes.map((s) => ({ ...s, patch: renderable(s.patch, track) }));
+  if (scenes.some((s) => s.patch.timbres?.some((t) => zonesOf(t))))
+    await loadBank();
   // Check the entire selection before allocating the mix or any oscillators.
   const budget = new VoiceBudget();
   const frames: Voice[][] = [];
@@ -265,8 +273,11 @@ export async function stems(scenes: Scene[], progress: (s: string) => void) {
     throw Error(tr("Elige un bloque de hasta cuatro minutos para separar pistas."));
   const files = [];
   const notes: string[] = [];
-  for (const [id, name] of names.entries()) {
-    progress(name + " · " + (id + 1) + "/5");
+  const parts = scenes.some((s) => s.patch.decks?.sides.some((d) => d.clip))
+    ? [...names, "Platos"]
+    : names;
+  for (const [id, name] of parts.entries()) {
+    progress(name + " · " + (id + 1) + "/" + parts.length);
     const { blob, reduction } = await render(scenes, id);
     files.push({ name: id + 1 + "-" + name + ".wav", data: blob });
     notes.push(name + " · " + (-reduction).toFixed(2) + " dB");

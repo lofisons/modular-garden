@@ -1,5 +1,7 @@
 import { locate, samplesPerStep, type Point } from "./motion";
-import { quick, voicesFor } from "./instruments";
+import { recorded } from "./bank";
+import { platters } from "./platters";
+import { haste, voicesFor } from "./instruments";
 import { pcmBlock, waveHeader } from "./harvest";
 import { VoiceBudget, releaseTime } from "./polyphony";
 import { plan, modulation, type Voice } from "./score";
@@ -80,6 +82,7 @@ export function rack(
   );
   const shapeVoice = voicesFor(c);
   const drum = percussion(c, bus[3]);
+  const discs = platters(c, dry, delay);
   const detune = c.createConstantSource();
   detune.start();
   const realtime = c instanceof AudioContext;
@@ -111,6 +114,7 @@ export function rack(
     set(echo.gain, mod.echo * 0.009);
     set(room.gain, p.room * 0.018);
     set(master.gain, p.volume * 0.011);
+    discs.update(p.decks, now, initial);
     bus.forEach((b, i) => {
       const g = p.garden ?? fallback;
       set(pan[i].pan, g.tracks[i].pan / 100);
@@ -133,19 +137,40 @@ export function rack(
     duration?: number,
     velocity = 0.9,
   ) {
-    const osc = c.createOscillator(),
-      out = gain(0);
-    osc.frequency.value = hz(pitch);
-    osc.type = id >= 2 ? "sine" : waves[p.wave[id]];
-    if (id === 4) osc.detune.value = -9;
-    if (id === 1) detune.connect(osc.detune);
-    const tone = p.timbres?.[id] ?? "VCO";
-    if (id < 2 && realtime && tone === "VCO") voices.set(osc, id);
-    const stopExtras = shapeVoice(osc, at, out, tone, velocity);
+    const out = gain(0),
+      tone = p.timbres?.[id] ?? "VCO",
+      note = recorded(tone, pitch);
+    let osc: OscillatorNode | AudioBufferSourceNode;
+    let stopExtras = (_: number) => {};
+    if (note) {
+      // A recording, at the pitch of the note. Softer strikes are darker.
+      const { zone, buffer } = note,
+        lpf = c.createBiquadFilter(),
+        level = gain(zone.gain * 1.3);
+      osc = c.createBufferSource();
+      osc.buffer = buffer;
+      osc.playbackRate.value = hz(pitch) / hz(zone.root);
+      if (zone.loop) {
+        osc.loop = true;
+        osc.loopStart = zone.loop / buffer.sampleRate;
+        osc.loopEnd = buffer.duration;
+      }
+      lpf.frequency.value = 2500 + 8000 * Math.max(0.04, Math.min(1, velocity));
+      osc.connect(lpf).connect(level).connect(out);
+    } else {
+      osc = c.createOscillator();
+      osc.frequency.value = hz(pitch);
+      osc.type = id >= 2 ? "sine" : waves[p.wave[id]];
+      if (id < 2 && realtime && tone === "VCO") voices.set(osc, id);
+      stopExtras = shapeVoice(osc, at, out, tone, velocity);
+    }
+    const bend = osc.detune as AudioParam | undefined;
+    if (id === 4 && bend) bend.value = -9;
+    if (id === 1 && bend) detune.connect(bend);
     out.connect(bus[id]);
     osc.onended = () => {
-      if (id === 1) detune.disconnect(osc.detune);
-      voices.delete(osc);
+      if (id === 1 && bend) detune.disconnect(bend);
+      voices.delete(osc as OscillatorNode);
       osc.disconnect();
       out.disconnect();
     };
@@ -156,7 +181,7 @@ export function rack(
       attack =
         0.006 +
         env.attack ** 2 *
-          (quick[tone] ?? 0.95),
+          haste(tone),
       decay = 0.01 + env.decay ** 2 * 0.55,
       release = releaseTime(p, id);
     const a = out.gain;
@@ -363,6 +388,7 @@ export function rack(
         if (!j) param(detune.offset, mod.tune, at);
       }
     }
+    if (!idle) discs.schedule(tick, at, p.bpm);
     if (!prepared) budget.begin(at);
     for (const e of events) {
       if (!prepared && !budget.reserve(p, e, at)) {
@@ -462,6 +488,7 @@ export function rack(
     };
   }
   return {
+    discs,
     scope,
     meters,
     peakMeters,
