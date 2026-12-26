@@ -11,6 +11,7 @@ La cara web se dibuja ahora con Silk, el sistema de diseño que une la impresió
 - En **Ritmo**, un golpe se acentúa al arrastrarlo hacia arriba. En **Sesión**, las escenas se ordenan arrastrándolas y se repiten al tirar de su orilla.
 - Las notas del piano roll se escriben sin ratón con Intro o Insert.
 - Invernadero estrena la ilustración de Silk en sus tres formatos, con textura de papel y todas las paletas.
+- El icono es «Mg» en blanco sobre un círculo neutro, con su sombra menta y モジュラーガーデン en la orilla. Es el mismo en la web y en el escritorio.
 - El manual y su PDF describen los controles nuevos.
 
 ## 0.10.0 · Dos caras, un jardín
