@@ -1,3 +1,5 @@
+<img src="brand/icon/modular-garden.png" width="120" alt="Modular Garden">
+
 # Modular Garden
 
 [English](README.md)
