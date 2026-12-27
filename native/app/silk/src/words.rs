@@ -87,7 +87,7 @@ impl Silk {
         let middle = |i: usize| set.get(i).map_or(0., |s| s.1 + s.2 / 2.);
         let at = verse.way.at.max(0.);
         let up = middle(at as usize) + (middle((at as usize + 1).min(set.len().saturating_sub(1))) - middle(at as usize)) * at.fract();
-        let mut e = el().size(w, h).clip_y().role("group").label("Letra");
+        let mut e = el().size(w, h).clip_y().role("group").label(crate::said("Letra"));
         for (i, (r, top, high)) in set.iter().enumerate() {
             let y = h / 2. + top - up;
             if y + high < 0. || y > h {

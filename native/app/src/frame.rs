@@ -24,6 +24,7 @@ pub const DELA: Family = Family::Named("Dela Gothic One");
 pub const GAP: f32 = 13.;
 
 pub fn view(s: &Studio, cx: &mut Cx<Studio>) -> El {
+    silk::speak(crate::tongue::english());
     let (w, h) = cx.window_size();
     let k = Kit::new(&s.finish, &s.accent, cx.system_increased_contrast(), cx.system_reduced_motion());
     if s.air.is_some() {

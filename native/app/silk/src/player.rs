@@ -100,8 +100,8 @@ impl Silk {
             .w(front)
             .items_center()
             .justify_between()
-            .child(row().gap(gap).items_center().child(round("start", "Anterior", false, None, Play::Previous)).child(round(if p.playing { "pause" } else { "play" }, if p.playing { "Pausar" } else { "Tocar" }, true, None, Play::Toggle)).child(round("skip", "Siguiente", false, None, Play::Next)).child(round("stop", "Parar", false, None, Play::Stop)))
-            .child(row().gap(gap).items_center().child(round("shuffle", "Mezclar", false, Some(p.shuffle), Play::Shuffle)).child(round("loop", "Repetir", false, Some(p.repeat), Play::Repeat)).child(round("heart", "Me gusta", false, Some(p.liked), Play::Like)));
+            .child(row().gap(gap).items_center().child(round("start", crate::said("Anterior"), false, None, Play::Previous)).child(round(if p.playing { "pause" } else { "play" }, if p.playing { crate::said("Pausar") } else { crate::said("Tocar") }, true, None, Play::Toggle)).child(round("skip", crate::said("Siguiente"), false, None, Play::Next)).child(round("stop", crate::said("Parar"), false, None, Play::Stop)))
+            .child(row().gap(gap).items_center().child(round("shuffle", crate::said("Mezclar"), false, Some(p.shuffle), Play::Shuffle)).child(round("loop", crate::said("Repetir"), false, Some(p.repeat), Play::Repeat)).child(round("heart", crate::said("Me gusta"), false, Some(p.liked), Play::Like)));
         let show_it = play.clone();
         let faded = if p.hold { 0.45 } else { 1. };
         let print = row().w(front).h(27.).items_center().justify_between().child(text("RK·02").font(Self::mono(15., 600.).tracking(0.9)).color(k.ink)).child(text("ラグナロク").font(Self::display(25.)).color(rune::Color::srgb(0).alpha(0.)).text_stroke(1.2, k.soft));
@@ -112,7 +112,7 @@ impl Silk {
                 .gap(20.)
                 .child(print)
                 .child(lcd)
-                .child(self.segment("machine-screen", "Pantalla", p.screens, p.screen, front / p.screens.len().max(1) as f32, move |s: &mut S, i, tx| show_it(s, Play::Screen(i), tx)).opacity(faded))
+                .child(self.segment("machine-screen", crate::said("Pantalla"), p.screens, p.screen, front / p.screens.len().max(1) as f32, move |s: &mut S, i, tx| show_it(s, Play::Screen(i), tx)).opacity(faded))
                 .child(keys.opacity(faded)),
         );
         // on its edge
@@ -138,8 +138,8 @@ impl Silk {
                 .hover_border(k.awake)
                 .child(ridges)
                 .role("slider")
-                .label(format!("Volumen, {:.0}", volume * 100.))
-                .help("Volumen")
+                .label(format!("{}, {:.0}", crate::said("Volumen"), volume * 100.))
+                .help(crate::said("Volumen"))
                 .focusable(true)
                 .focus_ring(2., 3., k.ink)
                 .cursor(Cursor::ResizeNs)
@@ -175,7 +175,7 @@ impl Silk {
                 .hover_border(k.awake)
                 .role("switch")
                 .checked(p.hold)
-                .label("Hold: bloquear las teclas")
+                .label(crate::said("Hold: bloquear las teclas"))
                 .help("Hold")
                 .focusable(true)
                 .focus_ring(2., 3., k.ink)
@@ -222,7 +222,7 @@ impl Silk {
             .child(canvas(spindle).absolute(0., 0.).size(d, d))
             .key("machine-lid")
             .role("slider")
-            .label(format!("Lugar en la canción, {} de {}", clock(now), clock(seconds)))
+            .label(format!("{}, {} / {}", crate::said("Lugar en la canción"), clock(now), clock(seconds)))
             .focusable(true)
             .focus_ring(2., 5., k.ink)
             .focus_ring_radius(d / 2. + 5.)
@@ -287,7 +287,7 @@ impl Silk {
     }
     /// The song's line with its two times: it is where it is, with no spring.
     pub fn song_line<S: 'static>(&self, key: &str, width: f32, now: f32, seconds: f32, act: impl Fn(&mut S, f32, &mut Tx) + 'static) -> El {
-        self.time_line(key, "Lugar en la canción", width, now, seconds, &[], act)
+        self.time_line(key, crate::said("Lugar en la canción"), width, now, seconds, &[], act)
     }
     /// The same, with what it is called and the seconds where something begins.
     #[allow(clippy::too_many_arguments)]

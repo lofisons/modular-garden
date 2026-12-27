@@ -94,9 +94,9 @@ impl Silk {
         let now = PALETTES.iter().find(|p| p.id == palette).unwrap_or(&PALETTES[0]);
         let mine = now.accents.iter().find(|a| a.id == accent).unwrap_or(&now.accents[0]);
         let (by_tone, a) = (act.clone(), mine.id);
-        let tones: Vec<_> = now.accents.iter().map(|a| (a.id, a.name, Some(a.tone))).collect();
+        let tones: Vec<_> = now.accents.iter().map(|a| (a.id, crate::said(a.name), Some(a.tone))).collect();
         let accents = self.tones("accent", says.0, &tones, now.accents.iter().position(|x| x.id == a).unwrap_or(0), move |s: &mut S, i, tx| by_tone(s, now.id, now.accents[i].id, tx));
-        let all: Vec<_> = PALETTES.iter().map(|p| Card { id: p.id, name: p.name, ground: p.ground, ink: p.ink, edge: p.edge, tones: p.accents.iter().take(1).map(|a| a.tone).chain(p.channels).collect() }).collect();
+        let all: Vec<_> = PALETTES.iter().map(|p| Card { id: p.id, name: crate::said(p.name), ground: p.ground, ink: p.ink, edge: p.edge, tones: p.accents.iter().take(1).map(|a| a.tone).chain(p.channels).collect() }).collect();
         // an accent this palette has not is its first
         let cards = self.cards("palette", says.1, width, &all, now.id, move |s: &mut S, i, tx| act(s, PALETTES[i].id, a, tx));
         col().w(width).gap(10.).child(self.legend(says.0)).child(accents).child(el().h(8.)).child(self.legend(says.1)).child(cards)
