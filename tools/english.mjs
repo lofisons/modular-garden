@@ -173,20 +173,9 @@ async function visit(width, height) {
   assert.equal(await p.locator("html").getAttribute("lang"), "es");
   // A link can ask for a language. It leaves the address as it was.
   await p.goto("http://localhost/?lang=en#seed=navidad");
-  await button("Play carols").waitFor();
-  await read("Christmas link");
+  await button("Garden").waitFor();
+  assert.equal(await button("Play carols").count(), 0);
   assert.equal(new URL(p.url()).search, "");
-  assert.equal(new URL(p.url()).hash.startsWith("#seed="), true);
-  await click("Play carols");
-  await p.waitForTimeout(400);
-  await p.getByRole("dialog", { name: "Greenhouse" }).waitFor();
-  assert.match(
-    await p.locator("footer [role=status]").textContent(),
-    /^Christmas mode · ./,
-  );
-  await read("Christmas mode");
-  await click("Stop song");
-  await click("← Back");
   assert.deepEqual([...left], []);
   assert.deepEqual(errors, []);
   await context.close();

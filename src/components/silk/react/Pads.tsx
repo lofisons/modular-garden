@@ -10,7 +10,7 @@ import type { HitSource } from "../core/held.ts";
 import { useBody, useComputerKeys, useHeld } from "./motion.ts";
 import { clamp } from "./value.ts";
 
-export type Pad<T extends string | number = string> = { id: T; label: string };
+export type Pad<T extends string | number = string> = { id: T; label: string; waveform?: string };
 export type PadsProps<T extends string | number> = {
   label: string;
   pads: readonly Pad<T>[];
@@ -144,7 +144,11 @@ function One<T extends string | number>({ pad, letter, place, chosen, disabled, 
       onClick={(e) => { if (e.detail || held.has(pad.id)) return; held.take("click", pad.id, PLAIN); setTimeout(() => held.drop("click"), 90); }}
     >
       <span className="slip" ref={slip} style={HIDDEN} />
-      <span className="face"><span className="lamp" /><kbd aria-hidden="true">{letter}</kbd><strong>{pad.label}</strong></span>
+      <span className="face"><span className="lamp" /><kbd aria-hidden="true">{letter}</kbd>{pad.waveform && (
+        <svg className="pad-wave" aria-hidden="true" viewBox="0 0 80 32" preserveAspectRatio="none">
+          <path d={pad.waveform} fill="currentColor" />
+        </svg>
+      )}<strong>{pad.label}</strong></span>
     </button>
   );
 }

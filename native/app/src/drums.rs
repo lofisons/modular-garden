@@ -42,7 +42,7 @@ pub struct Drums {
     cut: Option<Cut>,
     down: Option<usize>,
     /// The sample on the screen, as the few peaks its drawing needs.
-    wave: std::cell::RefCell<Option<(String, Arc<Vec<[f32; 2]>>, f64)>>,
+    wave: [std::cell::RefCell<Option<(String, Arc<Vec<[f32; 2]>>, f64)>>; 8],
 }
 impl Default for Drums {
     fn default() -> Self {
@@ -201,7 +201,7 @@ pub fn view(s: &Studio, k: Kit, w: f32) -> (El, f32) {
     if p.kit.is_some() {
         line = line.child(k.push("beat-eight", "", "Volver al ritmo de 8", Look::Plain, false, |s, _| s.change(|p| p.kit = None)))
     }
-    let quiet = matches!(track.mode, Mode::Loop | Mode::Manual) || !p.roots().open(3);
+    let quiet = p.focus().is_none() && (matches!(track.mode, Mode::Loop | Mode::Manual) || !p.roots().open(3));
     let said = if quiet {
         format!("Drums está en {} o silenciado. Revisa la pista en Jardín.", track.mode.name())
     } else if p.kit.is_none() {
@@ -368,15 +368,33 @@ fn bench(s: &Studio, k: Kit, w: f32, h: f32, kit: &Beat) -> El {
         let at = [14. + (i % 4) as f32 * (one + gap), 46. + if i < 4 { tall + gap } else { 0. }, one, tall];
         let sounds = s.g.sounding.iter().any(|e| e.id == 3 && e.n == i as i32);
         let letter = LETTERS[i..i + 1].to_uppercase();
+        let name = if kit.rows[i].clip.is_some() { &kit.rows[i].name } else { *name };
         let hit = sounds || s.drums.down == Some(i);
-        r = r.child(drum(k, format!("drum-{i}"), at, name, &letter, k.band(BANDS[i]), lane == i, hit, move |s, _, v| {
+        let mut pad = drum(k, format!("drum-{i}"), at, name, &letter, k.band(BANDS[i]), lane == i, hit, move |s, _, v| {
             if let Some(v) = v {
                 s.drums.down = Some(i);
                 s.strike(i, v)
             } else {
                 s.drums.down = None
             }
-        }))
+        });
+        if let Some(clip) = &kit.rows[i].clip && tall > 56. {
+            let (peaks, seconds) = waveform(s, clip, i);
+            let at = |t: f64| ((t / seconds.max(0.001)) * peaks.len() as f64).round() as usize;
+            let part = peaks.get(at(clip.from)..at(clip.to)).unwrap_or_default();
+            let peak = part.iter().flatten().fold(0.05f32, |a, v| a.max(v.abs()));
+            let ink = if hit { k.over(k.band(BANDS[i])) } else { k.ink };
+            let (w, h) = (one - 20., tall - 54.);
+            let dx = w / part.len().max(1) as f32;
+            let mut shape = Shape::new();
+            for (j, [lo, hi]) in part.iter().enumerate() {
+                let x = (j as f32 + 0.5) * dx;
+                let mid = h * 0.5;
+                shape = shape.line([x, mid - hi / peak * mid], [x, mid - lo / peak * mid], dx.max(0.8), LineCap::Butt, ink);
+            }
+            pad = pad.child(page(shape, [10., 22., w, h]));
+        }
+        r = r.child(pad)
     }
     let y = h - bottom + 6.;
     let mut line = row().size(w - 28., 34.).gap(10.).items_center().child(k.push("sample", "", "Cargar audio", Look::Plain, false, |_, tx| {
@@ -402,8 +420,8 @@ fn bench(s: &Studio, k: Kit, w: f32, h: f32, kit: &Beat) -> El {
     }
     r
 }
-fn trimmer(s: &Studio, k: Kit, [x, y, w, h]: Rect, clip: &Clip, lane: usize) -> El {
-    let mut kept = s.drums.wave.borrow_mut();
+fn waveform(s: &Studio, clip: &Clip, lane: usize) -> (Arc<Vec<[f32; 2]>>, f64) {
+    let mut kept = s.drums.wave[lane].borrow_mut();
     if kept.as_ref().is_none_or(|x| x.0 != clip.hash) {
         let all = unpack(&clip.pcm).unwrap_or_default();
         let n = 300;
@@ -413,7 +431,11 @@ fn trimmer(s: &Studio, k: Kit, [x, y, w, h]: Rect, clip: &Clip, lane: usize) -> 
         };
         *kept = Some((clip.hash.clone(), Arc::new((0..n).map(peak).collect()), all.len() as f64 / SAMPLE_RATE))
     }
-    let (_, peaks, seconds) = kept.clone().unwrap();
+    let (_, peaks, seconds) = kept.as_ref().unwrap();
+    (peaks.clone(), *seconds)
+}
+fn trimmer(s: &Studio, k: Kit, [x, y, w, h]: Rect, clip: &Clip, lane: usize) -> El {
+    let (peaks, seconds) = waveform(s, clip, lane);
     let cut = s.drums.cut.clone();
     let from = cut.as_ref().filter(|c| !c.end).map_or(clip.from, |c| c.at);
     let to = cut.as_ref().filter(|c| c.end).map_or(clip.to, |c| c.at);

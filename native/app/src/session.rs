@@ -12,7 +12,6 @@ use crate::{
     take::Recorder,
 };
 use garden_agents::{
-    carols::MusicBox,
     deck::{Answer, Deck, Host},
     door::Ask,
 };
@@ -85,7 +84,6 @@ pub struct Session {
     grid: f64,
     pub deck: Option<Deck>,
     /// Carols by themselves, while nobody else is at the decks.
-    pub carols: Option<MusicBox>,
     pub door: Result<String, String>,
     pub status: String,
     pub busy: String,
@@ -147,7 +145,6 @@ impl Session {
             recorder: None,
             grid: 0.,
             deck: None,
-            carols: None,
             door: Err("Abriendo la puerta de los agentes.".into()),
             status: String::new(),
             busy: String::new(),
@@ -411,9 +408,6 @@ impl Session {
             match event {
                 Event::Step(i) => {
                     self.tick = i;
-                    if i % 4 == 0 {
-                        self.wind()
-                    }
                 }
                 Event::Section(i) => self.scene = i,
                 Event::Recall(s) => {
@@ -464,9 +458,6 @@ impl Session {
         self.version += 1;
         if was && let Some(mut deck) = self.deck.take() {
             deck.restarted(self);
-            if self.carols.take().is_some() {
-                deck.dismiss(self)
-            }
             self.deck = Some(deck)
         }
     }
@@ -676,21 +667,6 @@ impl Session {
 
     pub fn lend(&mut self, open: bool) {
         self.with_deck(|d, h| d.lend(h, open))
-    }
-    /// Open the music box.
-    pub fn carol(&mut self) {
-        match self.with_deck(|d, h| Some(MusicBox::open(d, h))) {
-            Some(Ok(b)) => self.carols = Some(b),
-            Some(Err(e)) => self.say(e),
-            None => (),
-        }
-    }
-    fn wind(&mut self) {
-        if let Some(mut b) = self.carols.take()
-            && self.with_deck(|d, h| b.turn(d, h))
-        {
-            self.carols = Some(b)
-        }
     }
     pub fn dismiss(&mut self) {
         self.with_deck(|d, h| d.dismiss(h))

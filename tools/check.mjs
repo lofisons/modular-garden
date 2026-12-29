@@ -15,9 +15,9 @@ const scripts = [
   "lessons",
   "mixer",
   "plates",
+  "breakfast",
   "ink",
   "watch",
-  "winter",
   "english",
 ];
 // Say some names to play only those: node tools/check.mjs live roll

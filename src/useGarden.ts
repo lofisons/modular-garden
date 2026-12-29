@@ -15,8 +15,6 @@ import {
   putBook,
 } from "./files";
 import { Player } from "./player";
-import { carolBook, carols, round } from "./carols";
-import { dress } from "./Prints";
 
 /* The session behind the instrument. web/ only draws it, and the laboratory
    lends it to the agents. */
@@ -30,8 +28,6 @@ export const views = [
   "Cultivo",
   "Sesión",
 ] as const;
-/** What #seed=navidad offers. */
-export const winter: Book = carolBook(carols[0]);
 export type View = (typeof views)[number];
 export const guides: Record<View, string> = {
   "Bloom en vivo":
@@ -125,13 +121,17 @@ export function useGarden() {
     function share() {
       const hash = location.hash;
       preview(undefined);
+      if (hash === "#plates") {
+        setPage("Platos");
+        return;
+      }
       if (hash === "#manual") {
         read(true);
         return;
       }
       if (hash.startsWith("#seed=")) {
         const name = hash.slice(6);
-        preview(name === "navidad" ? winter : seedByName(name));
+        preview(seedByName(name));
         return;
       }
       if (hash.startsWith("#garden="))
@@ -314,20 +314,6 @@ export function useGarden() {
     stop();
     startSong(latest.current, once);
   }
-  /** Carols one after another, with snow in Invernadero, until somebody stops. */
-  function festive() {
-    const list = round();
-    open(carolBook(list[0]));
-    dress();
-    screen(true);
-    const sing = (i: number) => {
-      const next = carolBook(list[i]);
-      commit(next);
-      startSong(next, true, () => sing((i + 1) % list.length));
-      say(tr("Modo Navidad · ") + next.title);
-    };
-    sing(0);
-  }
   function startSong(book: Book, once = false, then?: () => void) {
     if (!book.scenes.length) return;
     const { scenes, repeat } = book;
@@ -447,7 +433,6 @@ export function useGarden() {
     end,
     epoch,
     exercise,
-    festive,
     focusKeys,
     focused,
     go,

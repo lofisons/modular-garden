@@ -1,6 +1,5 @@
 import { useState } from "react";
 import {
-  feast,
   fromScheme,
   keep,
   plain,
@@ -17,8 +16,6 @@ import { inksOf, type Inks } from "./components/silk/film/pen";
 
 export type Print = {
   inks: Inks;
-  /** It snows. */
-  feast: boolean;
   /** The grain of the sheet. */
   paper: boolean;
 };
@@ -45,17 +42,12 @@ export function print(c: Colours): Print {
   const { palette, accent } = worn(c);
   return {
     inks: inksOf(palette, accent),
-    feast: feast(c.palette),
     paper: c.paper,
   };
 }
 function set(choice: Colours) {
   asked = choice;
   keep(key, choice);
-}
-/** The next picture opens with snow. */
-export function dress(palette: "navidad" | "nochebuena" = "navidad") {
-  set({ ...saved(), palette, accent: "propio" });
 }
 export function usePrint() {
   const [state, show] = useState(() => {

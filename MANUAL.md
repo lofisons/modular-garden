@@ -208,7 +208,7 @@ Elige un pad, pulsa **Cargar audio** y ajusta los extremos. Se toman los primero
 
 ## 08 · Pon un disco
 
-*Platos* · Dos platos giran a tiempo con el jardín. Pon un loop de la casa o cualquier audio tuyo, mézclalos con el crossfader y tócalos con la mano.
+*Platos* · **Desayuno · 82 BPM** lanza Tostador en A y Cafetera en B. **Solo platos** silencia el jardín sin borrar sus ajustes. **+ Pads** suma el ritmo y **+ Jardín** recupera la mezcla completa.
 
 **La caja**
 
@@ -224,9 +224,9 @@ Arrastra los extremos para marcar lo que gira. **Pulsos** dice cuánto dura esa 
 
 ### Pruébalo
 
-1. Pon **Tostador** en el plato A y **Cafetera** en el B. Lanza los dos y mueve el crossfader de un lado al otro.
+1. Pulsa **Desayuno · 82 BPM** y mueve el crossfader de A a B.
 2. En B lleva **Filtro** a la derecha hasta quitarle los graves. Suelta A, gira su disco hacia atrás y déjalo seguir.
-3. Marca un compás en el editor, pulsa **Cortar en 8 pads** y escribe un ritmo nuevo con esos cortes.
+3. En B pulsa **Cortar en 8 pads**. B se pausa, A sigue sonando y Ritmo abre un kit nuevo sin pasos. Toca **Z X C V · A S D F** y pulsa **Grabar pads**. Deshacer recupera el kit anterior.
 
 > Si un audio tuyo no cae a tiempo, corrige **Pulsos** o prueba ½ y ×2. Si el nombre del archivo dice su tempo, como **batería 90bpm**, se usa ese.
 
@@ -394,7 +394,7 @@ El pedal CC64 sostiene. En Bloom puedes asignar modificadores y Hold. En Jardín
 
 **Formato y tinta**
 
-Elige **16:9**, **1:1** o **9:16** y abre **Paletas** para cambiar la tinta o mezclar la tuya. **Navidad** y **Nochebuena** traen nieve. **Ligero** usa menos memoria y conserva el audio.
+Elige **16:9**, **1:1** o **9:16** y abre **Paletas** para cambiar la tinta o mezclar la tuya. **Ligero** usa menos memoria y conserva el audio.
 
 **Guarda una imagen**
 

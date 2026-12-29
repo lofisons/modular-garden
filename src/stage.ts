@@ -3,7 +3,6 @@ import { speak } from "./components/silk/film/words";
 import { Live } from "./components/silk/core/live";
 import type { Cue, Played as Note, Part } from "./components/silk/core/film";
 import { drawFilm, FORMATS, type Format } from "./components/silk/film/stage";
-import { paper } from "./components/silk/film/paper";
 import type { MachineId } from "./components/silk/film/machines";
 import type { Played, Rack } from "./engine";
 import { duration, lengthOf, type Book } from "./project";
@@ -11,9 +10,8 @@ import type { Player } from "./player";
 import type { Patch } from "./music";
 import type { Print } from "./Prints";
 import { drumKey, gm } from "./rhythm";
-import { gainFor } from "./roots";
+import { audible } from "./music";
 import { plan } from "./score";
-import { drift, garland, poinsettia, sky, type Night } from "./feast";
 
 /* What an audience sees: Silk's instruments, played by the garden. The score is
    known before it sounds, so a note can leave the disc and get to its key on
@@ -197,13 +195,12 @@ export class Room {
     const active = player.engine?.chord,
       held = player.engine?.monitorParts();
     for (const { patch, tick, at } of player.coming(horizon)) {
-      const step = 15 / patch.bpm,
-        g = patch.garden;
+      const step = 15 / patch.bpm;
       for (const v of plan(patch, tick, {
         active,
         parts: active ? held : undefined,
       })) {
-        if (!patch.volume || !patch.levels[v.id] || (g && !gainFor(g, v.id)))
+        if (!patch.volume || !audible(patch, v.id))
           continue;
         next.push({
           at: at + this.lag + v.at * step,
@@ -220,89 +217,22 @@ export class Room {
     const { print, layout, still, scene, machine = "garden", camera = true } = state;
     const t = this.read(state),
       g = canvas.getContext("2d", { alpha: false })!;
-    const { film } = this,
-      spec = layouts[layout];
+    const { film } = this;
     const whole: Cue[] = [{ at: 0, on: "whole" }];
     drawFilm(g, canvas.width, canvas.height, film, t, {
       inks: print.inks,
       format: layout,
       machine: machine === "turnos" ? this.turns : machine,
-      camera: camera && !print.feast ? film.cues : whole,
+      camera: camera ? film.cues : whole,
       still,
-      paper: print.paper && !print.feast,
+      paper: print.paper,
       disc: { words: "モジュラーガーデン" },
       count:
         state.who ??
         (scene >= 0
           ? `${scene + 1}/${state.book.scenes.length}`
-          : print.feast
-            ? tr("Felices fiestas")
-            : undefined),
+          : undefined),
     });
-    if (print.feast) this.winter(g, canvas, state, spec, t);
     return t;
-  }
-  /** It snows behind the instruments, and the lights hang in front. */
-  private winter(
-    g: CanvasRenderingContext2D,
-    canvas: HTMLCanvasElement,
-    { print, player, patch, tick, still, machine = "garden" }: RoomState,
-    spec: (typeof layouts)[Layout],
-    t: number,
-  ) {
-    const { inks } = print,
-      [a, b, c, d, e] = inks.channels;
-    const night: Night = {
-      inks: [inks.ground, inks.ink, a, d, e, b, c],
-      dark: inks.dark,
-      still,
-      position: player.timer === undefined ? t * 2 : player.position(),
-      elapsed: player.elapsed(),
-      tick,
-      seed: patch.seed,
-      voices: player.sounding(),
-    };
-    g.save();
-    g.setTransform(canvas.width / spec.w, 0, 0, canvas.height / spec.h, 0, 0);
-    const at = (
-      [x, y, k]: readonly [number, number, number],
-      w: number,
-      h: number,
-    ): [number, number, number, number] => [x, y, w * k, h * k];
-    sky(
-      g,
-      night,
-      spec.w,
-      spec.h,
-      [
-        at(spec.deck, 536, 480),
-        at(spec.master, spec.size[0], spec.size[1]),
-        at(spec.machine, 1100, "tall" in spec && spec.tall ? 1190 : 780),
-      ],
-      [
-        [spec.m, spec.head - spec.title, spec.w * 0.62, spec.title * 1.2],
-        [spec.w * 0.7, spec.head - spec.title, spec.w * 0.3, spec.title * 1.2],
-        [spec.m, spec.rail - 14, spec.w - spec.m * 2, 28],
-      ],
-    );
-    for (const [[x, y, k], w] of [
-      [spec.deck, 536],
-      [spec.master, spec.size[0]],
-      [spec.machine, 1100],
-    ] as const) {
-      g.save();
-      g.translate(x, y);
-      g.scale(k, k);
-      drift(g, night, w);
-      if (w === 536 && x === spec.deck[0] && y === spec.deck[1] && machine === "garden") {
-        g.translate(220, 240);
-        g.rotate(still ? 0 : (this.film.needle(t).at / 11.8) * Math.PI * 2);
-        poinsettia(g, night);
-      }
-      g.restore();
-    }
-    garland(g, night, spec.w, spec.h);
-    if (print.paper) paper(g, inks, spec.w, spec.h);
-    g.restore();
   }
 }

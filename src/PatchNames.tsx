@@ -1,8 +1,6 @@
 import { tr } from "./language";
-import { Button } from "#face";
-import { carolBook, carols, looks, wear, worn } from "./carols";
+import { looks, wear, worn } from "./carols";
 import { presets, type Patch } from "./music";
-import type { Book } from "./project";
 
 /** The options of Patch: whole gardens, and then the looks, which change the
     sound and leave the notes. */
@@ -37,39 +35,3 @@ export function patchNamed(name: string, p: Patch) {
 }
 export const patchName = (p: Patch, preset?: string) =>
   preset ?? worn(p)?.title ?? "";
-
-export function Carols({
-  open,
-  festive,
-}: {
-  open: (book: Book) => void;
-  festive: () => void;
-}) {
-  return (
-    <div className="line">
-      <b>{tr("Navidad")}</b>
-      <Button onClick={festive}>{tr("❄ Modo Navidad")}</Button>
-      <select
-        className="select-of"
-        aria-label={tr("Villancicos")}
-        value=""
-        onChange={(e) => {
-          open(carolBook(carols[+e.target.value]));
-          e.currentTarget.blur();
-        }}
-      >
-        <option value="" disabled>
-          {tr("Abrir un villancico")}
-        </option>
-        {carols.map((c, i) => (
-          <option key={c.name} value={i} title={tr(c.by)}>
-            {tr(c.title)}
-          </option>
-        ))}
-      </select>
-      <span className="aside">
-        {tr("Diecisiete villancicos seguidos, con nieve en Invernadero.")}
-      </span>
-    </div>
-  );
-}

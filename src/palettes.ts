@@ -8,7 +8,7 @@ import {
   type Tint,
 } from "./components/silk/core/palettes";
 
-/* Every palette of Silk, the four that were born in the garden, and one's own.
+/* Every palette of Silk, the two that were born in the garden, and one's own.
    The web wears them, and so does Invernadero in both faces. */
 
 export type { Palette, Tint };
@@ -22,14 +22,6 @@ export type Colours = {
 
 type Born = [paper: string, ink: string, tone: string, own: string[]];
 const born: Record<string, [name: string, colours: Born]> = {
-  navidad: [
-    "Navidad",
-    ["#fbf0dc", "#0e4a3c", "#d9362b", ["#d9362b", "#4aa565", "#f5b83d", "#86c1cf", "#f0705c"]],
-  ],
-  nochebuena: [
-    "Nochebuena",
-    ["#0f3530", "#fbf0dc", "#e8432f", ["#e8432f", "#57b06f", "#f7c14b", "#7fc3d1", "#f2806c"]],
-  ],
   ume: [
     "Ume",
     ["#fbe5e3", "#6b174c", "#f4683f", ["#f4683f", "#6f9ee7", "#e792bd", "#34927a", "#ffa67e"]],
@@ -39,7 +31,7 @@ const born: Record<string, [name: string, colours: Born]> = {
     ["#e9f2dc", "#104b44", "#f17136", ["#f17136", "#57b6ae", "#d58bb3", "#87be52", "#f6b682"]],
   ],
 };
-/** Prints that were born in the garden. Two of them come out in December. */
+/** Prints that were born in the garden. */
 export const own: Palette[] = Object.entries(born).map(
   ([id, [name, [paper, ink, tone, bands]]]) => {
     const p = tinted({ paper, ink, tone }, name);
@@ -51,8 +43,6 @@ export const own: Palette[] = Object.entries(born).map(
     };
   },
 );
-/** It snows. */
-export const feast = (id: string) => id === "navidad" || id === "nochebuena";
 export const palettes: Palette[] = [...PALETTES, ...own];
 
 export const mine: Tint = { paper: "#fffaee", ink: "#2a1fd0", tone: "#ff6d1f" };
@@ -91,7 +81,6 @@ export function readColours(kept: unknown, other: Colours = plain): Colours {
 }
 /** A palette by the name of its scheme, in the light that is asked for or the first it has. */
 export function named(name: string, mode?: string): string | undefined {
-  if (name === "navidad" && mode === "dark") return "nochebuena";
   const has = (id: string) => palettes.some((p) => p.id === id);
   if (has(name)) return name;
   return [mode, "light", "dark"].map((m) => `${name}-${m}`).find(has);

@@ -137,7 +137,7 @@ function drumHits(p: Patch, kit: Kit, tick: number, output: Voice[]) {
     if ((bar + 1) % hit.every) return;
     const locked = p.growth?.locks[3];
     const phase = p.evolve && !locked ? tick : clock;
-    const grow = (p.garden?.tracks[3].mode ?? "Grow") === "Grow" && !locked;
+    const grow = p.decks?.mix !== "pads" && (p.garden?.tracks[3].mode ?? "Grow") === "Grow" && !locked;
     const chance = hit.chance * (grow ? (p.growth?.density ?? 100) / 100 : 1);
     if (
       !hit.level ||
@@ -197,6 +197,12 @@ export function plan(
   const g = p.garden ?? fallback;
   const { active, parts, velocity, idle, resume } = state;
   const out: Voice[] = [];
+  // Only the newly programmed pad pattern may accompany a focused jam.
+  if (p.decks?.mix === "decks") return out;
+  if (p.decks?.mix === "pads") {
+    if (!idle && p.kit) drumHits(p, p.kit, tick, out);
+    return out;
+  }
   if (!idle && p.print) {
     const pos = tick % (p.print.bars * 16);
     const events = p.print.events;

@@ -435,10 +435,9 @@ fn shelf(s: &Studio, a: &Air, k: Kit, w: f32) -> (El, f32) {
     let scenes = SCENES.iter().enumerate().map(|(i, (name, scene))| k.pick(&format!("scene-{i}"), name, s.sight.scene == *scene, move |s: &mut Studio, _: &mut Tx| s.sight.scene = SCENES[i].1)).collect();
     let lit = |on: bool| if on { Face::Lit } else { Face::Plain };
     let line = || row().size(w - 28., 36.).gap(12.).items_center();
-    let feast = c.print().feast;
     let head = line()
         .child(set(scenes))
-        .child(k.push("air-camera", "", "Cámara", lit(s.sight.camera && !feast), feast, |s, _| s.sight.camera ^= true).hint("Se acerca a lo que suena. Sin ella se ve siempre la hoja entera."))
+        .child(k.push("air-camera", "", "Cámara", lit(s.sight.camera), false, |s, _| s.sight.camera ^= true).hint("Se acerca a lo que suena. Sin ella se ve siempre la hoja entera."))
         .child(k.push("air-paper", "", "Papel", lit(c.paper), false, |s, _| {
             dye(s, |c| c.paper ^= true);
             s.keep()

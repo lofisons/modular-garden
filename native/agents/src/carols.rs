@@ -1,17 +1,13 @@
-//! The songbook, arranged. `arrange` dresses a carol with the same orders any
-//! agent has, `book` leaves it as a song with its scenes, and the music box
-//! plays them all one after another, with nobody to ask.
+//! Arrange individual songbook entries using the same orders as the agents.
 use crate::{
-    deck::{Deck, Host, bar_of},
-    looks::{Look, looks},
-    orders::{Action, CAROLS, Carol, perform},
+    looks::Look,
+    orders::{Action, Carol, perform},
 };
 use garden_core::{
     examples::examples,
     project::{Book, Scene},
 };
 use serde_json::{Value, json};
-use std::collections::VecDeque;
 
 fn level(track: &str, to: i32, bars: i32) -> Value {
     json!({"op": "mix.set", "track": track, "level": to, "bars": bars})
@@ -79,108 +75,4 @@ pub fn book(c: &Carol, l: &Look) -> Book {
         scenes.push(Scene { title, patch: patch.clone(), bars: 4, repeats: 1 })
     }
     Book { title: c.title.clone(), patch: scenes[1].patch.clone(), scenes, repeat: false }
-}
-
-pub const NAME: &str = "Caja de música";
-/// Carols without end. It takes a turn like any DJ, and leaves it to whoever
-/// waits once the carol is over.
-pub struct MusicBox {
-    seed: u64,
-    bag: Vec<usize>,
-    sung: Option<usize>,
-    count: usize,
-    todo: VecDeque<(i64, Vec<Value>)>,
-    /// The bar where the next carol begins.
-    end: i64,
-}
-impl MusicBox {
-    /// Nothing if somebody else is playing.
-    pub fn open(deck: &mut Deck, h: &mut dyn Host) -> Result<Self, String> {
-        if !deck.open || deck.on_air.is_some() {
-            return Err("Ya hay alguien en los platos.".into());
-        }
-        deck.call(h, "take_decks", &json!({"dj": NAME}))?;
-        let end = if h.playing() { bar_of(h) / 4 * 4 + 4 } else { 0 };
-        let mut b = Self { seed: h.now(), bag: vec![], sung: None, count: 0, todo: VecDeque::new(), end };
-        // The same clean table for everybody who opens it.
-        let table = vec![
-            json!({"op": "seed.load", "name": "cafe"}),
-            json!({"op": "palette.set", "name": "navidad"}),
-            json!({"op": "growth.set", "density": 34, "mutation": 12, "human": 14}),
-            level("lead", 0, 0), level("drums", 0, 0), level("air", 0, 0),
-        ];
-        if h.playing() {
-            b.todo.push_back((end, table));
-            b.end += 4
-        } else {
-            deck.call(h, "plan", &json!({"dj": NAME, "actions": table}))?;
-            deck.call(h, "start_music", &json!({"dj": NAME}))?;
-            b.end = 4
-        }
-        b.fill(deck, h);
-        Ok(b)
-    }
-    fn chance(&mut self, n: usize) -> usize {
-        self.seed = self.seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
-        (self.seed >> 33) as usize % n
-    }
-    fn next(&mut self) {
-        if self.bag.is_empty() {
-            self.bag = (0..CAROLS.len() - 1).collect();
-            for i in (1..self.bag.len()).rev() {
-                let j = self.chance(i + 1);
-                self.bag.swap(i, j)
-            }
-            // What was just sung waits a little.
-            if let Some(i) = self.bag.iter().rev().take(3).position(|c| Some(*c) == self.sung) {
-                let top = self.bag.len() - 1 - i;
-                self.bag.swap(0, top)
-            }
-            // The one of the new year closes the round.
-            self.bag.insert(0, CAROLS.len() - 1)
-        }
-        let which = self.bag.pop().unwrap();
-        if which + 1 < CAROLS.len() {
-            self.sung = Some(which)
-        }
-        let c = &CAROLS[which];
-        let mut list = arrange(c, &looks()[self.count % looks().len()]);
-        if self.count > 0 && self.count % 3 == 0 {
-            let night = if self.count % 2 == 1 { "dark" } else { "light" };
-            list[0].1.push(json!({"op": "palette.set", "name": "navidad", "mode": night}))
-        }
-        self.count += 1;
-        let long = list.last().map_or(0, |l| l.0) + 4;
-        self.todo.extend(list.into_iter().map(|(bar, l)| (bar + self.end, l)));
-        self.end += long
-    }
-    fn fill(&mut self, deck: &mut Deck, h: &mut dyn Host) {
-        if self.todo.is_empty() && deck.queue.is_empty() && bar_of(h) + 16 > self.end {
-            self.next()
-        }
-        while let Some((bar, actions)) = self.todo.front() {
-            if deck.plans.len() >= 10 {
-                break;
-            }
-            // What a person has fixed stays as it is, and the rest goes on.
-            let _ = deck.call(h, "plan", &json!({"dj": NAME, "atBar": bar + 1, "actions": actions}));
-            self.todo.pop_front();
-        }
-    }
-    /// On every beat. Says whether it goes on.
-    pub fn turn(&mut self, deck: &mut Deck, h: &mut dyn Host) -> bool {
-        if !deck.open || deck.on_air.as_ref().is_none_or(|s| s.dj != NAME) {
-            return false;
-        }
-        if !h.playing() {
-            deck.dismiss(h);
-            return false;
-        }
-        self.fill(deck, h);
-        if self.todo.is_empty() && deck.plans.is_empty() && !deck.queue.is_empty() && bar_of(h) + 1 >= self.end {
-            deck.dismiss(h);
-            return false;
-        }
-        true
-    }
 }

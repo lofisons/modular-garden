@@ -173,12 +173,3 @@ export function carolBook(carol: Carol): Book {
   }
   return { title: tr(carol.title), patch: scenes[1].patch, scenes, repeat: false };
 }
-/** Every carol once, and the one of the new year at the end. */
-export function round(random = Math.random): Carol[] {
-  const list = carols.slice(0, -1);
-  for (let i = list.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [list[i], list[j]] = [list[j], list[i]];
-  }
-  return [...list, carols.at(-1)!];
-}

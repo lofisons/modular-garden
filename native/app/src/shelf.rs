@@ -76,9 +76,6 @@ pub fn view(s: &Studio, k: Kit, w: f32) -> (El, f32) {
     }
     let open = d.open;
     line = line.child(k.push("lend", "", if open { "Tomar el control" } else { "Devolver a los agentes" }, if open { Look::Plain } else { Look::Lit }, false, move |s, _| s.with(|g| g.lend(!open))));
-    if d.open && d.who.is_none() {
-        line = line.child(k.push("carols", "", "Caja de música", Look::Plain, false, |s, _| s.with(|g| g.carol())))
-    }
     let ids: Vec<&str> = prints::palettes().map(|p| p.id).chain([prints::OWN]).collect();
     line = line
         .child(pick_in(k, "palette", "", "Colores al aire", prints::called(&s.g.colours.palette), 168., ids.iter().map(|id| prints::called(id).into()).collect(), false, move |s, i| {

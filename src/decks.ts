@@ -32,6 +32,8 @@ export type Side = {
   echo: number;
 };
 export type Decks = {
+  /** Older projects keep their original full mix until a deck is launched. */
+  mix?: "decks" | "pads" | "garden";
   /** From -100, all A, to 100, all B. */
   cross: number;
   sides: Side[];

@@ -50,7 +50,7 @@ La ventana se escribe en español, que es la clave de cada texto, como en la web
 
 **Invernadero** abre la ilustración de Silk con sus controles. **Al aire** la abre limpia, para una emisión. **F11** alterna la pantalla completa y **Esc** vuelve.
 
-- **Vista y color** elige el instrumento (**Jardín MG–02**, **Modular MG–01** o los dos **Por turnos**, cada dieciséis compases), la cámara, el papel, el acento y una de las cuarenta paletas. También mezcla la tuya. Los colores se guardan con la ventana.
+- **Vista y color** elige el instrumento (**Jardín MG–02**, **Modular MG–01** o los dos **Por turnos**, cada dieciséis compases), la cámara, el papel, el acento y una de las 38 paletas. También mezcla la tuya. Los colores se guardan con la ventana.
 - La ilustración es `silk-film`, la misma que usan los vídeos de Lowkey. Pinta aparte, a 30 cuadros, así que una ventana ocupada no detiene la emisión. Las notas escritas se ven venir y las que toca una mano llegan al sonar.
 - **PNG** guarda el cuadro. **Grabar vídeo** captura lo que se toca, con una cámara propia que no depende de la ventana.
 - **Vídeo de la canción** la calcula aparte con otra sesión y otro motor. No toca lo que suena.
@@ -60,18 +60,11 @@ La ventana se escribe en español, que es la clave de cada texto, como en la web
 
 Bloom tiene dos ruedas junto a las teclas. **Pitch** dobla dos semitonos y vuelve sola. **Mod** añade vibrato y se queda. También las mueven Z, X y las de un controlador MIDI, sin configurarlas. Alcanzan lo que toca la mano y las pistas que siguen su acorde. Los patrones no se mueven. Suenan en Cosecha y en los vídeos de una interpretación, pero no se guardan en la toma de acordes, el `.garden` ni el MIDI. Las teclas llenan el ancho, de una a cuatro octavas.
 
-## Navidad
+## Jam
 
-Las paletas **Navidad** y **Nochebuena** visten la ilustración: nieve, luces que se encienden con las notas, esferas, y una flor de nochebuena en el disco. Sale igual al aire, en PNG y en los vídeos, en los tres formatos. El dibujo está en `app/src/feast.rs` y depende solo del compás.
+**Desayuno · 82 BPM** lanza Tostador en A y Cafetera en B. **Solo platos** silencia el jardín sin borrar sus ajustes. **+ Pads** suma el ritmo y **+ Jardín** recupera la mezcla completa.
 
-- **Caja de música**, en la franja de agentes, toca villancicos sin parar y sin modelo. Usa las órdenes de cualquier DJ. Si alguien se forma en la fila, termina su villancico y le deja los platos.
-- **Sesión → Villancicos** abre uno como canción con escenas, para editarla, filmarla o exportarla.
-- El cancionero es `src/carols.json`. Son diecisiete melodías de dominio público, por frases de cuatro compases. La frase 0 es la entrada. La web y `lab/commands.ts` leen el mismo archivo.
-- **Patch → Sonidos cálidos** viste lo que ya suena: Chimenea, Cajita de música, Chocolate caliente, Posada, Nevada y Cobija. Cambia timbres, contorno, filtro, espacio y niveles, y pone un cascabel en Shaker si esa fila no tiene muestra. No toca notas, tempo ni armonía. Están en `src/looks.json` y un agente se los pone con `sound.dress`. El cascabel va dentro del jardín y pesa unos 20 kB, demasiado para copiarlo como enlace.
-
-`MINUTES=60 cargo test -p garden-app the_music_box_lasts -- --ignored --nocapture` toca una hora en un par de minutos.
-
-Los enlaces son los de la web. Se abren allí y aquí. El manual sale de `src/lessons.json` y `src/lessons.en.json`. Lo que solo pasa en un navegador se cambia en `app/src/manual.rs` y `app/src/here.en.json`, y una prueba avisa si la lección cambió.
+En B pulsa **Cortar en 8 pads**. B se pausa, A sigue sonando y Ritmo abre un kit nuevo sin pasos. Toca **Z X C V · A S D F** y pulsa **Grabar pads**. Deshacer recupera el kit anterior.
 
 ## Silk
 

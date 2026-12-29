@@ -1,5 +1,12 @@
 {
- "Caja de música": "Music box",
+  "+ Pads": "+ Pads",
+  "Platos + Pads": "Decks + Pads",
+ "Desayuno · 82 BPM": "Breakfast · 82 BPM",
+ "Solo platos": "Decks only",
+ "+ Jardín": "+ Garden",
+ "A · Batería   B · Teclas → Corta B en 8 pads": "A · Drums   B · Keys → Slice B to 8 pads",
+ "Toca Z X C V · A S D F o graba los pads": "Play Z X C V · A S D F or record the pads",
+ "Reemplaza el kit y pausa este plato. Puedes deshacer.": "Replaces the kit and pauses this deck. You can undo.",
  "El jardín es tuyo": "The garden is yours",
  "Vídeo MP4": "MP4 video",
  "Imagen PNG": "PNG picture",

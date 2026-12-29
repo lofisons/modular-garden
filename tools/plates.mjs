@@ -96,6 +96,8 @@ try {
   await p.keyboard.press("Control+z");
   assert.match(await p.locator(".plate-says").nth(1).textContent(), /4 pulsos/);
   await button("Cortar en 8 pads").click();
+  await button("Platos").click();
+  await p.locator(".plate-says").nth(1).click();
   await button("A la caja").click();
   await p.waitForTimeout(300);
   await p.keyboard.press("Escape");
@@ -112,7 +114,7 @@ try {
     book.patch.decks.sides.map((s) => [s.clip.name, s.on]),
     [
       ["Tostador", false],
-      ["Mi toque 120bpm", true],
+      ["Mi toque 120bpm", false],
     ],
   );
   assert.ok(book.patch.kit.rows.every((r) => r.clip));

@@ -149,7 +149,7 @@ fn drum_hits(p: &Patch, kit: &Kit, tick: i64, out: &mut Vec<Voice>) {
         }
         let locked = p.locked(3);
         let phase = if p.evolve && !locked { tick } else { clock };
-        let grow = track.mode == Mode::Grow && !locked;
+        let grow = p.focus().is_none() && track.mode == Mode::Grow && !locked;
         let density = if grow { p.growth.as_ref().map_or(100., |g| g.density) / 100. } else { 1. };
         let seed = if locked { 0 } else { p.seed };
         if hit.level == 0.
@@ -216,6 +216,12 @@ fn take_voices(g: &Garden, tick: i64, id: usize, restart: bool, out: &mut Vec<Vo
 pub fn plan(p: &Patch, tick: i64, state: &Performance) -> Vec<Voice> {
     let g = p.garden.as_ref().unwrap_or_else(|| fallback());
     let mut out = vec![];
+    if let Some(mix) = p.focus() {
+        if !state.idle && *mix == crate::decks::Mix::Pads && let Some(kit) = &p.kit {
+            drum_hits(p, kit, tick, &mut out);
+        }
+        return out;
+    }
     if let (false, Some(print)) = (state.idle, &p.print) {
         let pos = (tick % (print.bars as i64 * 16)) as f64;
         let start = print.events.partition_point(|e| e.at < pos);

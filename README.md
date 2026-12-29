@@ -43,7 +43,10 @@ The three examples come inside the instrument and in the `ejemplos` folder of th
 
 Everything speaks English and Spanish: the web, the desktop app and the manual. It starts in the language of your system, and **EN** or **ES** changes it while you play. A link can ask for one with `?lang=en`.
 
-**In December**, open **Session → Christmas mode**. Seventeen carols play one after another and it snows in Greenhouse. In **Patch → Warm sounds** there are six ways to wrap up what you already play.
+**Breakfast · 82 BPM** starts Tostador on A and Cafetera on B. **Decks only** silences the garden while preserving its settings. **+ Pads** adds the rhythm and **+ Garden** restores the full mix.
+
+On B press **Slice to 8 pads**. B pauses, A keeps playing and Rhythm opens a fresh kit with no steps. Play **Z X C V · A S D F** and press **Record pads**. Undo restores the previous kit.
+
 
 ## Where to play
 

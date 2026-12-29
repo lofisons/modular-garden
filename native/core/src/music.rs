@@ -1,5 +1,5 @@
 use crate::{
-    decks::Decks,
+    decks::{Decks, Mix},
     motion::Motion,
     rhythm::Kit,
     roots::Garden,
@@ -404,7 +404,13 @@ impl Patch {
     pub fn locked(&self, id: usize) -> bool {
         self.growth.as_ref().is_some_and(|g| g.locks[id])
     }
+    pub fn focus(&self) -> Option<&Mix> {
+        self.decks.as_ref()?.mix.as_ref().filter(|m| **m != Mix::Garden)
+    }
     pub fn audible(&self, id: usize) -> bool {
+        if let Some(mix) = self.focus() {
+            return id == 3 && *mix == Mix::Pads;
+        }
         self.roots().open(id) && self.level(id) != 0. && (id == 4 || self.routes[id] >= 0)
     }
 }

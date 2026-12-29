@@ -27,7 +27,8 @@ import {
   renderable,
   turntables,
 } from "../src/project";
-import { digest, unpack } from "../src/rhythm";
+import { plan } from "../src/score";
+import { kitFrom, strike, digest, unpack } from "../src/rhythm";
 
 beforeAll(() =>
   bank.fillBank(new Uint8Array(readFileSync("src/bank/sounds.bin"))),
@@ -142,4 +143,22 @@ test("discs travel in the garden once each, and a broken one stays out", () => {
   expect(bad({ clip: { ...clip, n: clip.n + 2 } })).toThrow();
   expect(bad({ clip: { ...clip, beats: 0 } })).toThrow();
   expect(bad({ level: 101 })).toThrow();
+});
+
+test("a deck jam suppresses the old pattern and keeps pads out of the deck stem", () => {
+  const kit = kitFrom([]);
+  kit.rows[1].steps[0] = strike();
+  const d = decks();
+  d.mix = "decks";
+  d.sides[0].clip = factoryDisc("Tostador");
+  d.sides[0].on = true;
+  const p = { ...defaults, kit, decks: d };
+  expect(plan(p, 0)).toEqual([]);
+  d.mix = "pads";
+  expect(plan(p, 0).map(v => [v.id, v.n])).toEqual([[3, 1]]);
+  expect(plan(renderable(p, turntables), 0)).toEqual([]);
+  expect(renderable(p, 3).decks?.sides.some(s => s.on)).toBe(false);
+  expect(plan(renderable(p, 3), 0)).toEqual(plan(p, 0));
+  d.mix = "garden";
+  expect(plan(p, 0).some(v => v.id !== 3)).toBe(true);
 });

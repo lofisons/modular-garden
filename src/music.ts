@@ -194,7 +194,12 @@ export function phrase(p: Patch, i: number, harmonicBar?: number) {
   };
 }
 
+/** Focus is independent of the saved synth mixer, including its solos and sends. */
+export function focused(p: Patch) {
+  return p.decks?.mix === "decks" || p.decks?.mix === "pads";
+}
 export function audible(p: Patch, id: number) {
+  if (focused(p)) return id === 3 && p.decks?.mix === "pads";
   return !!(
     (!p.garden || gainFor(p.garden, id)) &&
     (p.levels[id] ?? 46) &&

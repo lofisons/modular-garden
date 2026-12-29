@@ -1,5 +1,6 @@
-import { tr } from "../language";
+import { tr, language } from "../language";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { outline, path } from "../components/silk/core/time";
 import { gm } from "../rhythm";
 import {
   Key,
@@ -116,7 +117,8 @@ export function Drums({
   const playing = tick < 0 ? -1 : cellAt({ ...track, size: kit.size }, tick);
   const gestures = { begin, end };
   const disabled =
-    track.mode === "Loop" || track.mode === "Manual" || !gainFor(g, 3);
+    p.decks?.mix !== "pads" && p.decks?.mix !== "decks" &&
+    (track.mode === "Loop" || track.mode === "Manual" || !gainFor(g, 3));
   function edit(update: Partial<Kit>) {
     change({ kit: { ...kit, ...update } });
   }
@@ -200,27 +202,39 @@ export function Drums({
       .map((e) => [e.n, e.v] as const),
   );
   const named = tr(row.name);
+  const recordButton = (
+    <Key
+      size="compact"
+      icon={rec ? "stop" : "rec"}
+      pressed={rec}
+      onClick={() => {
+        if (!rec && tick < 0) toggle();
+        record(!rec);
+      }}
+    >
+      {rec ? tr("Fin de pads") : tr("Grabar pads")}
+    </Key>
+  );
+  // Decoding all eight clips on every tick would interrupt a live performance.
+  const locale = language();
+  const pads = useMemo(() => kit.rows.map((r, i) => {
+    const pad = { id: i, label: tr(r.name) };
+    if (!r.clip) return pad;
+    const { pcm, from, to } = r.clip;
+    const points = outline(unpack(pcm), from * sampleRate, to * sampleRate, 80);
+    const peak = Math.max(0.05, ...points.map(([, v]) => Math.abs(v)));
+    return { ...pad, waveform: path(points.map(([x, v]) => [x, v / peak]), 16) };
+  }), [kit.rows, locale]);
   return (
     <Page
       name="rhythm"
+      initial={p.decks?.mix === "pads" ? "pads" : undefined}
       parts={[
         {
           id: "pattern",
           short: tr("Patrón"),
           title: tr("RITMO") + " · RAIN 1/16",
-          aside: (
-            <Key
-              size="compact"
-              icon={rec ? "stop" : "rec"}
-              pressed={rec}
-              onClick={() => {
-                if (!rec && tick < 0) toggle();
-                record(!rec);
-              }}
-            >
-              {rec ? tr("Fin de pads") : tr("Grabar pads")}
-            </Key>
-          ),
+          aside: recordButton,
           body: (
             <>
               {disabled && (
@@ -331,15 +345,18 @@ export function Drums({
             />
           ),
           body: (
-            <Pads
-              label={tr("Pads de batería")}
-              columns={4}
-              pads={kit.rows.map((r, i) => ({ id: i, label: tr(r.name) }))}
-              computerKeys={!locked}
-              chosen={lane}
-              hits={hits}
-              onStrike={tap}
-            />
+            <>
+              <Pads
+                label={tr("Pads de batería")}
+                columns={4}
+                pads={pads}
+                computerKeys={!locked}
+                chosen={lane}
+                hits={hits}
+                onStrike={tap}
+              />
+              <div className="pad-record">{recordButton}</div>
+            </>
           ),
         },
         {

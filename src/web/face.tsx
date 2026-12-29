@@ -9,7 +9,7 @@ import type { usePrint } from "../Prints";
 import { language, tr } from "../language";
 import { Colouring } from "./Ink";
 
-/* What Greenhouse, Hands, Manual and Christmas take from the face they are in.
+/* What Greenhouse, Hands, and Manual take from the face they are in.
    vite.config.ts points "#face" at this file. The laboratory adds films to it
    in lab/face.tsx. */
 

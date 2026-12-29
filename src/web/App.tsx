@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 import { useInk, Inks } from "./Ink";
 import { examples } from "../examples";
 import { Manual, Exercise } from "../Manual";
-import { patchName, patchNamed } from "../Christmas";
+import { patchName, patchNamed } from "../PatchNames";
 import { looks } from "../carols";
 import { Greenhouse } from "../Greenhouse";
 import { Hands } from "../Hands";
@@ -26,7 +26,7 @@ import { Cultivate } from "./Cultivate";
 import { Session } from "./Session";
 import { notes, presets, scales, type Patch } from "../music";
 
-import { guides, useGarden, views, winter } from "../useGarden";
+import { guides, useGarden, views } from "../useGarden";
 import "../components/silk/fonts/fonts.css";
 import "../components/silk/silk.css";
 import "./app.css";
@@ -81,7 +81,6 @@ export function App({ above }: { above?: Above }) {
     end,
     epoch,
     exercise,
-    festive,
     focusKeys,
     go,
     guide,
@@ -207,6 +206,15 @@ export function App({ above }: { above?: Above }) {
       </header>
       <div className="news-of">
       {above?.(garden)}
+      {!locked && page !== "Platos" && p.decks?.mix && p.decks.mix !== "garden" && (
+        <div className="notice-of">
+          <b>{p.decks.mix === "pads" ? tr("Platos + Pads") : tr("Solo platos")}</b>
+          {p.decks.mix === "decks" && page === "Ritmo" && (
+            <Key onClick={() => change({ decks: { ...p.decks!, mix: "pads" } })}>{tr("+ Pads")}</Key>
+          )}
+          <Key onClick={() => change({ decks: { ...p.decks!, mix: "garden" } })}>{tr("+ Jardín")}</Key>
+        </div>
+      )}
       {paused && (
         <div className="notice-of" role="status">
           {tr("El audio está en pausa. Revisa la salida de sonido y el permiso del navegador.")}
@@ -216,24 +224,11 @@ export function App({ above }: { above?: Above }) {
       {incoming && (
         <div className="notice-of">
           <b>
-            {incoming === winter
-              ? tr("❄ Modo Navidad")
-              : (examples.includes(incoming)
+            {(examples.includes(incoming)
                   ? tr("Ejemplo · ")
                   : tr("Semilla compartida · ")) + incoming.title}
           </b>
           <span>{tr("Se abrirá una copia. Puedes deshacer el cambio.")}</span>
-          {incoming === winter && (
-            <Key
-              voice="primary"
-              onClick={() => {
-                closeIncoming();
-                festive();
-              }}
-            >
-              {tr("Tocar villancicos")}
-            </Key>
-          )}
           {examples.includes(incoming) && (
             <Key
               voice="primary"
@@ -304,7 +299,7 @@ export function App({ above }: { above?: Above }) {
         ) : page === "Ritmo" ? (
           <Drums {...props} />
         ) : page === "Platos" ? (
-          <Turntables {...props} />
+          <Turntables {...props} openDrums={() => go("Ritmo")} />
         ) : page === "Panel de sonido" ? (
           <Sound {...props} openDrums={() => go("Ritmo")} />
         ) : page === "Cultivo" ? (
@@ -315,7 +310,6 @@ export function App({ above }: { above?: Above }) {
             book={book}
             edit={edit}
             open={open}
-            festive={festive}
             cue={cue}
             queued={queued}
             scene={scene}

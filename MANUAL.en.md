@@ -208,7 +208,7 @@ Choose a pad, press **Load audio** and trim the ends. The first four seconds are
 
 ## 08 · Put a record on
 
-*Decks* · Two decks turn in time with the garden. Put on a house loop or any audio of yours, blend them with the crossfader and play them by hand.
+*Decks* · **Breakfast · 82 BPM** starts Tostador on A and Cafetera on B. **Decks only** silences the garden while preserving its settings. **+ Pads** adds the rhythm and **+ Garden** restores the full mix.
 
 **The crate**
 
@@ -224,9 +224,9 @@ Drag the ends to mark the part that turns. **Beats** says how long that part las
 
 ### Try it
 
-1. Put **Tostador** on deck A and **Cafetera** on B. Start both and move the crossfader from one side to the other.
+1. Press **Breakfast · 82 BPM** and move the crossfader from A to B.
 2. On B turn **Filter** to the right until its lows are gone. Then turn the disc on A backwards and let it go on.
-3. Mark one bar in the editor, press **Slice to 8 pads** and write a new beat with those slices.
+3. On B press **Slice to 8 pads**. B pauses, A keeps playing and Rhythm opens a fresh kit with no steps. Play **Z X C V · A S D F** and press **Record pads**. Undo restores the previous kit.
 
 > If your audio does not land in time, correct **Beats** or try ½ and ×2. If the file name says its tempo, like **drums 90bpm**, that one is used.
 
@@ -394,7 +394,7 @@ The CC64 pedal sustains. In Bloom you can map the modifiers and Hold. In Garden,
 
 **Format and ink**
 
-Choose **16:9**, **1:1** or **9:16** and open **Palettes** to change the ink or mix your own. **Christmas** and **Christmas Eve** bring snow. **Light** uses less memory and keeps the audio.
+Choose **16:9**, **1:1** or **9:16** and open **Palettes** to change the ink or mix your own. **Light** uses less memory and keeps the audio.
 
 **Save a picture**
 

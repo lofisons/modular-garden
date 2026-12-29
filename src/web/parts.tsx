@@ -40,9 +40,9 @@ export type Part = {
 };
 /** The parts of a panel. With room, all of them. On a phone, the fixed ones
     and one more, so that nothing that is being played leaves the screen. */
-export function Page({ name, parts }: { name: string; parts: Part[] }) {
+export function Page({ name, parts, initial }: { name: string; parts: Part[]; initial?: string }) {
   const tabs = parts.filter((p) => !p.fixed);
-  const [open, show] = useState(tabs[0]?.id);
+  const [open, show] = useState(initial ?? tabs[0]?.id);
   const there = tabs.some((p) => p.id === open) ? open : tabs[0]?.id;
   const draw = (p: Part) => (
     <section

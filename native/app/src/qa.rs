@@ -696,6 +696,9 @@ fn turns_discs() {
     h.click("tool-reverse");
     h.click("pads-slice");
     assert!(h.rt.state.p().kit.as_ref().unwrap().rows.iter().all(|r| r.clip.is_some()));
+    assert!(!side(&h, 1).on);
+    h.go(Page::Plates);
+    h.click("edit-side-1");
     h.click("crate-keep");
     assert_eq!(h.rt.state.plates.sleeves.len(), house + 2);
     h.picture("plates-edit");
@@ -821,32 +824,32 @@ fn keeps_and_arranges() {
     h.click("modal-yes");
     assert_eq!(h.rt.state.seeds.entries.len(), kept - 1)
 }
-/// Christmas, in the three shapes and by day and by night.
+/// Palette selection and fallback in three formats.
 #[test]
-fn dresses_for_christmas() {
+fn selects_palettes() {
     use garden_agents::deck::Host;
-    let mut h = Hand::new("feast", 1920, 1080);
+    let mut h = Hand::new("palette", 1920, 1080);
     let shared = h.rt.state.shared.clone();
     lock(&shared).open(examples()[1].clone());
     h.press(" ");
     h.click("air");
-    for (asked, name) in [("nord:light", "nord-light"), ("nord", "nord-light"), ("ume:dark", "ume"), ("nada", "ume"), ("navidad:light", "navidad"), ("navidad:dark", "nochebuena")] {
+    for (asked, name) in [("nord:light", "nord-light"), ("nord", "nord-light"), ("ume:dark", "ume"), ("nada", "ume"), ("pino:light", "pino"), ("navidad:dark", "pino")] {
         lock(&shared).palette(asked);
         assert_eq!(lock(&shared).colours.palette, name)
     }
     h.spin(2600);
-    h.picture("feast-night");
-    lock(&shared).palette("navidad");
+    h.picture("palette-night");
+    lock(&shared).palette("ume");
     h.spin(400);
     let began = Instant::now();
     for _ in 0..60 {
         h.rt.update(|s, tx| { app::poll(s, f64::MAX, tx); });
         h.rt.frame(0.033);
     }
-    println!("one frame in December: {:.2} ms", began.elapsed().as_secs_f64() * 1000. / 60.);
-    h.picture("feast-day");
+    println!("one frame: {:.2} ms", began.elapsed().as_secs_f64() * 1000. / 60.);
+    h.picture("palette-day");
     for i in 1..3 {
-        for name in ["navidad", "nochebuena"] {
+        for name in ["ume", "pino"] {
             lock(&shared).colours.palette = name.into();
             h.rt.update(|s, _| {
                 s.sight.layout = i;
@@ -878,4 +881,35 @@ fn wears_a_warm_sound() {
     h.picture("looks-sound");
     undo(&mut h);
     assert_eq!(*h.rt.state.p(), before)
+}
+
+#[test]
+fn breakfast_jam() {
+    use garden_core::decks::Mix;
+    let mut h = Hand::new("breakfast", 1440, 1240);
+    h.go(Page::Plates);
+    h.click("breakfast");
+    h.spin(380);
+    let p = h.rt.state.p();
+    assert_eq!(p.bpm, 82.);
+    assert_eq!(p.focus(), Some(&Mix::Decks));
+    assert!((0..5).all(|i| !p.audible(i)));
+    assert!(h.rt.state.g.running);
+    let jam = p.clone();
+    h.click("pads-slice");
+    h.spin(200);
+    assert!(h.rt.state.page == Page::Drums);
+    let p = h.rt.state.p();
+    let d = p.decks.as_ref().unwrap();
+    assert!(d.sides[0].on && !d.sides[1].on);
+    assert_eq!(p.focus(), Some(&Mix::Pads));
+    assert!(p.audible(3) && !p.audible(0));
+    assert!(p.kit.as_ref().unwrap().rows.iter().all(|r| r.steps.is_empty() && r.clip.as_ref().unwrap().name.starts_with("Cafetera")));
+    h.press("z");
+    h.press("f");
+    undo(&mut h);
+    assert_eq!(h.rt.state.p(), &jam);
+    h.go(Page::Plates);
+    h.click("mix-garden");
+    assert!(h.rt.state.p().focus().is_none());
 }

@@ -50,7 +50,7 @@ The window is written in Spanish, and Spanish is the key of each text, as on the
 
 **Greenhouse** opens the Silk illustration with its controls. **On air** opens it clean, for a stream. **F11** toggles full screen and **Esc** goes back.
 
-- **View and color** chooses the instrument (**MG–02**, **MG–01** or both taking turns, every sixteen bars), the camera, the paper, the accent and one of the forty palettes. It also mixes your own. The colors are kept with the window.
+- **View and color** chooses the instrument (**MG–02**, **MG–01** or both taking turns, every sixteen bars), the camera, the paper, the accent and one of the 38 palettes. It also mixes your own. The colors are kept with the window.
 - The illustration is `silk-film`. It paints on its own, at 30 frames, so a busy window does not hold up the stream. Written notes are seen coming, and those played by hand arrive as they sound.
 - **PNG** saves the frame. **Record video** captures what is played, with a camera of its own that does not depend on the window.
 - **Video of the song** is computed apart, with another session and another engine. It does not touch what is playing.
@@ -60,18 +60,11 @@ The window is written in Spanish, and Spanish is the key of each text, as on the
 
 Bloom has two wheels beside the keys. **Pitch** bends two semitones and returns on its own. **Mod** adds vibrato and stays. Z, X and the wheels of a MIDI controller move them too, with nothing to set up. They reach what the hand plays and the tracks that follow its chord. Patterns do not move. They are heard in Harvest and in the videos of a performance, but are not kept in the chord take, the `.garden` or the MIDI. The keys fill the width, from one to four octaves.
 
-## Christmas
+## Jam
 
-The two Christmas palettes dress the illustration: snow, lights that come on with the notes, baubles, and a poinsettia on the record. It looks the same on air, in PNG and in the videos, in the three formats. The drawing is in `app/src/feast.rs` and depends only on the bar.
+**Breakfast · 82 BPM** starts Tostador on A and Cafetera on B. **Decks only** silences the garden while preserving its settings. **+ Pads** adds the rhythm and **+ Garden** restores the full mix.
 
-- **Music box**, in the agents' strip, plays carols without stopping and without a model. It uses the orders of any DJ. If someone joins the queue, it finishes its carol and leaves them the decks.
-- **Session → Carols** opens one as a song with scenes, to edit, film or export it.
-- The songbook is `src/carols.json`: seventeen public-domain melodies, in phrases of four bars. Phrase 0 is the entrance. The web and `lab/commands.ts` read the same file.
-- **Patch → Warm sounds** dresses what is already playing. It changes sounds, contour, filter, space and levels, and puts a sleigh bell on Shaker if that row has no sample. It does not touch notes, tempo or harmony. They are in `src/looks.json`, and an agent puts them on with `sound.dress`.
-
-`MINUTES=60 cargo test -p garden-app the_music_box_lasts -- --ignored --nocapture` plays an hour in a couple of minutes.
-
-Links are those of the web and open in both. The manual comes from `src/lessons.json` and `src/lessons.en.json`. What only happens in a browser is changed in `app/src/manual.rs` and `app/src/here.en.json`, and a test warns if the lesson changed.
+On B press **Slice to 8 pads**. B pauses, A keeps playing and Rhythm opens a fresh kit with no steps. Play **Z X C V · A S D F** and press **Record pads**. Undo restores the previous kit.
 
 ## Silk
 

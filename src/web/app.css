@@ -332,6 +332,21 @@ body {
 }
 
 /* the turntables */
+.pads .pad .pad-wave {
+  position: absolute;
+  inset: 33% 12% auto;
+  width: 76%;
+  height: 28%;
+  pointer-events: none;
+}
+.pad-record { display: none; }
+@media (max-width: 760px), (max-height: 520px) {
+  .pad-record { display: flex; margin-top: 14px; }
+}
+.jam-controls {
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
 .plates-of {
   display: grid;
   grid-template: "a b" auto "cross cross" auto / minmax(0, 1fr) minmax(0, 1fr);

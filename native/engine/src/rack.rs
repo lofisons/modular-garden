@@ -165,6 +165,14 @@ impl Rack {
         }
         let g = p.roots();
         for i in 0..5 {
+            if p.focus().is_some() {
+                set(Knob::Pan(i), 0.);
+                set(Knob::Bus(i), if p.audible(i) { 0.8 } else { 0. });
+                for j in 0..4 {
+                    set(Knob::Send(i, j), if j == 3 { 1. } else { 0. })
+                }
+                continue;
+            }
             set(Knob::Pan(i), g.tracks[i].pan / 100.);
             set(Knob::Bus(i), if g.open(i) { p.level(i) / 100. } else { 0. });
             let dest = if i == 4 { 2 } else { p.routes[i] };

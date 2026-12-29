@@ -104,6 +104,15 @@ fn notices(s: &Studio, k: Kit, w: f32) -> Vec<El> {
         let said = format!("CANCIÓN · {} · Detén la canción para volver a editar tu sesión.", own(&scene.title));
         all.push(notice(k, w, &said, vec![]))
     }
+    if !s.locked() && s.page != Page::Plates && let Some(mix) = s.p().focus() {
+        use garden_core::decks::Mix;
+        let mut actions = vec![];
+        if *mix == Mix::Decks && s.page == Page::Drums {
+            actions.push(k.push("add-pads", "", "+ Pads", Look::Plain, false, |s, _| s.change(|p| p.decks.get_or_insert_default().mix = Some(Mix::Pads))));
+        }
+        actions.push(k.push("add-garden", "", "+ Jardín", Look::Plain, false, |s, _| s.change(|p| p.decks.get_or_insert_default().mix = Some(Mix::Garden))));
+        all.push(notice(k, w, if *mix == Mix::Pads { "Platos + Pads" } else { "Solo platos" }, actions))
+    }
     if let Some(print) = &s.p().print {
         let mut acts = vec![];
         if s.page != Page::Garden {

@@ -9,7 +9,6 @@ mod born;
 mod controls;
 mod drums;
 mod export;
-mod feast;
 mod film;
 mod flora;
 mod frame;

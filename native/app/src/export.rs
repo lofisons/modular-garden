@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! Music out of the garden: a mix, five stems or a MIDI file.
+//! Music out of the garden: a mix, isolated stems or a MIDI file.
 use garden_core::{
     music::Patch,
     polyphony::Budget,
@@ -65,6 +65,16 @@ pub fn render(scenes: &[Scene], only: Option<usize>, loud: bool) -> Done<(Vec<u8
     let mut parts = scenes.to_vec();
     if let Some(id) = only {
         for s in &mut parts {
+            use garden_core::decks::Mix;
+            if s.patch.focus().is_some() {
+                let d = s.patch.decks.as_mut().unwrap();
+                if id != 3 { d.mix = Some(Mix::Decks); }
+                if id != NAMES.len() {
+                    for side in &mut d.sides { side.on = false; }
+                }
+            } else if id != NAMES.len() {
+                s.patch.decks = None;
+            }
             for (i, t) in s.patch.roots_mut().tracks.iter_mut().enumerate() {
                 t.mute |= i != id;
                 t.solo &= i == id
@@ -229,8 +239,12 @@ pub fn stems(scenes: &[Scene], progress: &dyn Fn(String)) -> Done<Vec<u8>> {
     }
     let mut files = vec![];
     let mut notes = "Pistas aisladas desde el mismo origen con sus efectos y limitador. Ajuste de pico por archivo\n".to_owned();
-    for (i, name) in NAMES.iter().enumerate() {
-        progress(format!("{name} · {}/5", i + 1));
+    let mut names = NAMES.to_vec();
+    if scenes.iter().any(|s| s.patch.decks.as_ref().is_some_and(|d| d.sides.iter().any(|side| side.clip.is_some()))) {
+        names.push("Platos");
+    }
+    for (i, name) in names.iter().enumerate() {
+        progress(format!("{name} · {}/{}", i + 1, names.len()));
         let (data, gain) = render(scenes, Some(i), false)?;
         files.push((format!("{}-{name}.wav", i + 1), data));
         notes += &format!("{name} · {gain:.2} dB\n")

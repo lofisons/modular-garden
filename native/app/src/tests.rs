@@ -152,37 +152,6 @@ fn keeps_picture_and_sound_together() {
     assert_eq!(std::fs::metadata(&place).unwrap().len(), size)
 }
 
-/// The music box plays by the same rules as any DJ, and gives its place away.
-#[test]
-fn the_music_box_gives_way() {
-    let (s, root) = garden("carols");
-    let ask = session::ask(s.clone());
-    lock(&s).palettes = crate::prints::names();
-    lock(&s).carol();
-    wait(700);
-    {
-        let g = lock(&s);
-        let deck = g.deck.as_ref().unwrap();
-        assert!(g.running && g.carols.is_some());
-        assert_eq!((deck.on_air.as_ref().unwrap().dj.as_str(), g.colours.palette.as_str()), (garden_agents::carols::NAME, "navidad"), "{:?} {}", deck.log, g.position());
-        assert!(deck.plans.len() >= 8 && deck.log.iter().all(|e| !e.failed), "{:?}", deck.log)
-    }
-    ask("take_decks", &json!({"dj": "RODOLFO EL RENO"})).unwrap();
-    lock(&s).dismiss();
-    wait(2600);
-    {
-        let g = lock(&s);
-        assert!(g.carols.is_none() && g.running);
-        assert_eq!(g.deck.as_ref().unwrap().on_air.as_ref().unwrap().dj, "RODOLFO EL RENO")
-    }
-    lock(&s).dismiss();
-    lock(&s).carol();
-    lock(&s).stop();
-    let g = lock(&s);
-    assert!(g.carols.is_none() && g.deck.as_ref().unwrap().on_air.is_none());
-    drop(g);
-    fs::remove_dir_all(root).unwrap()
-}
 /// Every carol opens as a song that can be kept, and sings what is written.
 /// `GARDEN_KEEP` leaves the gardens and their sound in a folder.
 #[test]
@@ -207,40 +176,50 @@ fn carols_are_songs() {
         }
     }
 }
-/// A long evening in a short while: MINUTES=60 cargo test the_music_box_lasts -- --ignored --nocapture
+
+/// A jam that can travel to the web, including the isolated audio of each layer.
 #[test]
-#[ignore]
-fn the_music_box_lasts() {
-    let minutes = std::env::var("MINUTES").ok().and_then(|m| m.parse::<f64>().ok()).unwrap_or(10.);
-    let root = std::env::temp_dir().join(format!("garden-test-evening-{}", std::process::id()));
-    let (audio, mut hand) = audio::by_hand(24000.);
-    let tape = audio.tape.clone();
-    let mut g = session::Session::new(audio, Library::at(root.clone()));
-    g.palettes = crate::prints::names();
-    g.carol();
-    let (mut at, mut seen, mut low, mut high, mut loud, mut n) = (0f64, std::collections::HashSet::new(), 0f64, -99f64, 0f64, 0.);
-    while at < minutes * 60. {
-        for _ in 0..50 {
-            g.pulse();
-            hand.turn(240)
-        }
-        at += 0.5;
-        assert!(g.running && g.carols.is_some(), "silence at {at} s");
-        for e in &g.deck.as_ref().unwrap().log {
-            assert!(!e.failed, "{} {}", e.bar, e.say);
-            if e.say.contains("se acerca") && seen.insert((e.bar, e.say.clone())) {
-                println!("{:>6.0} s · compás {} · {}", at, e.bar + 1, e.say)
-            }
-        }
-        let wave = tape.latest(12000);
-        let power = wave.iter().map(|f| (f[0] * f[0] + f[1] * f[1]) as f64 / 2.).sum::<f64>() / wave.len() as f64;
-        if at > 20. {
-            loud += power;
-            n += 1.;
-            low = low.min(10. * (power + 1e-12).log10());
-            high = high.max(10. * (power + 1e-12).log10())
-        }
+fn breakfast_stems() {
+    use garden_core::{bank, decks::{Decks, Mix, to_pads}, project, rhythm::{Kit, Strike}};
+    let mut p = Book::default().patch;
+    p.bpm = 82.;
+    let mut decks = Decks { mix: Some(Mix::Decks), ..Default::default() };
+    for (side, name) in decks.sides.iter_mut().zip(["Tostador", "Cafetera"]) {
+        side.clip = bank::disc(name);
+        side.on = true;
     }
-    println!("{} carols, {:.1} dB, between {low:.1} and {high:.1}", seen.len(), 10. * (loud / n).log10());
-    fs::remove_dir_all(root).unwrap()
+    let mut scenes = vec![];
+    for (name, cross) in [("Tostador", -100.), ("Cafetera", 0.)] {
+        decks.cross = cross;
+        p.decks = Some(decks.clone());
+        scenes.push(Scene { title: name.into(), bars: 2, repeats: 1, patch: p.clone() });
+    }
+    let clips = to_pads(decks.sides[1].clip.as_ref().unwrap(), 8).unwrap();
+    decks.sides[1].on = false;
+    decks.mix = Some(Mix::Pads);
+    p.decks = Some(decks);
+    let mut kit = Kit::from_masks(&[]);
+    kit.size = 32;
+    for (i, clip) in clips.into_iter().enumerate() {
+        kit.rows[i].name = format!("{:02}", i + 1);
+        kit.rows[i].clip = Some(clip);
+    }
+    for (step, pad) in [(0, 0), (4, 2), (7, 3), (12, 6), (16, 4), (20, 2), (24, 1), (28, 7)] {
+        kit.rows[pad].steps.insert(step, Strike::new(0.88));
+    }
+    p.kit = Some(kit);
+    scenes.push(Scene { title: "Cortes".into(), bars: 2, repeats: 1, patch: p.clone() });
+    let book = Book { title: "Desayuno".into(), patch: p, scenes, repeat: true };
+    let text = project::encode(&book).unwrap();
+    assert_eq!(project::decode(&text).unwrap(), book);
+    let stem = |i| export::render(&book.scenes[2..], Some(i), false).unwrap().0;
+    let loud = |wav: &[u8]| wav[44..].chunks_exact(2).any(|x| i16::from_le_bytes([x[0], x[1]]).unsigned_abs() > 100);
+    assert!(!loud(&stem(0)));
+    let (pads, drums) = (stem(3), stem(5));
+    assert!(loud(&pads) && loud(&drums) && pads != drums);
+    if let Some(dir) = std::env::var_os("GARDEN_KEEP") {
+        let dir = std::path::PathBuf::from(dir);
+        fs::write(dir.join("Desayuno.garden"), text).unwrap();
+        fs::write(dir.join("Desayuno.wav"), export::render(&book.scenes, None, true).unwrap().0).unwrap();
+    }
 }

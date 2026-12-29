@@ -92,7 +92,7 @@ fn paint(garden: &Shared, asks: &Receiver<Ask>, screen: &Shown) {
             let m = ear.listen(&lock(garden), clock.tick(tape.now()), look.still);
             room.take(&m, look.scene);
             // With nothing to hear, the arm goes back and then nothing moves.
-            quiet = if m.awake() || look.print.feast && !look.still { 0 } else { quiet + 1 };
+            quiet = if m.awake() { 0 } else { quiet + 1 };
             if quiet < 45 || quiet % 15 == 0 {
                 let mut rgba = vec![];
                 room.draw(&mut rgba, size, &m, &look);

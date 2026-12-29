@@ -1,3 +1,4 @@
+import { loadBank } from "../bank";
 import { tr } from "../language";
 import {
   useEffect,
@@ -24,6 +25,7 @@ import {
 import {
   bpmOf,
   decks as empty,
+  factoryDisc,
   listen,
   paceOf,
   readDisc,
@@ -305,7 +307,8 @@ export function Turntables({
   end,
   say,
   toggle,
-}: PanelProps) {
+  openDrums,
+}: PanelProps & { openDrums: () => void }) {
   const decks = p.decks ?? empty(),
     running = tick >= 0;
   const [chosen, choose] = useState(0),
@@ -329,6 +332,7 @@ export function Turntables({
     change({
       decks: {
         ...latest,
+        mix: latest.mix ?? (fields.on ? "decks" : undefined),
         sides: latest.sides.map((s, j) => (j === i ? { ...s, ...fields } : s)),
       },
     });
@@ -338,6 +342,28 @@ export function Turntables({
     const on = !decks.sides[i].on;
     set(i, { on });
     if (on && player.timer === undefined) toggle();
+  }
+  async function breakfast() {
+    wait(true);
+    try {
+      await loadBank();
+      const jam = empty();
+      jam.mix = "decks";
+      for (const [i, name] of ["Tostador", "Cafetera"].entries()) {
+        const clip = factoryDisc(name);
+        if (!clip) throw Error(name);
+        jam.sides[i] = { ...jam.sides[i], on: true, clip };
+      }
+      hear(null);
+      change({ bpm: 82, decks: jam });
+      choose(1);
+      if (player.timer === undefined) toggle();
+      say(tr("A · Batería   B · Teclas → Corta B en 8 pads"));
+    } catch {
+      say(tr("No se pudo abrir la caja de audios."));
+    } finally {
+      wait(false);
+    }
   }
   async function lay(id: string, i: number) {
     try {
@@ -397,9 +423,32 @@ export function Turntables({
     if (!disc) return;
     set(chosen, { clip: work(disc, tool) });
   }
-  function toRows(clips: Clip[], from: number) {
-    const kit = player.patch.kit ?? kitFrom(player.patch.drums);
+  function slice() {
+    if (!disc) return;
+    const clips = toPads(disc);
+    const kit = kitFrom([]);
+    kit.size = 32;
+    kit.rows.forEach((row, i) => {
+      row.name = String(i + 1).padStart(2, "0");
+      row.clip = clips[i];
+    });
     change({
+      kit,
+      decks: {
+        ...decks,
+        mix: "pads",
+        cross: 0,
+        sides: decks.sides.map((s, i) => i === chosen ? { ...s, on: false } : s),
+      },
+    });
+    openDrums();
+    say(tr("Toca Z X C V · A S D F o graba los pads"));
+  }
+  function toRows(clips: Clip[], from: number) {
+    const jam = decks.mix === "decks" || decks.mix === "pads";
+    const kit = player.patch.kit ?? kitFrom(jam ? [] : player.patch.drums);
+    change({
+      ...(jam ? { decks: { ...decks, mix: "pads" as const } } : {}),
       kit: {
         ...kit,
         rows: kit.rows.map((r, i) =>
@@ -452,38 +501,55 @@ export function Turntables({
             </span>
           ),
           body: (
-            <div className="plates-of">
-              {[0, 1].map((i) => (
-                <Plate
-                  key={i}
-                  i={i}
-                  side={decks.sides[i]}
-                  bpm={p.bpm}
-                  player={player}
-                  running={running}
-                  chosen={chosen === i}
-                  choose={() => choose(i)}
-                  set={(fields) => set(i, fields)}
-                  play={() => play(i)}
-                  drop={(f) => void load(f, i)}
-                  {...keys}
+            <>
+              <div className="keys-row jam-controls">
+                <Key voice="primary" size="compact" disabled={busy} onClick={breakfast}>
+                  {tr("Desayuno · 82 BPM")}
+                </Key>
+                <Segment
+                  label={tr("Mezcla")}
+                  options={[
+                    { value: "decks", label: tr("Solo platos") },
+                    { value: "pads", label: tr("+ Pads") },
+                    { value: "garden", label: tr("+ Jardín") },
+                  ]}
+                  value={decks.mix ?? "garden"}
+                  onValueChange={(mix) => change({ decks: { ...decks, mix: mix as typeof decks.mix } })}
                 />
-              ))}
-              <div className="cross-of">
-                <span aria-hidden="true">A</span>
-                <Crossfader
-                  label={tr("Crossfader")}
-                  value={decks.cross / 2}
-                  onGestureStart={begin}
-                  onValueCommitted={end}
-                  onValueChange={(v) => {
-                    const latest = player.patch.decks ?? empty();
-                    change({ decks: { ...latest, cross: Math.round(v * 2) } });
-                  }}
-                />
-                <span aria-hidden="true">B</span>
               </div>
-            </div>
+              <div className="plates-of">
+                {[0, 1].map((i) => (
+                  <Plate
+                    key={i}
+                    i={i}
+                    side={decks.sides[i]}
+                    bpm={p.bpm}
+                    player={player}
+                    running={running}
+                    chosen={chosen === i}
+                    choose={() => choose(i)}
+                    set={(fields) => set(i, fields)}
+                    play={() => play(i)}
+                    drop={(f) => void load(f, i)}
+                    {...keys}
+                  />
+                ))}
+                <div className="cross-of">
+                  <span aria-hidden="true">A</span>
+                  <Crossfader
+                    label={tr("Crossfader")}
+                    value={decks.cross / 2}
+                    onGestureStart={begin}
+                    onValueCommitted={end}
+                    onValueChange={(v) => {
+                      const latest = player.patch.decks ?? empty();
+                      change({ decks: { ...latest, cross: Math.round(v * 2) } });
+                    }}
+                  />
+                  <span aria-hidden="true">B</span>
+                </div>
+              </div>
+            </>
           ),
         },
         {
@@ -635,10 +701,8 @@ export function Turntables({
                 <Key
                   size="compact"
                   icon="grid"
-                  onClick={() => {
-                    toRows(toPads(disc), 0);
-                    say(tr("Ocho cortes en los pads. Tócalos en Ritmo."));
-                  }}
+                  title={tr("Reemplaza el kit y pausa este plato. Puedes deshacer.")}
+                  onClick={slice}
                 >
                   {tr("Cortar en 8 pads")}
                 </Key>

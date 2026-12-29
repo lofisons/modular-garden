@@ -6,7 +6,6 @@ use crate::tongue::tr;
 use crate::{
     app::settle,
     export,
-    feast,
     memory::Memory,
     prints::Print,
     session::Session,
@@ -79,7 +78,6 @@ pub struct Moment {
     /// Where its bar 0 would have begun, and its tempo.
     beat: Option<(f64, f64)>,
     count: Option<String>,
-    night: feast::Night,
     caption: Option<Caption>,
 }
 impl Moment {
@@ -158,7 +156,6 @@ impl Ear {
             coming: None,
             beat: g.running.then(|| g.bar_zero()).map(|(at, bpm)| (at - self.zero, bpm)),
             count: caption.as_ref().map(|c| c.who.clone()).or(song.then(|| format!("{}/{}", g.scene + 1, scenes.len()))),
-            night: feast::Night::of(g, t, elapsed, now, still),
             caption,
         };
         let Some(rack) = &g.rack else { return m };
@@ -265,30 +262,25 @@ impl Room {
     }
     /// The last moment that was taken, on a picture of a size.
     pub fn draw(&mut self, rgba: &mut Vec<u8>, size: (u32, u32), m: &Moment, look: &Look) {
-        let Print { inks, feast, paper } = look.print;
+        let Print { inks, paper } = look.print;
         let machines = match look.scene {
             Scene::Garden => vec![Turn { at: 0., on: Machine::Garden }],
             Scene::Analog => vec![Turn { at: 0., on: Machine::Analog }],
             Scene::Turns => self.turns.clone(),
         };
-        let bloom = machines.iter().rfind(|n| n.at <= m.t).is_none_or(|n| n.on == Machine::Garden);
         let sheet = Sheet {
             format: look.layout,
             machines,
-            camera: if look.camera && !feast { Camera::Auto } else { Camera::Fixed(Shot::Whole) },
+            camera: if look.camera { Camera::Auto } else { Camera::Fixed(Shot::Whole) },
             still: look.still,
             paper,
             disc: Label { words: "モジュラーガーデン".into(), ..Default::default() },
-            count: m.count.clone().unwrap_or_else(|| if feast { tr("Felices fiestas") } else { String::new() }),
+            count: m.count.clone().unwrap_or_default(),
             ..Sheet::new(inks, Machine::Garden)
         };
         let (s, film) = (look.layout.sheet(), &self.film);
         rgba.resize((size.0 * size.1 * 4) as usize, 0);
         self.crew.draw(rgba, size, film, m.t, &sheet, &|p| {
-            if feast {
-                let turn = if look.still { 0. } else { film.needle(m.t).at / 11.8 * std::f64::consts::TAU };
-                m.night.dress(p, s, bloom.then_some(turn))
-            }
             let Some(line) = m.caption.as_ref().and_then(|c| c.line.as_ref()) else { return };
             // what they say goes on a slip at the foot of the sheet, over any shot
             let (x, y, room) = (s.m, s.h - 58., s.w - s.m * 2. - 40.);

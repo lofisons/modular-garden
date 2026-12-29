@@ -49,14 +49,23 @@ impl Default for Side {
     }
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Mix {
+    Decks,
+    Pads,
+    Garden,
+}
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Decks {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mix: Option<Mix>,
     /// From -100, all A, to 100, all B.
     pub cross: f64,
     pub sides: [Side; 2],
 }
 impl Default for Decks {
     fn default() -> Self {
-        Self { cross: 0., sides: Default::default() }
+        Self { mix: None, cross: 0., sides: Default::default() }
     }
 }
 impl Disc {

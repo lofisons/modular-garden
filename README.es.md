@@ -43,7 +43,10 @@ Los tres ejemplos vienen dentro del instrumento y en la carpeta `ejemplos` del Z
 
 Todo habla español e inglés: la web, la aplicación de escritorio y el manual. Empieza en el idioma de tu sistema y **EN** o **ES** lo cambia mientras tocas. Un enlace puede pedir uno con `?lang=es`.
 
-**En diciembre**, abre **Sesión → Modo Navidad**. Suenan diecisiete villancicos seguidos y nieva en Invernadero. En **Patch → Sonidos cálidos** hay seis maneras de abrigar lo que ya tocas.
+**Desayuno · 82 BPM** lanza Tostador en A y Cafetera en B. **Solo platos** silencia el jardín sin borrar sus ajustes. **+ Pads** suma el ritmo y **+ Jardín** recupera la mezcla completa.
+
+En B pulsa **Cortar en 8 pads**. B se pausa, A sigue sonando y Ritmo abre un kit nuevo sin pasos. Toca **Z X C V · A S D F** y pulsa **Grabar pads**. Deshacer recupera el kit anterior.
+
 
 ## Dónde tocar
 

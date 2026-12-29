@@ -17,7 +17,7 @@ export type Played = {
   audible: boolean;
 };
 export * from "./music";
-import { audible, waves, random, hz, type Patch } from "./music";
+import { audible, focused, waves, random, hz, type Patch } from "./music";
 import { sustained } from "./harmony";
 import { empty, gainFor, type Chord, type Garden } from "./roots";
 function param(x: AudioParam, value: number, t: number) {
@@ -117,6 +117,12 @@ export function rack(
     discs.update(p.decks, now, initial);
     bus.forEach((b, i) => {
       const g = p.garden ?? fallback;
+      if (focused(p)) {
+        set(pan[i].pan, 0);
+        set(b.gain, audible(p, i) ? 0.8 : 0);
+        sends[i].forEach((s, j) => set(s.gain, j === 3 ? 1 : 0));
+        return;
+      }
       set(pan[i].pan, g.tracks[i].pan / 100);
       set(b.gain, (gainFor(g, i) * (p.levels[i] ?? 46)) / 100);
       sends[i].forEach((s, j) =>

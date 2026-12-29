@@ -252,7 +252,6 @@ export function Greenhouse({
             />
             <Button
               aria-pressed={camera}
-              disabled={ink.print.feast}
               title={tr("Se acerca cada ocho compases a lo que suena")}
               onClick={() => follow(!camera)}
             >

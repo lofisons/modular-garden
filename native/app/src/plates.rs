@@ -12,7 +12,7 @@ use crate::{
     sleeves::{self, KINDS, Sleeve},
 };
 use garden_core::{
-    decks::{Decks, Disc, NAMES, Side, Tool, to_pad, to_pads, work},
+    decks::{Decks, Disc, Mix, NAMES, Side, Tool, to_pad, to_pads, work},
     rhythm::{Clip, INSTRUMENTS},
 };
 use garden_engine::platter::pressed;
@@ -91,10 +91,31 @@ impl Studio {
         }
         let on = !side.on;
         self.plates.chosen = i;
-        self.set_side(i, |s| s.on = on);
+        self.change(|p| {
+            let d = p.decks.get_or_insert_default();
+            if on { d.mix.get_or_insert(Mix::Decks); }
+            d.sides[i].on = on;
+        });
         if on && !self.g.running {
             self.with(|g| g.play())
         }
+    }
+    fn breakfast(&mut self) {
+        if self.locked() { return self.say(LOCKED); }
+        let mut jam = Decks { mix: Some(Mix::Decks), ..Default::default() };
+        for (side, name) in jam.sides.iter_mut().zip(["Tostador", "Cafetera"]) {
+            let Some(clip) = garden_core::bank::disc(name) else { return self.say("No se pudo abrir la caja de audios.") };
+            side.clip = Some(clip);
+            side.on = true;
+        }
+        self.hear(None);
+        self.plates.chosen = 1;
+        self.change(|p| {
+            p.bpm = 82.;
+            p.decks = Some(jam)
+        });
+        self.with(|g| g.play());
+        self.say("A · Batería   B · Teclas → Corta B en 8 pads")
     }
     fn free_side(&self) -> usize {
         let d = self.decks();
@@ -176,20 +197,37 @@ impl Studio {
         }
     }
     fn sample(&mut self, whole: Option<usize>) {
-        let Some(d) = self.decks().sides[self.plates.chosen].clip.clone() else { return };
+        if self.locked() { return self.say(LOCKED); }
+        let chosen = self.plates.chosen;
+        let Some(d) = self.decks().sides[chosen].clip.clone() else { return };
         let (from, clips): (usize, Option<Vec<Clip>>) = match whole {
             Some(pad) => (pad, to_pad(&d).map(|c| vec![c])),
             None => (0, to_pads(&d, 8)),
         };
         let Some(clips) = clips else { return self.say("Ese disco no se puede leer.") };
         self.change(|p| {
-            for (r, c) in p.kit_mut().rows[from..].iter_mut().zip(clips) {
+            if whole.is_none() {
+                let d = p.decks.get_or_insert_default();
+                d.mix = Some(Mix::Pads);
+                d.sides[chosen].on = false;
+                d.cross = 0.;
+                let mut kit = garden_core::rhythm::Kit::from_masks(&[]);
+                kit.size = 32;
+                p.kit = Some(kit);
+            }
+            if whole.is_some() && p.focus().is_some() {
+                p.decks.get_or_insert_default().mix = Some(Mix::Pads);
+                p.kit.get_or_insert_with(|| garden_core::rhythm::Kit::from_masks(&[]));
+            }
+            for (i, (r, c)) in p.kit_mut().rows[from..].iter_mut().zip(clips).enumerate() {
+                if whole.is_none() { r.name = format!("{:02}", i + 1); }
                 r.clip = Some(c)
             }
         });
+        if whole.is_none() { self.go(Page::Drums); }
         self.say(match whole {
             Some(i) => format!("Guardado en el pad · {}", INSTRUMENTS[i]),
-            None => "Ocho cortes en los pads. Tócalos en Ritmo.".into(),
+            None => "Toca Z X C V · A S D F o graba los pads".into(),
         })
     }
     /// What the page has to notice by itself.
@@ -302,12 +340,21 @@ pub fn view(s: &Studio, k: Kit, w: f32) -> (El, f32) {
     let d = s.decks();
     let half = ((w - GAP) / 2.).round();
     let tall = 330.;
-    let mut out = area([0., 0., w, 0.]);
+    let mut controls = row().gap(10.).items_center()
+        .child(k.push("breakfast", "", "Desayuno · 82 BPM", Look::Primary, s.locked(), |s, _| s.breakfast()));
+    for (id, label, mix) in [("decks", "Solo platos", Mix::Decks), ("pads", "+ Pads", Mix::Pads), ("garden", "+ Jardín", Mix::Garden)] {
+        let active = d.mix.as_ref().unwrap_or(&Mix::Garden) == &mix;
+        controls = controls.child(k.push(&format!("mix-{id}"), "", label, if active { Look::Lit } else { Look::Plain }, s.locked(), move |s, _| {
+            s.change(|p| p.decks.get_or_insert_default().mix = Some(mix.clone()))
+        }));
+    }
+    let top = 48.;
+    let mut out = area([0., 0., w, 0.]).child(controls.absolute(0., 0.));
     for i in 0..2 {
         let wide = if i == 0 { half } else { w - GAP - half };
-        out = out.child(plate(s, k, i, &d.sides[i], wide, tall).absolute(i as f32 * (half + GAP), 0.))
+        out = out.child(plate(s, k, i, &d.sides[i], wide, tall).absolute(i as f32 * (half + GAP), top))
     }
-    let y = tall + GAP;
+    let y = top + tall + GAP;
     out = out.child(k.rack([0., 0., w, 64.], "").child(cross(s, k, d.cross, w)).absolute(0., y));
     let y = y + 64. + GAP;
     let foot = 384.;
@@ -594,7 +641,7 @@ fn editor(s: &Studio, k: Kit, w: f32, h: f32, decks: &Decks) -> El {
         .size(inner, 36.)
         .gap(9.)
         .items_center()
-        .child(k.push("pads-slice", "grid", "Cortar en 8 pads", Look::Plain, false, |s, _| s.sample(None)))
+        .child(k.push("pads-slice", "grid", "Cortar en 8 pads", Look::Plain, false, |s, _| s.sample(None)).hint("Reemplaza el kit y pausa este plato. Puedes deshacer."))
         .child(pick_in(k, "pad-to", "", "Pad de destino", INSTRUMENTS[s.plates.pad], 104., pads, false, |s, i| s.plates.pad = i))
         .child(k.push("pad-put", "", "Al pad", Look::Plain, false, |s, _| s.sample(Some(s.plates.pad))))
         .child(k.push("crate-keep", "save", "A la caja", Look::Plain, false, |s, _| {

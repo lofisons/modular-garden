@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! What an audience sees is printed by Silk: any of its palettes, the four
+//! What an audience sees is printed by Silk: any of its palettes, the two
 //! that were born in the garden, or one's own three colours, with an accent
 //! over it. The window itself is Kinu's, and never reaches it.
 use crate::born::BORN;
@@ -33,8 +33,6 @@ impl Default for Colours {
 #[derive(Clone, Copy, PartialEq)]
 pub struct Print {
     pub inks: Inks,
-    /// It snows.
-    pub feast: bool,
     pub paper: bool,
 }
 pub fn palettes() -> impl Iterator<Item = &'static Palette> {
@@ -52,7 +50,7 @@ pub fn known(id: &str) -> bool {
 }
 impl Colours {
     pub fn print(&self) -> Print {
-        Print { inks: self.inks(&self.accent), feast: matches!(&*self.palette, "navidad" | "nochebuena"), paper: self.paper }
+        Print { inks: self.inks(&self.accent), paper: self.paper }
     }
     /// The same palette with another accent on.
     pub fn inks(&self, accent: &str) -> Inks {
@@ -112,9 +110,6 @@ pub fn reads(t: Tint) -> bool {
 }
 /// A palette by its first name, in the light that is asked for or the first it has.
 fn named(name: &str, mode: &str) -> Option<&'static str> {
-    if name == "navidad" && mode == "dark" {
-        return Some("nochebuena");
-    }
     let has = |id: &str| of(id).map(|p| p.id);
     has(name).or_else(|| [mode, "light", "dark"].iter().find_map(|m| has(&format!("{name}-{m}"))))
 }
@@ -148,7 +143,7 @@ mod tests {
     fn finds_what_was_kept() {
         assert_eq!(read(""), Colours::default());
         assert_eq!(read("lofisons\n#f8ebd5 #2119c4 #fb542e").palette, "plata");
-        for (old, new) in [("nord:dark", "nord-dark"), ("nord", "nord-light"), ("navidad:dark", "nochebuena"), ("softcarbon", "softcarbon"), ("monochrome:amoled", "monochrome-amoled"), ("nada", "plata")] {
+        for (old, new) in [("nord:dark", "nord-dark"), ("nord", "nord-light"), ("softcarbon", "softcarbon"), ("monochrome:amoled", "monochrome-amoled"), ("nada", "plata")] {
             assert_eq!(read(&format!("{old}\n#f8ebd5 #2119c4 #fb542e")).palette, new)
         }
         let mine = read("custom\n#102030 #d0e0f0 #30c0a0");
@@ -158,12 +153,12 @@ mod tests {
     }
     #[test]
     fn every_palette_prints() {
-        assert_eq!(palettes().count(), 40);
+        assert_eq!(palettes().count(), 38);
         for p in palettes() {
             let c = Colours { palette: p.id.into(), ..Default::default() };
             assert!(contrast(c.print().inks.ink, c.print().inks.ground) >= 4., "{}", p.id);
             assert_eq!(c.accents().len(), p.accents.len())
         }
-        assert_eq!(names().len(), 25)
+        assert_eq!(names().len(), 23)
     }
 }

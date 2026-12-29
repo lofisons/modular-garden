@@ -262,6 +262,7 @@ function readDisc(x: unknown, bank: Dict): Disc {
 function readDecks(x: unknown, bank: Dict): Decks {
   const d = object(x);
   return {
+    ...(d.mix === undefined ? {} : { mix: choice(d.mix, ["decks", "pads", "garden"] as const) }),
     cross: num(d.cross, -100, 100),
     sides: list(
       d.sides,
@@ -475,9 +476,16 @@ export const turntables = 5;
 /** One track alone. The one after the last is the turntables. */
 export function renderable(p: Patch, id: number) {
   const g = p.garden ?? empty();
+  let decks = id === turntables ? p.decks : undefined;
+  if (p.decks?.mix === "pads" || p.decks?.mix === "decks") {
+    decks = id === turntables
+      ? { ...p.decks, mix: "decks" as const }
+      : { ...p.decks, mix: id === 3 ? p.decks.mix : "decks" as const,
+          sides: p.decks.sides.map(s => ({ ...s, on: false })) };
+  }
   return {
     ...p,
-    decks: id === turntables ? p.decks : undefined,
+    decks,
     garden: {
       ...g,
       tracks: g.tracks.map((t, index) => ({
